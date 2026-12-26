@@ -1,0 +1,55 @@
+import { fakeCamera, photoFile } from '../testing/fake-camera';
+import { preparePhoto } from './prepare-photo';
+
+describe('Preparar una foto', () => {
+  it('queda en WebP y ligera', async () => {
+    fakeCamera();
+
+    const photo = await preparePhoto(photoFile());
+
+    expect(photo.file.type).toBe('image/webp');
+    expect(photo.warning).toBeNull();
+  });
+
+  it('baja la calidad hasta que pesa menos de 400 KB', async () => {
+    const tried: number[] = [];
+    fakeCamera({
+      size: (quality) => {
+        tried.push(quality);
+        return quality > 0.6 ? 900_000 : 300_000;
+      },
+    });
+
+    const photo = await preparePhoto(photoFile());
+
+    expect(photo.file.size).toBe(300_000);
+    expect(Math.min(...tried)).toBe(0.55);
+  });
+
+  it('en Safari usa JPG', async () => {
+    fakeCamera({ webp: false });
+
+    expect((await preparePhoto(photoFile())).file.type).toBe('image/jpeg');
+  });
+
+  it('avisa si salió oscura, pero la deja usar', async () => {
+    fakeCamera({ dark: true });
+
+    expect((await preparePhoto(photoFile())).warning).toBe('dark');
+  });
+
+  it('rechaza lo que no sirve y dice qué hacer', async () => {
+    const camera = fakeCamera();
+
+    await expect(preparePhoto(photoFile('virus.jpg', 'text/html'))).rejects.toThrow(
+      'No pudimos abrir ese archivo. Elige otra foto.',
+    );
+
+    camera.height = 599;
+    await expect(preparePhoto(photoFile())).rejects.toThrow('La foto es muy chica. Toma otra.');
+
+    const heavy = photoFile();
+    Object.defineProperty(heavy, 'size', { value: 15 * 1024 * 1024 + 1 });
+    await expect(preparePhoto(heavy)).rejects.toThrow('más de 15 MB');
+  });
+});

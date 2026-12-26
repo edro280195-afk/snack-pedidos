@@ -1,4 +1,4 @@
-# Base local para desarrollar sin tocar Neon. Solo se puede usar desde esta computadora.
+# Base y almacén de fotos locales, para desarrollar sin tocar Neon ni Cloudflare. Solo se usan desde esta computadora.
 services:
   database:
     image: postgres:18.4
@@ -15,5 +15,18 @@ services:
       timeout: 3s
       retries: 30
 
+  # Habla el mismo idioma que Cloudflare R2.
+  photos:
+    image: rustfs/rustfs:1.1.0
+    environment:
+      RUSTFS_ACCESS_KEY: solo_local
+      RUSTFS_SECRET_KEY: solo_local_fotos
+      RUSTFS_CONSOLE_ENABLE: "false"
+    ports:
+      - "127.0.0.1:9100:9000"
+    volumes:
+      - photos:/data
+
 volumes:
   database:
+  photos:

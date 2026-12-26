@@ -1,4 +1,5 @@
 using System.Text;
+using Amazon.Runtime;
 using Microsoft.Extensions.Configuration;
 using SnackPedidos.Admin;
 using SnackPedidos.Infrastructure.Platform;
@@ -33,13 +34,19 @@ try
             return 0;
         case ["database", "check"]:
             return await DatabaseCommands.CheckAsync(configuration, cancellation.Token) ? 0 : 1;
+        case ["storage", "configure", "--from", var file]:
+            StorageCommands.Configure(file);
+            return 0;
+        case ["storage", "prepare", .. var rest]:
+            await StorageCommands.PrepareAsync(configuration, CommandOptions.Read(rest, "--app"), cancellation.Token);
+            return 0;
         case ["platform", "create-admin", .. var rest]:
             await PlatformCommands.CreateAdminAsync(configuration, CommandOptions.Read(rest, "--username"), cancellation.Token);
             return 0;
         case ["business", "create", .. var rest]:
             await PlatformCommands.CreateBusinessAsync(
                 configuration,
-                CommandOptions.Read(rest, "--name", "--slug", "--timezone", "--owner", "--owner-name"),
+                CommandOptions.Read(rest, "--name", "--slug", "--timezone", "--owner", "--owner-name", "--template"),
                 cancellation.Token);
             return 0;
         case ["business", "status", .. var rest]:
@@ -60,8 +67,11 @@ try
                   database prepare                      Aplica migraciones y activa el rol app_runtime
                   database check                        Revisa que la base esté lista y aislada
 
+                  storage configure --from <archivo>    Lee las llaves de Cloudflare R2 y las guarda en los secretos locales
+                  storage prepare [--app <direcciones>] Crea los espacios de fotos y permite subir desde la app
+
                   platform create-admin --username <usuario>
-                  business create --name <nombre> --slug <enlace> --timezone <zona> --owner <usuario> [--owner-name <nombre>]
+                  business create --name <nombre> --slug <enlace> --timezone <zona> --owner <usuario> [--owner-name <nombre>] [--template snack]
                   business status --slug <enlace>
                   business reset-owner --slug <enlace> --owner <usuario> --app <dirección de la app>
                   plan pay --slug <enlace> --until <aaaa-mm-dd>
@@ -69,7 +79,7 @@ try
             return args.Length == 0 ? 0 : 2;
     }
 }
-catch (Exception exception) when (exception is InvalidOperationException or PlatformException or IOException or Npgsql.NpgsqlException)
+catch (Exception exception) when (exception is InvalidOperationException or PlatformException or IOException or Npgsql.NpgsqlException or AmazonServiceException)
 {
     Console.Error.WriteLine($"No se pudo: {exception.Message}");
     return 1;

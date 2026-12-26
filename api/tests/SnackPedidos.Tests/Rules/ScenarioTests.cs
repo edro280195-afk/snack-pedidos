@@ -118,6 +118,7 @@ public abstract class ScenarioTests(ApiHost api)
         Assert.Equal(expected.Select(entry => entry.Key).Prepend("serverTime"), state.Select(entry => entry.Key));
         expected.Remove("revision");
         expected["business"]!["slug"] = state["business"]!["slug"]!.GetValue<string>();
+        expected["business"]!["photosUrl"] = $"{ApiHost.PhotosUrl}/b/{shop.BusinessId}";
         Compare(expected, state, exact: true);
     }
 

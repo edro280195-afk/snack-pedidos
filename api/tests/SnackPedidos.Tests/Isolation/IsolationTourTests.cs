@@ -11,6 +11,7 @@ using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Devices;
+using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Platform;
 using SnackPedidos.Tests.Support;
@@ -27,7 +28,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
 
     /// <summary>Lo que se conoce del negocio B: justo lo que un curioso podría conseguir.</summary>
     private sealed record Foreign(
-        TestShop Shop, Guid CashierId, string CashierUsername, Guid DeviceId, Guid PendingPairingId, string UsedCode, Guid DayId);
+        TestShop Shop, Guid CashierId, string CashierUsername, Guid DeviceId, Guid PendingPairingId, string UsedCode, TestStore Store, Guid PhotoId);
 
     private sealed record Case(string Path, object? Body, bool MustFail, string Query = "", string Method = "GET");
 
@@ -92,7 +93,27 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["POST /api/admin/staff/{id:guid}/sign-out"] = b => Rejected($"/api/admin/staff/{b.CashierId}/sign-out"),
 
         ["GET /api/admin/closings/"] = _ => Harmless("/api/admin/closings"),
-        ["GET /api/admin/closings/{id:guid}"] = b => Rejected($"/api/admin/closings/{b.DayId}"),
+        ["GET /api/admin/closings/{id:guid}"] = b => Rejected($"/api/admin/closings/{b.Store.DayId}"),
+
+        ["GET /api/admin/catalog/"] = _ => Harmless("/api/admin/catalog"),
+        ["POST /api/admin/catalog/template"] = _ => Harmless("/api/admin/catalog/template"),
+        ["POST /api/admin/catalog/categories"] = _ => Harmless("/api/admin/catalog/categories", new SaveCategoryRequest("Elotes", "papas")),
+        ["PUT /api/admin/catalog/categories/{id:guid}"] = b =>
+            Rejected($"/api/admin/catalog/categories/{b.Store.CategoryId}", new SaveCategoryRequest("Robada", "papas")),
+        ["PUT /api/admin/catalog/categories/order"] = b => Rejected("/api/admin/catalog/categories/order", new SortRequest([b.Store.CategoryId])),
+        ["POST /api/admin/catalog/products"] = b =>
+            Rejected("/api/admin/catalog/products", new SaveProductRequest(b.Store.CategoryId, "Intruso", 1, [])),
+        ["PUT /api/admin/catalog/products/{id:guid}"] = b =>
+            Rejected($"/api/admin/catalog/products/{b.Store.ProductId}", new SaveProductRequest(b.Store.CategoryId, "Robado", 1, [])),
+        ["PUT /api/admin/catalog/products/{id:guid}/photo"] = b =>
+            Rejected($"/api/admin/catalog/products/{b.Store.ProductId}/photo", new ProductPhotoRequest(null)),
+        ["PUT /api/admin/catalog/products/order"] = b => Rejected("/api/admin/catalog/products/order", new SortRequest([b.Store.ProductId])),
+        ["POST /api/admin/catalog/option-groups"] = b => Rejected(
+            "/api/admin/catalog/option-groups", new SaveOptionGroupRequest("Intruso", OptionGroupKind.Extra, [new(b.Store.OptionId, "Robada")])),
+        ["PUT /api/admin/catalog/option-groups/{id:guid}"] = b => Rejected(
+            $"/api/admin/catalog/option-groups/{b.Store.OptionGroupId}", new SaveOptionGroupRequest("Robado", OptionGroupKind.Extra, [new(null, "Nada")])),
+        ["POST /api/admin/photos/"] = _ => Harmless("/api/admin/photos", new StartPhotoRequest("image/webp", 5000)),
+        ["POST /api/admin/photos/{id:guid}/complete"] = b => Rejected($"/api/admin/photos/{b.PhotoId}/complete"),
 
         ["GET /api/admin/settings/"] = _ => Harmless("/api/admin/settings"),
         ["PUT /api/admin/settings/"] = _ => Harmless("/api/admin/settings", new BusinessSettings("Tienda A", true, false, false)),
@@ -258,6 +279,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
     {
         using var store = await TestStore.CreateAsync(api, name: $"{Mark} tienda");
         await store.SellAsync(paid: 50);
+        var photo = new Photo { Status = PhotoStatus.Ready, DominantColor = Mark, CreatedAt = DateTimeOffset.UtcNow };
+        await store.EditAsync(db => Task.FromResult(db.Add(photo)));
         var (shop, owner) = (store.Shop, store.Owner);
         var (cashierId, username, _) = await api.HireAsync(owner, StaffRole.Cashier, ApiHost.Pin, $"{Mark} caja");
         await ApiHost.HireWithPinAsync(owner, StaffRole.Kitchen, name: $"{Mark} cocina");
@@ -272,7 +295,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             HttpStatusCode.NoContent, owner.PutAsJsonAsync($"/api/admin/devices/{device.Id}", new RenameDeviceRequest($"{Mark} tele"), Token));
 
         // La tele nunca recoge su credencial: así queda una aprobación pendiente que alguien podría querer robar.
-        return new Foreign(shop, cashierId, username, device.Id, pairing.Id, pairing.Code, store.DayId);
+        return new Foreign(shop, cashierId, username, device.Id, pairing.Id, pairing.Code, store, photo.Id);
     }
 
     private async Task<HttpClient> LinkedOwnerAsync(HttpClient choosing, TestShop shop)

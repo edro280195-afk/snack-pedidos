@@ -91,6 +91,8 @@ public sealed class ApiStartupTests(DatabaseFixture database)
         Assert.Contains("Auth__SigningKey", error.Message, StringComparison.Ordinal);
         Assert.Contains("Auth__TokenPepper", error.Message, StringComparison.Ordinal);
         Assert.Contains("Secrets__EncryptionKey", error.Message, StringComparison.Ordinal);
+        Assert.Contains("R2__Endpoint", error.Message, StringComparison.Ordinal);
+        Assert.Contains("R2__PublicBaseUrl", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -12,6 +12,7 @@ interface Section {
 }
 
 const SECTIONS: readonly Section[] = [
+  { path: '/administrar/menu', name: 'Menú', icon: 'chips', permission: 'manage_operation' },
   { path: '/administrar/cortes', name: 'Cortes', icon: 'cash', permission: 'see_reports' },
   {
     path: '/administrar/personal',
@@ -41,8 +42,8 @@ const SECTIONS: readonly Section[] = [
           <al-icon [name]="section.icon" [size]="26" /> {{ section.name }}
         </a>
       }
-      <a routerLink="/"><al-icon name="back" [size]="26" /> Inicio</a>
     </nav>
+    <a class="home" routerLink="/"><al-icon name="back" [size]="26" /> Inicio</a>
     <main><router-outlet /></main>
   `,
 })

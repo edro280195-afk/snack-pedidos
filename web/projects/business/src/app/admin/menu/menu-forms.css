@@ -1,0 +1,124 @@
+.photo {
+  display: flex;
+  gap: 18px;
+}
+
+.preview {
+  flex: none;
+  width: 148px;
+  height: 148px;
+  border-radius: var(--radius-m);
+  object-fit: cover;
+}
+
+.photo-actions {
+  display: grid;
+  gap: 10px;
+  align-content: center;
+}
+
+.photo-actions p {
+  font-weight: 700;
+}
+
+.photo-actions p:empty {
+  display: none;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  gap: 12px;
+}
+
+fieldset .option {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+}
+
+.one-column {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.drawings {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+
+.drawing {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.drawing img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.drawing input {
+  position: absolute;
+  opacity: 0;
+}
+
+.drawing:has(:checked) {
+  outline: 5px solid var(--tinta);
+  outline-offset: -5px;
+}
+
+.drawing:has(:focus-visible) {
+  outline: 5px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.option-line {
+  display: grid;
+  grid-template-columns: 1fr 110px auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.option-line.free {
+  grid-template-columns: 1fr auto;
+}
+
+.option-line .button {
+  width: 56px;
+  padding: 0;
+}
+
+.option-line .check {
+  grid-column: 1 / -1;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.stepper .button {
+  width: 56px;
+  padding: 0;
+}
+
+.stepper output {
+  min-width: 32px;
+  font-size: 24px;
+  font-weight: 800;
+  text-align: center;
+}
+
+@media (max-width: 599px) {
+  .preview {
+    width: 112px;
+    height: 112px;
+  }
+
+  .pair {
+    grid-template-columns: 1fr 104px;
+  }
+}

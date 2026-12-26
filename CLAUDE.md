@@ -4,7 +4,7 @@
 - La referencia visual es docs/referencia-visual.html.
 - Trabaja una fase a la vez y detente al terminarla.
 - Identificadores en inglés. Comentarios, textos de interfaz y mensajes de commit en español natural.
-- docs/bd.txt es secreto: nunca lo muestres, copies ni subas.
+- docs/bd.txt y docs/r2.txt son secretos: nunca los muestres, copies ni subas.
 - Es multinegocio: toda tabla, consulta, grupo de tiempo real, archivo, enlace y aviso lleva business_id. Hay pruebas que lo verifican.
 - El negocio activo sale de la credencial, nunca de un dato que mande el cliente.
 - Al vender solo se escribe el nombre del cliente. Todo lo demás se toca; las cantidades usan teclado numérico en pantalla. Un motivo se escribe solo si se elige "Otro", que está en todas las listas de motivos.

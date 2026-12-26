@@ -16,7 +16,7 @@ Plataforma de pedidos para tiendas de snacks: mostrador, cocina, tele, página d
 
 ## Arrancar por primera vez
 
-**1. La base local**, desde la raíz del repositorio:
+**1. La base y el almacén de fotos locales**, desde la raíz del repositorio. La primera vez descarga cerca de 1.5 GB:
 
 ```powershell
 docker compose up -d --wait
@@ -29,6 +29,9 @@ dotnet run --project src/Admin -- database configure --local
 ```
 ```powershell
 dotnet run --project src/Admin -- database prepare
+```
+```powershell
+dotnet run --project src/Admin -- storage prepare
 ```
 ```powershell
 dotnet run --project src/Api
@@ -55,8 +58,10 @@ pnpm start:customer
 **4. Un negocio para entrar**, desde `api`. Muestra una contraseña temporal una sola vez:
 
 ```powershell
-dotnet run --project src/Admin -- business create --name "Elotes Luna" --slug elotes-luna --timezone America/Matamoros --owner ana.elotesluna --owner-name "Ana"
+dotnet run --project src/Admin -- business create --name "Elotes Luna" --slug elotes-luna --timezone America/Matamoros --owner ana.elotesluna --owner-name "Ana" --template snack
 ```
+
+`--template snack` llena el menú con 12 antojos de ejemplo. Sin eso, el dueño arma el suyo desde cero.
 
 Entra en http://localhost:4200 con ese usuario. Para probar la tele abre http://localhost:4200/tele en otro navegador o en una ventana privada.
 
@@ -90,7 +95,38 @@ Cada base tiene sus propias llaves (`Auth__SigningKey`, `Auth__TokenPepper` y `S
 
 **Toda tabla nueva de un negocio** hereda de `BusinessEntity` y se protege en su migración con `RowSecurity.ProtectBusinessTables`. Si se olvida, las pruebas fallan.
 
-`docs/bd.txt` y los secretos nunca se suben. Las conexiones viven en los secretos de usuario de .NET, fuera del repositorio.
+## Las fotos
+
+El celular recorta y aligera cada foto y la sube directo a un espacio **privado**. La API la revisa, la vuelve a generar en tres medidas y la publica en otro espacio, **público**. En esta computadora los dos viven en Docker; en producción, en Cloudflare R2.
+
+**Preparar Cloudflare R2**, una sola vez:
+
+1. En el panel de Cloudflare abre R2 y crea una llave de API con permiso de administrar.
+2. Crea `docs/r2.txt`, que git ignora, con estos seis renglones:
+
+   ```text
+   R2__Endpoint=https://(id de tu cuenta).r2.cloudflarestorage.com
+   R2__AccessKeyId=
+   R2__SecretAccessKey=
+   R2__UploadsBucket=antojo-subidas
+   R2__PhotosBucket=antojo-fotos
+   R2__PublicBaseUrl=https://img.ejemplo.com
+   ```
+
+3. Con Neon configurado, ejecuta desde `api`:
+
+   ```powershell
+   dotnet run --project src/Admin -- storage configure --from ../docs/r2.txt
+   ```
+   ```powershell
+   dotnet run --project src/Admin -- storage prepare --app https://negocio.ejemplo.com
+   ```
+
+   Crea los dos espacios, permite subir solo desde esa app y hace que lo que quedó a medias se borre al día siguiente.
+4. En el espacio público conecta el dominio de `R2__PublicBaseUrl`. El de subidas se queda sin dominio.
+5. Para Render crea otra llave que solo lea y escriba en esos dos espacios.
+
+`docs/bd.txt`, `docs/r2.txt` y los secretos nunca se suben. Las conexiones viven en los secretos de usuario de .NET, fuera del repositorio.
 
 ## Los negocios
 
@@ -98,7 +134,7 @@ También desde `api`, con `dotnet run --project src/Admin --` y el comando. Act�
 
 | Quiero | Comando |
 |---|---|
-| Crear un negocio con su dueño | `business create --name "…" --slug … --timezone America/Matamoros --owner … --owner-name "…"` |
+| Crear un negocio con su dueño | `business create --name "…" --slug … --timezone America/Matamoros --owner … --owner-name "…" [--template snack]` |
 | Ver su plan, dueños y pantallas | `business status --slug …` |
 | Dar un enlace al dueño que olvidó su contraseña | `business reset-owner --slug … --owner … --app https://negocio.ejemplo.com` |
 | Registrar un pago | `plan pay --slug … --until 2027-02-28` |
@@ -108,9 +144,10 @@ También desde `api`, con `dotnet run --project src/Admin --` y el comando. Act�
 
 ## Publicar
 
-**API en Render.** Crea un *Blueprint* con este repositorio; lee [render.yaml](render.yaml) y pide cinco valores:
+**API en Render.** Crea un *Blueprint* con este repositorio; lee [render.yaml](render.yaml) y pide once valores:
 
 - `ConnectionStrings__App`, `Auth__SigningKey`, `Auth__TokenPepper` y `Secrets__EncryptionKey`: con Neon configurado, los muestra `dotnet user-secrets list --project src/Api`. Ejecútalo solo en tu terminal, porque enseña secretos. Las llaves deben ser las mismas con las que se crearon los negocios.
+- Los seis `R2__…` de [Las fotos](#las-fotos), con la llave que solo lee y escribe.
 - `App__AllowedOrigins`: la dirección de la app del negocio, sin diagonal al final.
 
 **La app y la API deben colgar del mismo dominio**, por ejemplo `negocio.ejemplo.com` y `api.ejemplo.com`. Con las direcciones gratuitas `vercel.app` y `onrender.com` el navegador no manda la sesión y nadie puede entrar.

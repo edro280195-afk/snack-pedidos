@@ -1,0 +1,126 @@
+<form (ngSubmit)="save(true)">
+  <fieldset class="one-column">
+    <legend>¿Qué se puede hacer?</legend>
+    @for (entry of kinds; track entry.kind) {
+      <label class="option">
+        <input
+          type="radio"
+          name="kind"
+          [checked]="kind() === entry.kind"
+          (change)="kind.set(entry.kind)"
+        />
+        <span>
+          <strong>{{ entry.name }}</strong>
+          {{ entry.example }}
+        </span>
+      </label>
+    }
+  </fieldset>
+
+  <label class="field">
+    Nombre
+    <input
+      class="input"
+      name="name"
+      autocomplete="off"
+      maxlength="40"
+      [placeholder]="kind() === 'choice' ? 'Tamaño' : kind() === 'extra' ? 'Extras' : 'Quitar'"
+      required
+      [(ngModel)]="name"
+    />
+  </label>
+
+  <fieldset class="one-column">
+    <legend>{{ kind() === 'remove' ? '¿Qué se puede quitar?' : 'Opciones' }}</legend>
+    @for (line of lines(); track line.key; let number = $index) {
+      <div class="option-line" [class.free]="kind() === 'remove'">
+        <input
+          class="input"
+          autocomplete="off"
+          maxlength="40"
+          [name]="'option-' + line.key"
+          [attr.aria-label]="'Opción ' + (number + 1)"
+          [placeholder]="kind() === 'remove' ? 'Chile' : 'Nombre'"
+          [ngModel]="line.name"
+          (ngModelChange)="change(line.key, { name: $event })"
+        />
+        @if (kind() !== 'remove') {
+          <input
+            class="input"
+            inputmode="decimal"
+            autocomplete="off"
+            maxlength="8"
+            placeholder="+$0"
+            [name]="'price-' + line.key"
+            [attr.aria-label]="'Costo extra de la opción ' + (number + 1)"
+            [ngModel]="line.price"
+            (ngModelChange)="change(line.key, { price: $event })"
+          />
+        }
+        <button
+          type="button"
+          class="button"
+          [attr.aria-label]="'Quitar la opción ' + (number + 1)"
+          (click)="remove(line.key)"
+        >
+          <al-icon name="close" [size]="20" />
+        </button>
+        @if (kind() === 'choice') {
+          <label class="check">
+            <input
+              type="radio"
+              name="default"
+              [checked]="line.isDefault"
+              (change)="choose(line.key)"
+            />
+            Ya elegida al abrir
+          </label>
+        }
+      </div>
+    }
+    <button type="button" class="button" (click)="add()">
+      <al-icon name="plus" [size]="20" /> Agregar otra
+    </button>
+  </fieldset>
+
+  @if (kind() === 'extra' && named().length > 1) {
+    <div class="field">
+      ¿Cuántos pueden elegir?
+      <div class="stepper">
+        <button
+          type="button"
+          class="button"
+          aria-label="Uno menos"
+          [disabled]="max() <= 1"
+          (click)="changeMax(-1)"
+        >
+          <al-icon name="minus" />
+        </button>
+        <output>{{ max() }}</output>
+        <button
+          type="button"
+          class="button"
+          aria-label="Uno más"
+          [disabled]="max() >= named().length"
+          (click)="changeMax(1)"
+        >
+          <al-icon name="plus" />
+        </button>
+      </div>
+    </div>
+  }
+
+  <app-problem-note [message]="action.problem()" />
+  <button
+    type="submit"
+    class="button button-primary"
+    [disabled]="action.busy() || !name().trim() || named().length === 0"
+  >
+    {{ group()?.active === false ? 'Regresar al menú' : 'Guardar' }}
+  </button>
+  @if (group()?.active) {
+    <button type="button" class="link danger" [disabled]="action.busy()" (click)="save(false)">
+      Quitar del menú
+    </button>
+  }
+</form>

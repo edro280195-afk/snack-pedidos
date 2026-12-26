@@ -2,11 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
+using SnackPedidos.Infrastructure.Catalog;
 using SnackPedidos.Infrastructure.Persistence;
 
 namespace SnackPedidos.Infrastructure.Platform;
 
-public sealed record NewBusiness(string Name, string Slug, string Timezone, string OwnerUsername, string OwnerName);
+/// <param name="Menu">Menú con el que empieza. Nulo para empezar en blanco.</param>
+public sealed record NewBusiness(
+    string Name, string Slug, string Timezone, string OwnerUsername, string OwnerName, MenuTemplate? Menu = null);
 
 /// <summary>La contraseña temporal es nula cuando el dueño ya tenía usuario en la plataforma.</summary>
 public sealed record CreatedBusiness(Guid BusinessId, string? TemporaryPassword);
@@ -80,6 +83,7 @@ public sealed class BusinessService(
                         Role = StaffRole.Owner,
                         CreatedAt = now,
                     });
+                    request.Menu?.AddTo(db);
                     await db.SaveChangesAsync(token);
                     return new CreatedBusiness(businessId, temporary);
                 },

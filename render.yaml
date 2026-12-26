@@ -24,6 +24,18 @@ services:
         sync: false
       - key: Secrets__EncryptionKey
         sync: false
+      - key: R2__Endpoint
+        sync: false
+      - key: R2__AccessKeyId
+        sync: false
+      - key: R2__SecretAccessKey
+        sync: false
+      - key: R2__UploadsBucket
+        sync: false
+      - key: R2__PhotosBucket
+        sync: false
+      - key: R2__PublicBaseUrl
+        sync: false
       # Dirección real del visitante, para los límites por origen.
       - key: App__ClientIpHeader
         value: CF-Connecting-IP

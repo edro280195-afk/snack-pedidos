@@ -7,13 +7,14 @@ using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
 using SnackPedidos.Domain.Schedules;
 using SnackPedidos.Infrastructure.Persistence;
+using SnackPedidos.Infrastructure.Photos;
 
 namespace SnackPedidos.Api.Sync;
 
 /// <summary>
 /// Lee el estado del negocio como una sola foto: todo pertenece al mismo instante, aunque alguien esté vendiendo.
 /// </summary>
-public sealed class StateReader(AppDbContext db, CurrentAccess access, TimeProvider clock)
+public sealed class StateReader(AppDbContext db, CurrentAccess access, PhotoStorage photos, TimeProvider clock)
 {
     public Task<PingResponse> PingAsync(CancellationToken cancellationToken) =>
         db.InTransactionAsync(
@@ -75,7 +76,8 @@ public sealed class StateReader(AppDbContext db, CurrentAccess access, TimeProvi
                 business.ShowNamesOnTv,
                 business.AllowCustomerAddons,
                 business.PinEnabled,
-                business.PlanStatus),
+                business.PlanStatus,
+                photos.PublicFolder(business.Id)),
             await ReadPeopleAsync(business, cancellationToken),
             catalogChanged ? await ReadCatalogAsync(cancellationToken) : null,
             day is null ? null : await ReadDayAsync(day, seesMoney, cancellationToken),
@@ -123,10 +125,13 @@ public sealed class StateReader(AppDbContext db, CurrentAccess access, TimeProvi
             .OrderBy(category => category.SortOrder).ThenBy(category => category.Name)
             .Select(category => new CategoryView(category.Id, category.Name, category.ArtKey))
             .ToListAsync(cancellationToken);
-        var products = await db.Set<Product>().AsNoTracking()
-            .Where(product => product.Active)
-            .OrderBy(product => product.SortOrder).ThenBy(product => product.Name)
-            .ToListAsync(cancellationToken);
+        var products = await (
+            from product in db.Set<Product>().AsNoTracking()
+            join photo in db.Set<Photo>() on product.PhotoId equals photo.Id into found
+            from photo in found.DefaultIfEmpty()
+            where product.Active
+            orderby product.SortOrder, product.Name
+            select new { Product = product, Color = photo == null ? null : photo.DominantColor }).ToListAsync(cancellationToken);
         var groups = await db.Set<OptionGroup>().AsNoTracking()
             .Where(group => group.Active)
             .OrderBy(group => group.Name)
@@ -143,14 +148,15 @@ public sealed class StateReader(AppDbContext db, CurrentAccess access, TimeProvi
         return new CatalogView(
             categories,
             [
-                .. products.Select(product => new ProductView(
-                    product.Id,
-                    product.CategoryId,
-                    product.Name,
-                    product.BasePrice,
-                    product.PhotoId,
-                    product.Available,
-                    [.. links[product.Id].Select(link => link.OptionGroupId)])),
+                .. products.Select(row => new ProductView(
+                    row.Product.Id,
+                    row.Product.CategoryId,
+                    row.Product.Name,
+                    row.Product.BasePrice,
+                    row.Product.PhotoId,
+                    row.Color,
+                    row.Product.Available,
+                    [.. links[row.Product.Id].Select(link => link.OptionGroupId)])),
             ],
             [
                 .. groups.Select(group => new OptionGroupView(

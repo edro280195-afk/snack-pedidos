@@ -5,7 +5,7 @@ namespace SnackPedidos.Tests.Rules;
 /// <summary>Casos de la carpeta "rules", los mismos que corre la tableta.</summary>
 public static class RuleFiles
 {
-    private static readonly string Folder = FindFolder();
+    public static readonly string Folder = FindFolder();
 
     public static JsonNode Read(string name) => JsonNode.Parse(File.ReadAllText(Path.Combine(Folder, name)))!;
 

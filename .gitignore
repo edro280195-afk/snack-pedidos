@@ -1,6 +1,8 @@
 # Secretos: nunca se suben
 docs/bd.txt
 bd.txt
+docs/r2.txt
+r2.txt
 .env
 .env.*
 !.env.example

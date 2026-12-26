@@ -21,6 +21,7 @@ internal static class DatabaseCommands
         var (migrations, app) = NeonConnection.Parse(File.ReadAllText(file), secrets[NeonAppPasswordKey]);
         secrets[NeonAppPasswordKey] = new NpgsqlConnectionStringBuilder(app).Password;
         UseKeysOf("Neon", secrets);
+        UseStorage(StorageCommands.StoredForNeon(secrets), secrets);
         Save(secrets, migrations, app);
         Console.WriteLine("Listo. La conexión de Neon quedó en los secretos locales. Sigue: database prepare");
     }
@@ -44,6 +45,7 @@ internal static class DatabaseCommands
         };
         var secrets = LocalSecrets.Load();
         UseKeysOf("Local", secrets);
+        UseStorage(StorageCommands.Local.ToValues(), secrets);
         Save(secrets, migrations.ConnectionString, app.ConnectionString);
         Console.WriteLine("Listo. Se usará la base local de Docker. Sigue: database prepare");
     }
@@ -93,6 +95,21 @@ internal static class DatabaseCommands
             }
 
             secrets[name] = secrets[stored];
+        }
+    }
+
+    public static bool UsesLocalDatabase(LocalSecrets secrets) =>
+        new NpgsqlConnectionStringBuilder(secrets[AppKey]).Host is null or "127.0.0.1";
+
+    /// <summary>
+    /// Las fotos acompañan a su base: con Neon, Cloudflare; con la local, Docker. Guardar en Neon una foto que solo
+    /// existe en esta computadora dejaría productos sin imagen en las demás.
+    /// </summary>
+    public static void UseStorage(IReadOnlyDictionary<string, string?> storage, LocalSecrets secrets)
+    {
+        foreach (var (name, value) in storage)
+        {
+            secrets[name] = value;
         }
     }
 

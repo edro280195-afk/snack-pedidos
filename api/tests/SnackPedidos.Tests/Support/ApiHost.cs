@@ -16,6 +16,7 @@ using SnackPedidos.Api.Devices;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
+using SnackPedidos.Infrastructure.Photos;
 using SnackPedidos.Infrastructure.Platform;
 
 namespace SnackPedidos.Tests.Support;
@@ -34,14 +35,25 @@ public sealed class ApiHost : IAsyncDisposable
     private const int FewIterations = 1_000;
     private static int _lastNumber;
 
+    public const string PhotosUrl = "https://img.ejemplo.test";
+
+    /// <summary>Firma enlaces sin que haya nada del otro lado. Las pruebas de fotos usan un almacén de verdad.</summary>
+    private static readonly PhotoStorageSettings NoStorage = new(
+        "http://127.0.0.1:1", "prueba", "prueba", "subidas", "fotos", PhotosUrl);
+
     private readonly WebApplicationFactory<Program> _factory;
     private readonly ServiceProvider _platform;
 
     public ApiHost(DatabaseFixture database)
+        : this(database, NoStorage)
+    {
+    }
+
+    internal ApiHost(DatabaseFixture database, PhotoStorageSettings photos)
     {
         var keys = NewKeys();
         var hasher = new SecretHasher(keys, FewIterations);
-        _factory = Create(database.AppConnection, keys).WithWebHostBuilder(host =>
+        _factory = Create(database.AppConnection, keys, photos).WithWebHostBuilder(host =>
             host.ConfigureTestServices(services => services
                 .Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock))
                 .Replace(ServiceDescriptor.Singleton(hasher))));
@@ -74,9 +86,11 @@ public sealed class ApiHost : IAsyncDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public static WebApplicationFactory<Program> Create(string connection, AccessKeys? keys = null)
+    public static WebApplicationFactory<Program> Create(
+        string connection, AccessKeys? keys = null, PhotoStorageSettings? photos = null)
     {
         var used = keys ?? NewKeys();
+        var storage = photos ?? NoStorage;
         return new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
         {
             host.UseEnvironment("Testing");
@@ -86,6 +100,12 @@ public sealed class ApiHost : IAsyncDisposable
             host.UseSetting(AccessKeys.SigningName, Convert.ToBase64String(used.Signing));
             host.UseSetting(AccessKeys.PepperName, Convert.ToBase64String(used.Pepper));
             host.UseSetting(AccessKeys.EncryptionName, Convert.ToBase64String(used.Encryption));
+            host.UseSetting(PhotoStorageSettings.EndpointName, storage.Endpoint);
+            host.UseSetting(PhotoStorageSettings.AccessKeyIdName, storage.AccessKeyId);
+            host.UseSetting(PhotoStorageSettings.SecretAccessKeyName, storage.SecretAccessKey);
+            host.UseSetting(PhotoStorageSettings.UploadsBucketName, storage.UploadsBucket);
+            host.UseSetting(PhotoStorageSettings.PhotosBucketName, storage.PhotosBucket);
+            host.UseSetting(PhotoStorageSettings.PublicBaseUrlName, storage.PublicBaseUrl);
         });
     }
 

@@ -1,7 +1,7 @@
-import type { DeviceRole, Permission, StaffRole } from 'shared';
+import type { DeviceRole, OptionGroupKind, Permission, StaffRole } from 'shared';
 
 /** Contrato con la API. Los nombres coinciden con los registros de C#. */
-export type { DeviceRole, Permission, StaffRole };
+export type { DeviceRole, OptionGroupKind, Permission, StaffRole };
 
 export interface MeBusiness {
   readonly name: string;
@@ -80,6 +80,68 @@ export interface BusinessSettings {
   readonly pinEnabled: boolean;
   readonly cashierCanRefund: boolean;
   readonly cashierSeesDifference: boolean;
+}
+
+/** Todo el menú, incluido lo que ya no se ofrece. */
+export interface AdminCatalog {
+  readonly photosUrl: string;
+  readonly categories: readonly AdminCategory[];
+  readonly products: readonly AdminProduct[];
+  readonly optionGroups: readonly AdminOptionGroup[];
+}
+
+export interface SaveCategory {
+  readonly name: string;
+  readonly artKey: string;
+  readonly active: boolean;
+}
+
+export interface AdminCategory extends SaveCategory {
+  readonly id: string;
+}
+
+export interface SaveProduct {
+  readonly categoryId: string;
+  readonly name: string;
+  readonly basePrice: number;
+  readonly photoId: string | null;
+  readonly available: boolean;
+  readonly active: boolean;
+  readonly optionGroupIds: readonly string[];
+}
+
+export interface AdminProduct extends SaveProduct {
+  readonly id: string;
+  readonly photoColor: string | null;
+}
+
+export interface SaveOption {
+  readonly id: string | null;
+  readonly name: string;
+  readonly priceDelta: number;
+  readonly isDefault: boolean;
+}
+
+export interface SaveOptionGroup {
+  readonly name: string;
+  readonly kind: OptionGroupKind;
+  readonly maxSelect: number;
+  readonly active: boolean;
+  readonly options: readonly SaveOption[];
+}
+
+export interface AdminOptionGroup extends SaveOptionGroup {
+  readonly id: string;
+}
+
+export interface PhotoStarted {
+  readonly id: string;
+  readonly uploadUrl: string;
+}
+
+export interface PhotoReady {
+  readonly id: string;
+  readonly color: string;
 }
 
 export type PaymentMethod = 'cash' | 'card' | 'transfer';

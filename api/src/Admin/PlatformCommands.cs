@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
+using SnackPedidos.Infrastructure.Catalog;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Infrastructure.Platform;
 
@@ -30,7 +31,8 @@ internal static class PlatformCommands
             options.Required("--slug"),
             options.Required("--timezone"),
             options.Required("--owner"),
-            options.Optional("--owner-name") ?? DefaultOwnerName);
+            options.Optional("--owner-name") ?? DefaultOwnerName,
+            ReadTemplate(options.Optional("--template")));
         var created = await services.GetRequiredService<BusinessService>().CreateAsync(request, cancellationToken);
         Console.WriteLine($"Negocio creado: {request.Name} ({request.Slug}), en modo práctica.");
         if (created.TemporaryPassword is { } password)
@@ -42,6 +44,13 @@ internal static class PlatformCommands
             Console.WriteLine($"{request.OwnerUsername} ya tenía usuario: entra con su contraseña de siempre.");
         }
     }
+
+    private static MenuTemplate? ReadTemplate(string? name) => name switch
+    {
+        null => null,
+        MenuTemplate.SnackName => MenuTemplate.Snack,
+        _ => throw new InvalidOperationException($"no hay una plantilla \"{name}\". Usa: {MenuTemplate.SnackName}"),
+    };
 
     public static async Task ShowStatusAsync(IConfiguration configuration, CommandOptions options, CancellationToken cancellationToken)
     {

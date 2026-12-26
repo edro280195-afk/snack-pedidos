@@ -11,6 +11,7 @@ using SnackPedidos.Api.Health;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
+using SnackPedidos.Infrastructure.Photos;
 
 var builder = WebApplication.CreateBuilder(args);
 var settings = ApiSettings.Read(builder.Configuration);
@@ -34,6 +35,10 @@ builder.Services.AddScoped<PinService>();
 builder.Services.AddScoped<DeviceService>();
 builder.Services.AddScoped<StaffService>();
 builder.Services.AddScoped<ClosingReader>();
+builder.Services.AddSingleton(new PhotoStorage(settings.Photos));
+builder.Services.AddSingleton<PhotoProcessor>();
+builder.Services.AddScoped<CatalogService>();
+builder.Services.AddScoped<PhotoService>();
 builder.Services.AddSingleton<PairingService>();
 builder.Services.AddSingleton<SessionService>();
 builder.Services.AddScoped<CommandProcessor>();
@@ -83,6 +88,7 @@ app.MapDeviceAdministration();
 app.MapStaff();
 app.MapSettings();
 app.MapClosings();
+app.MapCatalog();
 
 // Sin esto, una dirección que no existe pediría iniciar sesión.
 app.MapFallback("{*path}", () => Results.NotFound()).AllowAnonymous();

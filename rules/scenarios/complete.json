@@ -247,6 +247,7 @@
             "name": "Elote en vaso",
             "basePrice": 55,
             "photoId": null,
+            "photoColor": null,
             "available": false,
             "optionGroupIds": ["@size", "@extras", "@without"]
           },
@@ -256,6 +257,7 @@
             "name": "Papas preparadas",
             "basePrice": 40,
             "photoId": null,
+            "photoColor": null,
             "available": true,
             "optionGroupIds": []
           },
@@ -265,6 +267,7 @@
             "name": "Agua fresca",
             "basePrice": 20.5,
             "photoId": null,
+            "photoColor": null,
             "available": true,
             "optionGroupIds": []
           }

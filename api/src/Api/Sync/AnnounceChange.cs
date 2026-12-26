@@ -9,7 +9,8 @@ namespace SnackPedidos.Api.Sync;
 /// Lo que se cambia en Administración no pasa por comandos, pero las pantallas también deben enterarse: quién trabaja
 /// hoy y qué puede hacer. Sube la revisión y avisa después de cada cambio que salió bien.
 /// </summary>
-public sealed class AnnounceChange : IEndpointFilter
+/// <param name="catalog">El cambio es del menú, así que las pantallas lo tienen que volver a pedir.</param>
+public sealed class AnnounceChange(bool catalog = false) : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
@@ -29,7 +30,12 @@ public sealed class AnnounceChange : IEndpointFilter
             async token =>
             {
                 var business = db.Set<Business>().Where(entity => entity.Id == businessId);
-                await business.ExecuteUpdateAsync(set => set.SetProperty(entity => entity.Revision, entity => entity.Revision + 1), token);
+                await business.ExecuteUpdateAsync(
+                    set => set
+                        .SetProperty(entity => entity.Revision, entity => entity.Revision + 1)
+                        .SetProperty(
+                            entity => entity.CatalogRevision, entity => catalog ? entity.Revision + 1 : entity.CatalogRevision),
+                    token);
                 return await business.Select(entity => entity.Revision).SingleAsync(token);
             },
             CancellationToken.None);

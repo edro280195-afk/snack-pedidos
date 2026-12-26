@@ -1,0 +1,210 @@
+<header>
+  <h1>Menú</h1>
+  @if (menu.sections().length > 0) {
+    <div class="actions">
+      @if (sorting()) {
+        <button type="button" class="button" [disabled]="action.busy()" (click)="sorting.set(null)">
+          Cancelar
+        </button>
+      } @else {
+        <a class="button" routerLink="fotos">
+          <al-icon name="camera" [size]="22" /> Fotos
+          @if (menu.withoutPhoto().length; as missing) {
+            <span class="tag attention">Faltan {{ missing }}</span>
+          }
+        </a>
+        <a class="button" routerLink="opciones"><al-icon name="sliders" [size]="22" /> Opciones</a>
+        <button type="button" class="button" (click)="sorting.set(menu.sections())">
+          <al-icon name="transfer" [size]="22" /> Ordenar
+        </button>
+      }
+    </div>
+  }
+</header>
+
+@if (menu.failed()) {
+  <p>No pudimos cargar tu menú.</p>
+  <button type="button" class="button" (click)="menu.reload()">Reintentar</button>
+} @else if (!menu.loaded()) {
+  <p>Cargando…</p>
+} @else if (isNew()) {
+  <section class="start">
+    <img src="arte/tostitos.svg" alt="" width="160" height="160" />
+    <h2>Arma tu menú</h2>
+    <p>Empieza con 12 antojos ya listos. Luego cambias nombres, precios y fotos.</p>
+    <app-problem-note [message]="action.problem()" />
+    <button
+      type="button"
+      class="button button-primary"
+      [disabled]="action.busy()"
+      (click)="useTemplate()"
+    >
+      Usar menú de ejemplo
+    </button>
+    <button
+      type="button"
+      class="button"
+      [disabled]="action.busy()"
+      (click)="open.set({ kind: 'category', category: null })"
+    >
+      Empezar en blanco
+    </button>
+  </section>
+} @else {
+  <app-problem-note [message]="action.problem()" />
+  @for (section of sections(); track section.category.id; let at = $index) {
+    <section>
+      <div class="title">
+        <h2>{{ section.category.name }}</h2>
+        @if (sorting()) {
+          <button
+            type="button"
+            class="button square"
+            [disabled]="$first"
+            [attr.aria-label]="'Subir ' + section.category.name"
+            (click)="moveCategory(at, at - 1)"
+          >
+            <al-icon class="up" name="next" />
+          </button>
+          <button
+            type="button"
+            class="button square"
+            [disabled]="$last"
+            [attr.aria-label]="'Bajar ' + section.category.name"
+            (click)="moveCategory(at, at + 1)"
+          >
+            <al-icon class="down" name="next" />
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="button"
+            [attr.aria-label]="'Editar ' + section.category.name"
+            (click)="open.set({ kind: 'category', category: section.category })"
+          >
+            <al-icon name="edit" [size]="20" /> Editar
+          </button>
+        }
+      </div>
+      <ul class="cards">
+        @for (product of section.products; track product.id; let place = $index) {
+          <li>
+            @if (sorting()) {
+              <div class="card">
+                <al-product-photo
+                  [photosUrl]="menu.catalog().photosUrl"
+                  [photoId]="product.photoId"
+                  [color]="product.photoColor"
+                  [drawing]="section.category.artKey"
+                />
+                <strong>{{ product.name }}</strong>
+                <span class="moves">
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="$first"
+                    [attr.aria-label]="product.name + ' antes'"
+                    (click)="moveProduct(at, place, place - 1)"
+                  >
+                    <al-icon name="back" />
+                  </button>
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="$last"
+                    [attr.aria-label]="product.name + ' después'"
+                    (click)="moveProduct(at, place, place + 1)"
+                  >
+                    <al-icon name="next" />
+                  </button>
+                </span>
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="card"
+                [class.sold-out]="!product.available"
+                (click)="open.set({ kind: 'product', product })"
+              >
+                <al-product-photo
+                  [photosUrl]="menu.catalog().photosUrl"
+                  [photoId]="product.photoId"
+                  [color]="product.photoColor"
+                  [drawing]="section.category.artKey"
+                />
+                <strong>{{ product.name }}</strong>
+                <span class="price">
+                  {{ money(product.basePrice) }}
+                  @if (!product.available) {
+                    <span class="tag attention">Agotado</span>
+                  }
+                </span>
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="none">
+            <button type="button" class="button" (click)="addProduct(section.category.id)">
+              <al-icon name="plus" [size]="20" /> Agregar a {{ section.category.name }}
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (!sorting()) {
+    <button type="button" class="button" (click)="open.set({ kind: 'category', category: null })">
+      <al-icon name="plus" [size]="20" /> Agregar categoría
+    </button>
+
+    @if (removedCategories().length + removedProducts().length > 0) {
+      <details>
+        <summary>Fuera del menú</summary>
+        <div class="actions">
+          @for (category of removedCategories(); track category.id) {
+            <button type="button" class="button" (click)="open.set({ kind: 'category', category })">
+              {{ category.name }} (categoría)
+            </button>
+          }
+          @for (product of removedProducts(); track product.id) {
+            <button type="button" class="button" (click)="open.set({ kind: 'product', product })">
+              {{ product.name }}
+            </button>
+          }
+        </div>
+      </details>
+    }
+  }
+}
+
+@if (sorting()) {
+  <button
+    type="button"
+    class="button button-primary main-action"
+    [disabled]="action.busy()"
+    (click)="saveOrder()"
+  >
+    <al-icon name="check" [size]="22" /> Guardar orden
+  </button>
+} @else if (menu.sections().length > 0) {
+  <button type="button" class="button button-primary main-action" (click)="addProduct()">
+    <al-icon name="plus" [size]="22" /> Agregar producto
+  </button>
+}
+
+@if (open(); as sheet) {
+  @if (sheet.kind === 'product') {
+    <app-sheet [heading]="sheet.product?.name ?? 'Agregar producto'" (closed)="open.set(null)">
+      <app-product-form
+        [product]="sheet.product"
+        [initialCategory]="sheet.categoryId ?? null"
+        (finished)="open.set(null)"
+      />
+    </app-sheet>
+  } @else {
+    <app-sheet [heading]="sheet.category?.name ?? 'Agregar categoría'" (closed)="open.set(null)">
+      <app-category-form [category]="sheet.category" (finished)="open.set(null)" />
+    </app-sheet>
+  }
+}

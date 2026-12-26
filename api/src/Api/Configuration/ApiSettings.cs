@@ -1,9 +1,11 @@
 using SnackPedidos.Infrastructure.Access;
+using SnackPedidos.Infrastructure.Photos;
 
 namespace SnackPedidos.Api.Configuration;
 
 /// <summary>Configuración obligatoria. Si falta algo, la API no arranca y dice exactamente qué.</summary>
-public sealed record ApiSettings(string AppConnection, string[] AllowedOrigins, AccessKeys Keys, string? ClientIpHeader)
+public sealed record ApiSettings(
+    string AppConnection, string[] AllowedOrigins, AccessKeys Keys, PhotoStorageSettings Photos, string? ClientIpHeader)
 {
     public static ApiSettings Read(IConfiguration configuration)
     {
@@ -28,10 +30,11 @@ public sealed record ApiSettings(string AppConnection, string[] AllowedOrigins, 
         }
 
         var keys = AccessKeys.Read(name => configuration[name], problems);
+        var photos = PhotoStorageSettings.Read(configuration, problems);
         var clientIpHeader = configuration["App:ClientIpHeader"] is { Length: > 0 } header ? header : null;
 
         return problems.Count == 0
-            ? new ApiSettings(connection!, origins, keys!, clientIpHeader)
+            ? new ApiSettings(connection!, origins, keys!, photos!, clientIpHeader)
             : throw new InvalidOperationException(
                 "La API no puede arrancar:" + Environment.NewLine + string.Join(Environment.NewLine, problems.Select(problem => $"- {problem}")));
     }

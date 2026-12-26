@@ -32,6 +32,8 @@ export interface Business {
   readonly allowCustomerAddons: boolean;
   readonly pinEnabled: boolean;
   readonly planStatus: PlanStatus;
+  /** Carpeta de las fotos. La de un producto es "(carpeta)/(photoId)-320.webp". */
+  readonly photosUrl: string;
 }
 
 export interface Person {
@@ -62,6 +64,8 @@ export interface Product {
   readonly name: string;
   readonly basePrice: number;
   readonly photoId: string | null;
+  /** Para mostrar mientras la foto carga. */
+  readonly photoColor: string | null;
   readonly available: boolean;
   readonly optionGroupIds: readonly string[];
 }

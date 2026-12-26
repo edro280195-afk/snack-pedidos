@@ -1,0 +1,113 @@
+<form (ngSubmit)="save(true)">
+  <div class="photo">
+    @if (draft(); as chosen) {
+      <img class="preview" [src]="chosen.preview" alt="Foto elegida" />
+    } @else {
+      <al-product-photo
+        class="preview"
+        [photosUrl]="menu.catalog().photosUrl"
+        [photoId]="product()?.photoId ?? null"
+        [color]="product()?.photoColor ?? null"
+        [drawing]="drawing()"
+      />
+    }
+    <div class="photo-actions">
+      <app-photo-buttons (picked)="usePhoto($event)" />
+      <p role="status" [class.soft]="!warning()">
+        @if (preparing()) {
+          Preparando la foto…
+        } @else {
+          {{ warning() }}
+        }
+      </p>
+      <app-problem-note [message]="photoProblem()" />
+    </div>
+  </div>
+
+  <div class="pair">
+    <label class="field">
+      Nombre
+      <input
+        class="input"
+        name="name"
+        autocomplete="off"
+        maxlength="40"
+        required
+        [(ngModel)]="name"
+      />
+    </label>
+    <label class="field">
+      Precio
+      <input
+        class="input"
+        name="price"
+        inputmode="decimal"
+        autocomplete="off"
+        maxlength="8"
+        placeholder="$0"
+        required
+        [(ngModel)]="price"
+      />
+    </label>
+  </div>
+
+  <fieldset>
+    <legend>Categoría</legend>
+    @for (section of menu.sections(); track section.category.id) {
+      <label class="option">
+        <input
+          type="radio"
+          name="category"
+          [checked]="categoryId() === section.category.id"
+          (change)="categoryId.set(section.category.id)"
+        />
+        <strong>{{ section.category.name }}</strong>
+      </label>
+    }
+  </fieldset>
+
+  @if (groups().length > 0) {
+    <fieldset class="one-column">
+      <legend>Opciones que lleva</legend>
+      @for (group of groups(); track group.id) {
+        <label class="check">
+          <input
+            type="checkbox"
+            [name]="'group-' + group.id"
+            [checked]="groupIds().includes(group.id)"
+            (change)="toggleGroup(group.id)"
+          />
+          {{ group.name }}
+        </label>
+      }
+    </fieldset>
+  }
+
+  @if (product()) {
+    <label class="check">
+      <input
+        type="checkbox"
+        name="soldOut"
+        [checked]="!available()"
+        (change)="available.set(!available())"
+      />
+      Agotado por ahora
+    </label>
+  }
+
+  <app-problem-note [message]="action.problem()" />
+  <button
+    type="submit"
+    class="button button-primary"
+    [disabled]="action.busy() || preparing() || !name().trim() || !price().trim()"
+  >
+    {{
+      action.busy() ? 'Guardando…' : product()?.active === false ? 'Regresar al menú' : 'Guardar'
+    }}
+  </button>
+  @if (product()?.active) {
+    <button type="button" class="link danger" [disabled]="action.busy()" (click)="save(false)">
+      Quitar del menú
+    </button>
+  }
+</form>

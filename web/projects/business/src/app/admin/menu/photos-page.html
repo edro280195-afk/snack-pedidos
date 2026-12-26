@@ -1,0 +1,89 @@
+<header>
+  <div>
+    <a class="link" routerLink="/administrar/menu">Volver al menú</a>
+    <h1>Fotos</h1>
+  </div>
+  @if (menu.loaded()) {
+    <p class="missing" role="status">
+      {{
+        missing() === 0
+          ? 'Todo tiene foto'
+          : missing() === 1
+            ? 'Te falta 1'
+            : 'Te faltan ' + missing()
+      }}
+    </p>
+  }
+</header>
+
+@if (menu.failed()) {
+  <p>No pudimos cargar tu menú.</p>
+  <button type="button" class="button" (click)="menu.reload()">Reintentar</button>
+} @else {
+  <section class="tray" [class.full]="current()">
+    @if (current(); as photo) {
+      <img [src]="photo.preview" alt="Foto por acomodar" />
+      <div class="stack">
+        <h2>¿De qué producto es?</h2>
+        @if (warning(); as text) {
+          <p class="warning"><al-icon name="warning" [size]="22" /> {{ text }}</p>
+        }
+        <div class="actions">
+          <button type="button" class="button" (click)="skip()">No usar esta</button>
+          @if (waiting().length > 1) {
+            <span class="tag">Siguen {{ waiting().length - 1 }}</span>
+          }
+        </div>
+      </div>
+    } @else if (preparing() > 0) {
+      <p>Preparando las fotos…</p>
+    } @else {
+      <p>Elige todas tus fotos juntas. Después toca de qué producto es cada una.</p>
+      <app-photo-buttons [multiple]="true" (picked)="add($event)" />
+    }
+  </section>
+  <app-problem-note [message]="problem()" />
+
+  <ul class="cards">
+    @for (product of products(); track product.id) {
+      <li>
+        <button
+          type="button"
+          class="card"
+          [disabled]="!current() && assigned().get(product.id)?.state !== 'failed'"
+          (click)="tap(product)"
+        >
+          @if (assigned().get(product.id); as chosen) {
+            <img class="chosen" [src]="chosen.draft.preview" alt="" />
+          } @else {
+            <al-product-photo
+              [photosUrl]="menu.catalog().photosUrl"
+              [photoId]="product.photoId"
+              [color]="product.photoColor"
+              [drawing]="menu.drawingOf(product)"
+            />
+          }
+          <strong>{{ product.name }}</strong>
+          <span class="price">
+            @switch (assigned().get(product.id)?.state) {
+              @case ('saving') {
+                <span class="tag">Guardando…</span>
+              }
+              @case ('saved') {
+                <span class="tag done"><al-icon name="check" [size]="16" /> Lista</span>
+              }
+              @case ('failed') {
+                <span class="tag attention">Falló. Toca para repetir</span>
+              }
+              @default {
+                @if (product.photoId === null) {
+                  <span class="tag attention">Sin foto</span>
+                }
+              }
+            }
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+}

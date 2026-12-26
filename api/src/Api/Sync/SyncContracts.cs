@@ -22,6 +22,7 @@ public sealed record DeviceState(
     ClosedDayView? LastDay,
     IReadOnlyList<OrderView> Orders);
 
+/// <param name="PhotosUrl">Carpeta de sus fotos. Cada una es "(carpeta)/(photoId)-320.webp", también en 160 y 640.</param>
 public sealed record BusinessView(
     string Name,
     string Slug,
@@ -31,7 +32,8 @@ public sealed record BusinessView(
     bool ShowNamesOnTv,
     bool AllowCustomerAddons,
     bool PinEnabled,
-    PlanStatus PlanStatus);
+    PlanStatus PlanStatus,
+    string PhotosUrl);
 
 /// <param name="CheckedInAt">Hora de entrada, si no ha marcado su salida.</param>
 public sealed record PersonView(
@@ -48,8 +50,9 @@ public sealed record CatalogView(
 
 public sealed record CategoryView(Guid Id, string Name, string ArtKey);
 
+/// <param name="PhotoColor">Color para mostrar mientras carga la foto.</param>
 public sealed record ProductView(
-    Guid Id, Guid CategoryId, string Name, decimal BasePrice, Guid? PhotoId, bool Available, IReadOnlyList<Guid> OptionGroupIds);
+    Guid Id, Guid CategoryId, string Name, decimal BasePrice, Guid? PhotoId, string? PhotoColor, bool Available, IReadOnlyList<Guid> OptionGroupIds);
 
 public sealed record OptionGroupView(
     Guid Id, string Name, OptionGroupKind Kind, int MinSelect, int MaxSelect, IReadOnlyList<OptionView> Options);

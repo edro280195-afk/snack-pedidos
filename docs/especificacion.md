@@ -415,20 +415,20 @@ La meta es **de la cámara a la tarjeta en menos de 5 segundos** con 4G. La pers
 | Paso | Dónde | Qué pasa solo |
 |---|---|---|
 | 1. Elegir | Celular o tableta | "Tomar foto" o "Elegir fotos" (varias a la vez) |
-| 2. Preparar | En el equipo | Endereza, recorta al centro en cuadrado, reduce a 1200 px y convierte a WebP. Pasa de varios MB a menos de 400 KB antes de subir. |
+| 2. Preparar | En el equipo | Endereza, recorta al centro en cuadrado, reduce a 1200 px y convierte a WebP, o a JPG si el equipo no sabe guardar WebP. Pasa de varios MB a menos de 400 KB antes de subir. |
 | 3. Revisar | En el equipo | Avisa si está borrosa, oscura o muy chica |
 | 4. Subir | Directo a Cloudflare R2 | Enlace firmado de un solo archivo, válido 5 minutos. No pasa por la API. |
-| 5. Validar | API | Comprueba que de verdad sea una imagen, su tamaño y dimensiones; borra ubicación y datos de la cámara |
+| 5. Validar | API | Comprueba que de verdad sea una imagen, su tamaño y dimensiones. Publica una copia nueva, sin ubicación ni datos de la cámara. |
 | 6. Generar | API | Tres medidas WebP (160, 320 y 640 px) y el color dominante para mostrar mientras carga |
-| 7. Publicar | Cloudflare | Nombre único por contenido y caché de 1 año. Cambiar la foto crea otro nombre, así nunca se ve la vieja. |
-| 8. Guardar | Tabletas | Se descargan solas y quedan en el equipo. Abren al instante y sin internet. |
+| 7. Publicar | Cloudflare | Nombre único por foto, dentro de la carpeta del negocio, y caché de 1 año. Cambiar la foto crea otro nombre, así nunca se ve la vieja. |
+| 8. Guardar | Tabletas | Se descargan solas y quedan en el equipo. Abren al instante y sin internet (Fase 6). |
 
 Reglas:
 
 - Se aceptan JPG, PNG, WebP y HEIC (este último, si el equipo lo puede convertir). Máximo 15 MB el original.
 - Se rechaza lo que no sea imagen o mida menos de 600 px por lado: "La foto es muy chica. Toma otra."
 - Borrosa u oscura solo avisa: "Salió oscura. ¿Tomar otra?" con "Tomar otra" y "Usar esta".
-- **Carga en grupo:** se eligen todas las fotos juntas y se toca a qué producto va cada una. Muestra "Te faltan 6".
+- **Carga en grupo:** se eligen todas las fotos juntas y se toca a qué producto va cada una. Muestra "Te faltan 6". Se puede seguir tocando mientras las demás suben, y si una falla se repite con un toque.
 - Sin foto, la tarjeta usa el dibujo de su categoría. Nunca queda un hueco vacío.
 - Dos espacios de almacenamiento: uno privado para lo recién subido, que se vacía solo a las 24 horas, y uno público solo con fotos ya validadas.
 
@@ -645,7 +645,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `option_group` | `name`, `min_select`, `max_select`, `kind` (`choice`, `extra`, `remove`), `active` |
 | `option_item` | `option_group_id`, `name`, `price_delta`, `is_default`, `sort_order`, `active` |
 | `product_option_group` | `product_id`, `option_group_id`, `sort_order` |
-| `photo` | `status` (`uploading`, `ready`, `rejected`), `content_hash`, `dominant_color`, `width`, `height`, `reject_reason` |
+| `photo` | `status` (`uploading`, `ready`, `rejected`), `dominant_color`, `width`, `height`, `reject_reason` |
 
 ### Venta
 
@@ -783,7 +783,11 @@ Reglas de aplicación:
 | `GET /api/device/changes?since={revision}` | Lo que cambió desde esa revisión |
 | `POST /api/device/commands` | Hasta 100 comandos |
 | `POST /api/device/connectivity` | Cortes de conexión registrados |
-| `GET`, `PUT /api/admin/catalog` | Menú y opciones |
+| `GET /api/admin/catalog` | Todo el menú, incluido lo que ya no se ofrece |
+| `POST /api/admin/catalog/template` | Llena un menú vacío con la plantilla |
+| `POST`, `PUT /api/admin/catalog/categories`, `/products`, `/option-groups` | Guarda uno. Así dos personas pueden editar a la vez sin pisarse. |
+| `PUT /api/admin/catalog/categories/order`, `/products/order` | Guarda el orden |
+| `PUT /api/admin/catalog/products/{id}/photo` | Asigna la foto |
 | `POST /api/admin/photos`, `POST /api/admin/photos/{id}/complete` | Pide enlace de subida; valida y publica |
 | `/api/admin/supplies`, `/recipes`, `/suppliers`, `/purchases`, `/shopping-list` | Insumos y proveedores |
 | `POST /api/admin/stock-alerts/{id}/resolve` | Confirmar, contar o posponer |
@@ -924,13 +928,13 @@ Comandos de `api/src/Admin`, para el primer arranque y emergencias:
 
 ```text
 platform create-admin --username <usuario>
-business create --name "Elotes Luna" --slug elotes-luna --timezone America/Matamoros --owner <usuario> --owner-name "Ana"
+business create --name "Elotes Luna" --slug elotes-luna --timezone America/Matamoros --owner <usuario> --owner-name "Ana" --template snack
 business status --slug elotes-luna
 business reset-owner --slug elotes-luna --owner <usuario> --app https://negocio.ejemplo.com
 plan pay --slug elotes-luna --until 2027-02-28
 ```
 
-Las contraseñas temporales se generan solas y se muestran una sola vez. En la Fase 3 `business create` acepta también `--template snack`, que llena el menú inicial.
+Las contraseñas temporales se generan solas y se muestran una sola vez. `--template snack` es opcional y llena el menú inicial.
 
 ---
 
@@ -1132,7 +1136,7 @@ Auth__TokenPepper                 secreto para las huellas de credenciales
 Auth__SigningKey                  firma de sesiones
 Secrets__EncryptionKey            cifra las llaves de avisos de cada negocio
 Push__ContactUrl                  dirección de contacto que exige Web Push
-R2__AccountId
+R2__Endpoint                      https://(cuenta).r2.cloudflarestorage.com
 R2__AccessKeyId
 R2__SecretAccessKey
 R2__UploadsBucket                 privado

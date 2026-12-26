@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { APP_NAME } from 'shared';
+import { titled } from './page-title';
 import {
   adminGuard,
   changePasswordGuard,
@@ -9,8 +10,6 @@ import {
   tvGuard,
   whoGuard,
 } from './session/guards';
-
-const titled = (name: string): string => `${name} · ${APP_NAME}`;
 
 export const routes: Routes = [
   {
@@ -66,7 +65,11 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     loadComponent: () => import('./admin/admin-layout').then((file) => file.AdminLayout),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'cortes' },
+      { path: '', pathMatch: 'full', redirectTo: 'menu' },
+      {
+        path: 'menu',
+        loadChildren: () => import('./admin/menu/menu.routes').then((file) => file.menuRoutes),
+      },
       {
         path: 'cortes',
         title: titled('Cortes'),

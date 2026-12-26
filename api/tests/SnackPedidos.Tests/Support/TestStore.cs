@@ -93,7 +93,9 @@ public sealed class TestStore : IDisposable
     public TestTablet Counter { get; }
     public Guid OwnerId { get; private set; }
     public Guid CashierId { get; private set; }
+    public Guid CategoryId { get; } = Guid.CreateVersion7();
     public Guid ProductId { get; } = Guid.CreateVersion7();
+    public Guid OptionGroupId { get; } = Guid.CreateVersion7();
     public Guid OptionId { get; } = Guid.CreateVersion7();
     public Guid DayId { get; } = Guid.CreateVersion7();
 
@@ -112,8 +114,8 @@ public sealed class TestStore : IDisposable
         await ApiHost.ExpectAsync(HttpStatusCode.NoContent, ApiHost.EnterPinAsync(store.Counter.Http, cashier));
         await store.EditAsync(db =>
         {
-            var category = new Category { Name = name, ArtKey = "elote-en-vaso" };
-            var extras = new OptionGroup { Name = name, Kind = OptionGroupKind.Extra, MaxSelect = 3 };
+            var category = new Category { Id = store.CategoryId, Name = name, ArtKey = "elote-en-vaso" };
+            var extras = new OptionGroup { Id = store.OptionGroupId, Name = name, Kind = OptionGroupKind.Extra, MaxSelect = 3 };
             db.Add(category);
             db.Add(new Product { Id = store.ProductId, CategoryId = category.Id, Name = $"{name} grande", BasePrice = 50 });
             db.Add(extras);

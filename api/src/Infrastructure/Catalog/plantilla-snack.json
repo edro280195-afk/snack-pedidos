@@ -1,0 +1,272 @@
+{
+  "optionGroups": [
+    {
+      "key": "bolsa",
+      "name": "Tipo de bolsa",
+      "kind": "choice",
+      "options": [
+        {
+          "name": "Verdes"
+        },
+        {
+          "name": "Morados"
+        },
+        {
+          "name": "Rojos"
+        }
+      ]
+    },
+    {
+      "key": "tamano",
+      "name": "Tamaño",
+      "kind": "choice",
+      "options": [
+        {
+          "name": "Chico"
+        },
+        {
+          "name": "Grande",
+          "price": 25
+        }
+      ]
+    },
+    {
+      "key": "toppings",
+      "name": "Toppings",
+      "kind": "extra",
+      "options": [
+        {
+          "name": "Elote",
+          "price": 10
+        },
+        {
+          "name": "Cacahuates",
+          "price": 10
+        },
+        {
+          "name": "Cueritos",
+          "price": 15
+        },
+        {
+          "name": "Queso",
+          "price": 15
+        }
+      ]
+    },
+    {
+      "key": "salsas",
+      "name": "Salsas",
+      "kind": "extra",
+      "options": [
+        {
+          "name": "Valentina"
+        },
+        {
+          "name": "Chamoy"
+        },
+        {
+          "name": "Queso amarillo",
+          "price": 10
+        }
+      ]
+    },
+    {
+      "key": "extras-elote",
+      "name": "Extras para elote",
+      "kind": "extra",
+      "options": [
+        {
+          "name": "Queso extra",
+          "price": 15
+        }
+      ]
+    },
+    {
+      "key": "dulces",
+      "name": "Extras dulces",
+      "kind": "extra",
+      "options": [
+        {
+          "name": "Granola",
+          "price": 10
+        },
+        {
+          "name": "Lechera",
+          "price": 10
+        },
+        {
+          "name": "Chocolate",
+          "price": 10
+        }
+      ]
+    },
+    {
+      "key": "bebidas",
+      "name": "Extras para bebida",
+      "kind": "extra",
+      "options": [
+        {
+          "name": "Chamoy",
+          "price": 10
+        },
+        {
+          "name": "Poco hielo"
+        }
+      ]
+    },
+    {
+      "key": "quitar",
+      "name": "Quitar",
+      "kind": "remove",
+      "options": [
+        {
+          "name": "Chile"
+        },
+        {
+          "name": "Crema"
+        },
+        {
+          "name": "Queso"
+        },
+        {
+          "name": "Limón"
+        }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "name": "Papas preparadas",
+      "art": "papas",
+      "products": [
+        {
+          "name": "Tostitos preparados",
+          "price": 75,
+          "optionGroups": [
+            "bolsa",
+            "toppings",
+            "salsas",
+            "quitar"
+          ]
+        },
+        {
+          "name": "Tostielote",
+          "price": 85,
+          "optionGroups": [
+            "bolsa",
+            "toppings",
+            "salsas",
+            "quitar"
+          ]
+        },
+        {
+          "name": "Papas con todo",
+          "price": 80,
+          "optionGroups": [
+            "bolsa",
+            "toppings",
+            "salsas",
+            "quitar"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Elotes",
+      "art": "elote-en-vaso",
+      "products": [
+        {
+          "name": "Elote en vaso",
+          "price": 55,
+          "optionGroups": [
+            "tamano",
+            "extras-elote",
+            "quitar"
+          ]
+        },
+        {
+          "name": "Elote entero",
+          "price": 45,
+          "optionGroups": [
+            "extras-elote",
+            "quitar"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Maruchan y nachos",
+      "art": "maruchan",
+      "products": [
+        {
+          "name": "Maruchan preparada",
+          "price": 70,
+          "optionGroups": [
+            "toppings",
+            "quitar"
+          ]
+        },
+        {
+          "name": "Nachos",
+          "price": 60,
+          "optionGroups": [
+            "toppings",
+            "quitar"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fresas y postres",
+      "art": "fresas",
+      "products": [
+        {
+          "name": "Fresas con crema",
+          "price": 75,
+          "optionGroups": [
+            "tamano",
+            "dulces"
+          ]
+        },
+        {
+          "name": "Mango con crema",
+          "price": 75,
+          "optionGroups": [
+            "tamano",
+            "dulces"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bebidas",
+      "art": "agua-fresca",
+      "products": [
+        {
+          "name": "Agua fresca",
+          "price": 35,
+          "optionGroups": [
+            "tamano",
+            "bebidas"
+          ]
+        },
+        {
+          "name": "Chamoyada",
+          "price": 65,
+          "optionGroups": [
+            "tamano",
+            "bebidas"
+          ]
+        },
+        {
+          "name": "Frappé",
+          "price": 70,
+          "optionGroups": [
+            "tamano",
+            "bebidas"
+          ]
+        }
+      ]
+    }
+  ]
+}

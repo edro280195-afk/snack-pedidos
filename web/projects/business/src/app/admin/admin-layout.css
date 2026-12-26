@@ -33,8 +33,12 @@ a {
   text-decoration: none;
 }
 
-a:last-child {
-  margin-top: auto;
+/* Al pie de la barra en tableta; en celular, arriba, para que abajo quepan las secciones. */
+.home {
+  position: fixed;
+  bottom: 24px;
+  left: 16px;
+  width: 208px;
 }
 
 .active {
@@ -68,7 +72,7 @@ main {
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
   }
 
-  a {
+  nav a {
     flex: 1;
     flex-direction: column;
     justify-content: center;
@@ -77,11 +81,13 @@ main {
     font-size: 16px;
   }
 
-  a:last-child {
-    margin: 0;
+  .home {
+    position: static;
+    width: max-content;
+    margin-left: 2px;
   }
 
   main {
-    padding: 24px 16px calc(192px + env(safe-area-inset-bottom));
+    padding: 4px 16px calc(192px + env(safe-area-inset-bottom));
   }
 }
