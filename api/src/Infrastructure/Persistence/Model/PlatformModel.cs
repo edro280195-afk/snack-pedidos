@@ -1,0 +1,54 @@
+using Microsoft.EntityFrameworkCore;
+using SnackPedidos.Domain.Platform;
+
+namespace SnackPedidos.Infrastructure.Persistence.Model;
+
+internal static class PlatformModel
+{
+    public static void Configure(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<AppUser>(user =>
+        {
+            user.HasIndex(entity => entity.Username).IsUnique();
+            user.ToTable(table => table.HasCheckConstraint("ck_app_user_username_lower", "username = lower(username)"));
+        });
+
+        modelBuilder.Entity<Business>(business =>
+        {
+            business.HasIndex(entity => entity.Slug).IsUnique();
+            business.ToTable(table =>
+            {
+                table.HasCheckConstraint("ck_business_slug_format", "slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'");
+                table.HasCheckConstraint("ck_business_late_minutes_positive", "late_minutes > 0");
+            });
+        });
+
+        modelBuilder.Entity<StaffMember>(staff =>
+        {
+            staff.HasOne<AppUser>().WithMany().HasForeignKey(entity => entity.UserId).OnDelete(DeleteBehavior.Restrict);
+            staff.HasIndex(entity => new { entity.BusinessId, entity.UserId }).IsUnique();
+        });
+
+        modelBuilder.Entity<UserSession>(session =>
+        {
+            session.HasOne<AppUser>().WithMany().HasForeignKey(entity => entity.UserId).OnDelete(DeleteBehavior.Restrict);
+            session.BelongsTo<StaffMember>(nameof(UserSession.StaffMemberId));
+            session.HasIndex(entity => entity.TokenHash).IsUnique();
+        });
+
+        modelBuilder.Entity<PasswordReset>(reset =>
+        {
+            reset.HasOne<AppUser>().WithMany().HasForeignKey(entity => entity.UserId).OnDelete(DeleteBehavior.Restrict);
+            reset.HasIndex(entity => entity.TokenHash).IsUnique();
+        });
+
+        modelBuilder.Entity<Device>().HasIndex(entity => entity.TokenHash).IsUnique();
+
+        modelBuilder.Entity<PairingRequest>(pairing =>
+        {
+            pairing.HasOne<Business>().WithMany().HasForeignKey(entity => entity.BusinessId).OnDelete(DeleteBehavior.Restrict);
+            pairing.BelongsTo<Device>(nameof(PairingRequest.DeviceId));
+            pairing.HasIndex(entity => entity.CodeHash);
+        });
+    }
+}

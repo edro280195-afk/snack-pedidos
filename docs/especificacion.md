@@ -1,0 +1,1171 @@
+# Antojo Listo: especificación
+
+Plataforma para tiendas de snacks: tostitos preparados, elotes, papas, fresas, maruchan, aguas y lo que cada quien venda. Reemplaza la libreta con pantallas conectadas: mostrador, cocina, tele, celular del cliente y administración. Muchos negocios usan el mismo sistema y ninguno ve nada de otro.
+
+**Por qué "Antojo Listo".** Dice qué se vende (antojos) y qué promete el sistema (que el cliente sepa cuándo está listo). Además es, tal cual, el aviso que recibe el cliente: *"¡Antojo listo! Tu pedido 45 te espera."* El nombre vive en una sola constante (`APP_NAME`) para poder cambiarlo. El código usa el nombre neutro `SnackPedidos`, igual que el repositorio.
+
+---
+
+## 0. Cómo trabajar con este archivo
+
+1. Este documento manda. La referencia visual es `docs/referencia-visual.html`. El archivo `docs/prototipo.html` queda solo como antecedente del flujo: sus colores, letras y textos **ya no aplican**.
+2. Trabaja **una fase a la vez** (sección 18). Al terminar, corre las pruebas, haz commit, resume qué quedó y espera confirmación.
+3. No agregues funciones que no estén en la fase actual. Lo que queda fuera está en la sección 2.
+4. Nada de `TODO`, datos simulados ni métodos vacíos en código que se entrega. Si falta un dato externo, se lee de configuración y la aplicación falla al arrancar con un mensaje claro.
+5. Antes de instalar un paquete, confirma su versión vigente y su compatibilidad con las de la sección 10.
+6. `docs/bd.txt` contiene la conexión a la base. **Nunca se muestra, se copia a otro archivo del proyecto, se registra en logs ni se sube a git.** Está en `.gitignore`.
+7. En la Fase 0 crea un `CLAUDE.md` en la raíz con exactamente esto:
+
+```markdown
+# Antojo Listo (repositorio snack-pedidos)
+
+- La especificación completa está en docs/especificacion.md. Lee las secciones que cite la fase antes de programar.
+- La referencia visual es docs/referencia-visual.html.
+- Trabaja una fase a la vez y detente al terminarla.
+- Identificadores en inglés. Comentarios, textos de interfaz y mensajes de commit en español natural.
+- docs/bd.txt es secreto: nunca lo muestres, copies ni subas.
+- Es multinegocio: toda tabla, consulta, grupo de tiempo real, archivo, enlace y aviso lleva business_id. Hay pruebas que lo verifican.
+- El negocio activo sale de la credencial, nunca de un dato que mande el cliente.
+- Al vender solo se escribe el nombre del cliente. Todo lo demás se toca; las cantidades usan teclado numérico en pantalla.
+- Todo cambio de pedido o de caja pasa por un comando con commandId. Nunca lo modifiques por otro camino.
+- El día de venta lo marcan la apertura y el corte de caja, nunca el reloj.
+- Dinero en decimal, nunca en double. Fechas en UTC.
+- Sin TODO, sin datos simulados y sin métodos vacíos en lo que se entrega.
+- Antes de cada commit: dotnet test, pnpm test y pnpm lint sin errores.
+```
+
+---
+
+## 1. Producto
+
+### El problema
+
+- Los pedidos se anotan a mano y nadie sabe en cuál van.
+- Si el cliente agrega algo, se escribe en otra parte y se olvida: no se prepara o no se cobra.
+- El cliente espera en su carro y se baja varias veces a preguntar.
+- La caja se cuadra de memoria, y muchos cierran después de medianoche.
+- Se acaban los vasos o el queso a media noche porque nadie llevaba la cuenta.
+
+### La promesa
+
+- **Al negocio:** ningún pedido ni agregado se pierde, la caja cuadra y se entera antes de que algo se acabe.
+- **Al cliente:** sabe cuántos van antes que él, agrega desde su celular y se entera cuando está listo.
+
+### Reglas que no se negocian
+
+| # | Regla | Cómo se comprueba |
+|---|---|---|
+| R1 | **Al vender solo se escribe el nombre del cliente.** Lo demás son fotos, botones y teclado numérico en pantalla. | Mostrador tiene un único campo de texto. Cocina, Tele y Cliente no tienen ninguno. |
+| R2 | El nombre es opcional. | Botón "Sin nombre"; el pedido se identifica por su número. |
+| R3 | Capturar es tan rápido como la libreta. | Tres productos pagados en efectivo: 20 segundos o menos y 10 toques o menos, sin contar el nombre. |
+| R4 | Editar o agregar nunca desordena el pedido. | El cambio aparece en la misma tarjeta, resaltado, y el total se ajusta solo. |
+| R5 | El aviso de listo sale solo. | Al marcar el último producto. No existe un paso extra. |
+| R6 | Sin internet, el mostrador sigue vendiendo. | Sección 13. |
+| R7 | Cero papel. | No hay impresión en ninguna parte. |
+| R8 | Todo error de dedo se puede deshacer. | Marcar, entregar y cancelar (pedido o producto) muestran "Deshacer" 6 segundos. |
+| R9 | **Un negocio jamás ve, toca ni avisa a clientes de otro.** | Pruebas de la sección 3.6 en cada fase. |
+| R10 | **El día empieza al abrir caja y termina con el corte.** La medianoche no cambia nada. | Un pedido de la 1:30 a. m. pertenece al día que sigue abierto. |
+| R11 | La app calcula y avisa; **la gente confirma.** | Ningún insumo se corrige ni un producto se marca agotado sin que alguien toque un botón. |
+| R12 | Los productos se reconocen por foto. | Hay foto en menú, pedido, abiertos, cocina y página del cliente. |
+
+La excepción a R1 es Administración, donde se dan de alta nombres de productos, insumos, proveedores y personal. Eso se hace una vez, no durante la venta.
+
+---
+
+## 2. Alcance
+
+### Versión 1
+
+- Muchos negocios en la misma plataforma, cada uno con sus usuarios, equipos, menú y clientes.
+- Entrada con usuario y contraseña, y PIN opcional para el día a día.
+- Mostrador y Cocina en tabletas Android; Tele en Google TV; Administración en tableta, computadora o celular.
+- Menú con fotos, tamaños, extras y opciones obligatorias.
+- Apertura con caja chica, cobro con cálculo de cambio, movimientos de efectivo y corte.
+- Edición de pedidos ya enviados.
+- Página del cliente por QR con avisos en el navegador, sin cuenta ni app.
+- Insumos con alertas verificadas, proveedores y compras.
+- Personal, permisos, horarios y registro de entrada y salida.
+- Modo sin internet en el mostrador.
+- Reportes, prueba de 15 días y panel de plataforma.
+
+### Fuera de la versión 1
+
+No construir ni dejar a medias: mensajes por WhatsApp desde el sistema, impresión, facturación CFDI, conexión con terminales bancarias, pago en línea, pedidos desde casa, reparto, lealtad, nómina, pago en dólares, varias cajas al mismo tiempo, consolidado de sucursales (cada sucursal es un negocio), Roku y app nativa para el cliente.
+
+### Siguiente en la fila
+
+1. **Pedir y pagar desde el enlace** (sección 22). Se define a detalle antes de construirse.
+2. Combos y promociones por día.
+3. Tiempo estimado en minutos, con el ritmo real. Por eso la versión 1 guarda todas las marcas de tiempo.
+4. Ajuste sugerido de cantidades por producto, comparando lo calculado contra lo contado.
+5. Conexión entre tabletas por red local, si los reportes muestran cortes de internet frecuentes.
+
+---
+
+## 3. Negocios, acceso y aislamiento
+
+### 3.1 Cómo se organiza
+
+```text
+Plataforma (nosotros)
+  └─ Negocio (una tienda)
+       ├─ Personas   dueño, encargado, caja, cocina
+       ├─ Equipos    mostrador, cocina, tele
+       └─ Todo lo demás: menú, pedidos, caja, insumos, clientes
+```
+
+Una misma persona puede pertenecer a varios negocios con un solo usuario. Al entrar elige en cuál trabajar y para cambiar tiene que salir de uno y entrar al otro. Nunca hay dos abiertos en la misma sesión.
+
+### 3.2 De la contratación a la primera venta
+
+1. Se contrata. Desde la plataforma se crea el negocio, su enlace corto (`elotes-luna`) y el usuario del dueño con una contraseña temporal.
+2. El dueño entra con **usuario y contraseña**, y el sistema lo obliga a cambiarla.
+3. Aparece un arranque guiado de 6 pasos. Se puede salir y continuar después:
+   1. Tu negocio: nombre, logo y horario.
+   2. Tu menú: empezar con una plantilla o en blanco.
+   3. Tus fotos.
+   4. Tu gente: personas y permisos.
+   5. **Tu PIN** (opcional).
+   6. Tus pantallas: mostrador, cocina y tele.
+4. Queda en modo práctica hasta tocar "Empezar prueba" (sección 16).
+
+### 3.3 Usuario y contraseña
+
+- El usuario es único en toda la plataforma, sin distinguir mayúsculas. Para el personal se sugiere `nombre.negocio`.
+- Contraseña de 8 caracteres o más, rechazando las más comunes. Se puede mostrar al escribirla.
+- Quien solo use el mostrador o la cocina puede tener únicamente PIN, sin usuario.
+- Cinco intentos fallidos bloquean 15 minutos. El mensaje nunca revela si el usuario existe.
+- Contraseña olvidada: el dueño restablece la de su personal; la plataforma restablece la del dueño con un enlace de un solo uso que vence en 1 hora. La versión 1 no envía correos.
+- La sesión dura 30 días en un equipo de confianza y se puede cerrar a distancia.
+
+### 3.4 PIN opcional
+
+- Cada persona crea el suyo **después** de haber entrado al menos una vez, o el dueño se lo asigna. Son 4 dígitos y se rechazan los obvios (`1234`, `0000`).
+- **Solo funciona en equipos ya vinculados al negocio.** Desde cualquier otro lugar se pide usuario y contraseña.
+- Se usa así: tocas tu nombre y luego tu PIN.
+- Vender nunca vuelve a pedir PIN. Solo se pide al iniciar, al tocar "Cambiar persona" y para lo delicado: corte, sacar dinero y devoluciones.
+- Si el negocio no activa el PIN, en esos momentos se pide la contraseña.
+- Cinco fallas bloquean 15 minutos a esa persona en ese equipo.
+
+### 3.5 Permisos
+
+| Puede | Dueño | Encargado | Caja | Cocina |
+|---|:-:|:-:|:-:|:-:|
+| Tomar pedidos, cobrar y entregar | Sí | Sí | Sí | No |
+| Marcar hecho y responder solicitudes | Sí | Sí | Sí | Sí |
+| Editar o cancelar un pedido | Sí | Sí | Sí | No |
+| Devolver dinero | Sí | Sí | Según ajuste | No |
+| Abrir caja y hacer corte | Sí | Sí | Sí | No |
+| Ver la diferencia del corte | Sí | Sí | Según ajuste | No |
+| Sacar o meter dinero | Sí | Sí | Sí, con motivo | No |
+| Marcar agotado y contar insumos | Sí | Sí | Sí | Sí |
+| Menú, fotos, insumos, proveedores y horarios | Sí | Sí | No | No |
+| Reportes | Sí | Sí | No | No |
+| Personas, equipos, ajustes y plan | Sí | No | No | No |
+
+El servidor revisa el permiso en cada operación. Esconder un botón no cuenta como protección.
+
+### 3.6 Aislamiento entre negocios
+
+Son varias barreras. Si una falla, la siguiente detiene el error.
+
+| Dónde | Qué se hace |
+|---|---|
+| Identidad | El `business_id` sale de la credencial firmada. Si llega en la dirección o en el cuerpo, se ignora. |
+| API | Filtro global por `business_id` en EF Core. |
+| Base de datos | Seguridad por fila (RLS) en PostgreSQL. Cada transacción fija el negocio con `set_config('app.business_id', …, true)`. |
+| Rol de conexión | La app usa el rol `app_runtime`, creado por SQL, que no es dueño de las tablas y **no tiene `BYPASSRLS`**. El rol administrador que entrega Neon sí se salta RLS, por eso solo se usa en migraciones. |
+| Relaciones | Llaves foráneas compuestas `(business_id, id)`. La base rechaza ligar un producto de un negocio con un pedido de otro. |
+| Tiempo real | El servidor asigna el grupo a partir de la credencial. El equipo no puede pedir unirse a otro. |
+| Enlace del cliente | `/{negocio}/p/{token}`. Se validan los dos juntos: un token correcto con otro negocio responde "No encontramos este pedido". |
+| Cliente anónimo | Su identificador es distinto en cada negocio. La misma persona en dos tiendas son dos clientes sin relación. |
+| Avisos | Cada negocio tiene **sus propias llaves de envío (VAPID)** y su propia suscripción por dirección. Una suscripción de un negocio no acepta avisos firmados por otro. |
+| Fotos | Cada archivo vive bajo `b/{businessId}/`. El servidor decide la ruta. |
+| Datos en la tableta | Al desvincular un equipo o cambiarlo de negocio se borra su base local completa. |
+
+**Prueba permanente de aislamiento:** con dos negocios sembrados, un recorrido automático llama a **todos** los endpoints, comandos y grupos de tiempo real del negocio A usando identificadores del negocio B. Debe fallar siempre. Un endpoint nuevo sin esta prueba detiene la integración continua.
+
+---
+
+## 4. Pantallas
+
+La app del negocio es una sola. Según el equipo y la persona, abre lo que le toca.
+
+### 4.1 Vincular una pantalla
+
+- **Tableta:** el dueño entra con su usuario y contraseña, y elige "¿Qué será esta tableta?": Mostrador, Cocina o Administración. El equipo guarda su propia credencial y no la vuelve a pedir.
+- **Tele:** muestra un código de 6 dígitos que vence en 10 minutos. El dueño lo captura en Administración → Pantallas. No se escribe nada con el control remoto.
+
+### 4.2 Barra superior del negocio
+
+Siempre visible en Mostrador: nombre del negocio, persona en turno, "Cambiar persona", avisos de insumos y conexión. Si Cocina lleva más de 30 segundos sin responder, dice "Cocina sin conexión".
+
+### 4.3 Abrir caja
+
+Es lo primero que aparece cuando no hay un día abierto. No se puede vender sin abrir.
+
+1. "¿Con cuánto abres?" Si en el corte anterior se dejó dinero, lo propone: "Dejaste $500 en caja. ¿Está completo?" con **"Sí, $500"** y "Contar".
+2. "Contar" abre el contador: se tocan billetes y monedas, y el total se suma solo.
+3. "Abrir caja". A partir de ahí el primer pedido es el 1.
+
+### 4.4 Tomar pedido (Mostrador), tableta horizontal
+
+- **Izquierda:** categorías siempre visibles y productos en tarjetas con **foto grande**, nombre y precio. El orden lo decide el dueño y **nunca cambia solo**, para que la mano aprenda dónde está cada cosa.
+- **Derecha:** el pedido con miniaturas, y abajo el botón "Cobrar $185".
+- Un producto sin opciones obligatorias se agrega con un toque.
+- Uno con opciones obligatorias (tamaño, tipo de bolsa) abre una hoja con la opción más común ya elegida. "Agregar $75" basta.
+- Tocar un renglón del pedido permite cambiarlo, duplicarlo o quitarlo.
+- Los agotados se ven apagados, con la palabra "Agotado".
+- El botón "Marcar agotado" está a la vista. No hay gestos escondidos ni toques prolongados.
+
+### 4.5 Cobrar (una sola hoja)
+
+1. **Nombre del cliente**, con "Sin nombre" al lado.
+2. **¿Cómo paga?** Efectivo (ya elegido), Tarjeta o Transferencia. "Dividir pago" queda como opción secundaria.
+3. **Efectivo: "¿Con cuánto paga?"** Botones "Exacto", $50, $100, $200, $500 y $1,000 que se suman al tocarlos, y "Otra cantidad" con teclado en pantalla. Al instante muestra en grande: **"Dale $15 de cambio"**. Si falta dinero dice "Faltan $35" y no deja continuar.
+4. **Tarjeta:** "Cobra $185 en tu terminal" y el botón "Ya pasó".
+5. **Transferencia:** "Revisa que ya cayó" con "Ya cayó" o "Revisar después". Lo segundo queda en una lista que se resuelve antes del corte.
+6. **"Enviar a cocina"**. Alternativa secundaria: "Paga al recoger".
+
+Al enviar aparece el número en grande con su QR y el cambio, para que nadie lo olvide. Se cierra con "Siguiente pedido" o solo, a los 20 segundos.
+
+### 4.6 Abiertos
+
+- Primero los listos, luego del más antiguo al más nuevo.
+- Cada tarjeta: número, nombre, **miniaturas de sus productos**, minutos, avance ("2 de 3 listos"), total y, si aplica, "Falta cobrar $55" o "Devuelve $20".
+- Botones: "Editar", "Ver QR" y, si está listo, "Entregar". Con saldo pendiente dice "Cobrar y entregar".
+- Un pedido cancelado que ya estaba pagado **sigue aquí** hasta registrar la devolución.
+
+### 4.7 Editar un pedido ya enviado
+
+Se abre el mismo pedido en la pantalla de tomar pedido, con el aviso "Editando el 43 de Ana".
+
+| Situación | Qué se puede |
+|---|---|
+| Producto sin hacer | Cambiar opciones, duplicar o quitar |
+| Producto hecho | Solo quitar, con motivo. Cuenta como merma. |
+| Pedido listo | Agregar. Regresa a cocina. |
+| Pedido entregado | Deshacer la entrega durante 60 segundos. Después, "Devolver" un producto, con permiso para devolver dinero. |
+
+Al guardar se muestra la diferencia antes de confirmar: "Cobra $25 más" o "Devuelve $20". Todo cambio queda en el historial del pedido: quién, qué y a qué hora.
+
+### 4.8 Dinero y corte
+
+**Durante el día:** "Sacar dinero" y "Meter dinero", con motivo de botón: "Pago a proveedor", "Hielo o insumos", "Retiro del dueño", "Cambio", "Otro".
+
+**Hacer corte:**
+
+1. Lista lo que impide cerrar: pedidos abiertos, saldos y transferencias por revisar, cada uno con su botón para resolverlo.
+2. **Cuenta el efectivo** tocando billetes y monedas. Todavía no se muestra lo esperado, para que el conteo sea honesto.
+3. Captura el total de la terminal y confirma las transferencias.
+4. Muestra el resultado: "Cuadra exacto", "Sobran $20" o "Faltan $35", por cada forma de pago. Se puede volver a contar una vez.
+5. Si hay diferencia, pide un motivo de botón: "Di mal el cambio", "Faltó registrar un gasto", "No sé".
+6. "¿Cuánto dejas para mañana?" Será la caja chica propuesta al abrir.
+7. "Cerrar el día". Muestra el resumen y termina la jornada.
+
+Si el día lleva más de 20 horas abierto, pregunta una vez: "¿Sigue siendo el mismo día?" con "Sí, seguir" y "Hacer corte". **Nunca corta solo.**
+
+### 4.9 Cocina, tableta horizontal
+
+- Tarjetas del más antiguo al más nuevo: número grande, nombre, minutos y productos con miniatura.
+- Cada producto ocupa un renglón completo de al menos 64 px. Tocarlo lo marca hecho; volver a tocarlo lo desmarca.
+- Las opciones van en su propio renglón, en letra grande. Lo que se **quita** ("Sin chile") lleva icono y texto, porque es donde más se equivocan.
+- Al marcar el último, el pedido pasa a listo, sale de la lista y aparece "Deshacer".
+- Lo agregado dice "Agregado"; lo editado dice "Cambió" con el antes y el después; lo cancelado aparece tachado con "Cancelado" hasta que se toca "Enterado".
+- Arriba de todo, las solicitudes de clientes: "45 Mariana quiere agregar: Elote en vaso, Chico", con "Aceptar" y "No se puede". Rechazar pide motivo de botón: "Ya está empacado", "Se acabó", "Ya vamos a cerrar".
+- Filtros por categoría para que cada quien vea su parte. El filtro se recuerda en ese equipo.
+- A partir de `late_minutes` (15 por omisión) el tiempo se pone rojo y dice "Tarde".
+- Sonidos distintos para pedido nuevo, cambio y solicitud. El volumen se ajusta con botones.
+
+### 4.10 Tele, Google TV, 1920×1080
+
+- Dos zonas: **Preparando** y **Listos**, con número enorme y nombre. Lleva el nombre y logo del negocio.
+- Al pasar a listo, el pedido ocupa la pantalla 6 segundos con un sonido y luego entra a su columna.
+- Si no caben, las páginas rotan cada 8 segundos. Los listos siempre están en la primera.
+- Tras 30 segundos sin conexión muestra "Pregunta en el mostrador" en lugar de datos viejos.
+- No requiere control remoto después de vincularse. Se lee a 5 metros.
+
+### 4.11 Cliente, celular
+
+Se detalla en la sección 9.
+
+### 4.12 Administración
+
+Funciona en tableta, computadora y celular. Requiere internet.
+
+| Sección | Contenido |
+|---|---|
+| **Hoy** | Venta del día, pedidos abiertos, insumos por revisar y quién está trabajando |
+| **Menú** | Categorías, productos, opciones, precios, orden y fotos (sección 6) |
+| **Insumos** | Existencias, alertas, compras y proveedores (sección 7) |
+| **Personal** | Personas, permisos, PIN, horarios y asistencias (sección 8) |
+| **Reportes** | Ventas, cortes y tiempos (sección 15) |
+| **Ajustes** | Negocio, horario, logo, pantallas vinculadas, avisos, permisos opcionales y plan |
+
+---
+
+## 5. Reglas del negocio
+
+### Estados del pedido
+
+`open` → `ready` → `delivered`, y `cancelled` desde `open` o `ready`.
+
+- Un producto **cuenta** si no está cancelado y no es una solicitud pendiente o rechazada.
+- El pedido está `ready` cuando todos los productos que cuentan están hechos y no hay solicitudes pendientes.
+- Si a un pedido `ready` se le agrega algo, regresa a `open`.
+- Si se cancelan todos sus productos antes de entregarlo, pasa a `cancelled`.
+- En un pedido `cancelled` ningún producto cuenta. Si ya estaba pagado, todo lo pagado queda como saldo a favor.
+- Un pedido `delivered` conserva ese estado aunque después se devuelva un producto. La devolución quita el producto y registra el dinero en el mismo lote de comandos.
+- El estado lo calcula **una sola función del dominio** después de cada comando. Ninguna pantalla lo decide.
+
+### Día de venta
+
+- Lo abre "Abrir caja" y lo cierra "Cerrar el día". Un negocio tiene como máximo uno abierto.
+- Su nombre es la fecha local en que se abrió. Si se abren dos en la misma fecha, el segundo dice "26 dic (2)".
+- Todo pedido, pago y movimiento pertenece al día abierto en ese momento, sin importar la hora.
+- No se cierra con pedidos abiertos o listos, saldos pendientes ni transferencias por revisar.
+- Un día cerrado no se modifica. Una corrección posterior se registra en el día abierto, con referencia al pedido original.
+
+### Número de pedido
+
+- Empieza en 1 con cada apertura.
+- Lo asigna la tableta de mostrador, para vender sin internet. La versión 1 permite **un solo mostrador activo** por negocio.
+- El servidor exige que no se repita en el día. Si choca, asigna el siguiente y regresa el corregido.
+
+### Dinero
+
+- Saldo del pedido = productos que cuentan − pagos + devoluciones.
+- Un producto conserva el precio del momento en que se pidió, aunque el menú cambie.
+- No se entrega con saldo pendiente sin registrar el pago, ni con saldo a favor sin registrar la devolución.
+- El pago en efectivo guarda lo recibido y el cambio. A la caja solo entra el importe del pedido.
+- El precio de lo que pide un cliente desde su celular lo calcula el servidor. Nunca se acepta uno enviado por esa página.
+
+**Efectivo esperado en el corte:**
+
+```text
+  caja chica
++ pagos en efectivo
+− devoluciones en efectivo
++ dinero que entró
+− dinero que salió
+= lo que debe haber
+```
+
+Tarjeta y transferencia se comparan por separado: pagos menos devoluciones de cada método contra lo capturado.
+
+### Lugar en la fila
+
+"Van N antes que tú" = pedidos `open` del mismo negocio y del mismo día, creados antes que el suyo.
+
+### Agregados desde el celular
+
+- Solo mientras el pedido está `open`. Máximo 5 solicitudes pendientes por pedido.
+- Se pagan al recoger. El dueño puede apagar esta función.
+
+---
+
+## 6. Menú y fotos
+
+### Productos y opciones
+
+Tamaños y extras son lo mismo: **grupos de opciones**. Así cada negocio arma su menú sin pedir cambios al sistema.
+
+| Grupo de ejemplo | Mínimo | Máximo | Efecto |
+|---|:-:|:-:|---|
+| Tamaño | 1 | 1 | Obligatorio. Abre la hoja con la opción predeterminada elegida. |
+| Tipo de bolsa | 1 | 1 | Obligatorio |
+| Toppings | 0 | 6 | Opcional |
+| Quitar | 0 | 6 | Opcional. En cocina se muestra como "Sin …". |
+
+Un grupo se comparte entre varios productos. Cambiarlo una vez lo actualiza en todos.
+
+### Fotos: rápidas y automáticas
+
+La meta es **de la cámara a la tarjeta en menos de 5 segundos** con 4G. La persona solo toma la foto y confirma.
+
+| Paso | Dónde | Qué pasa solo |
+|---|---|---|
+| 1. Elegir | Celular o tableta | "Tomar foto" o "Elegir fotos" (varias a la vez) |
+| 2. Preparar | En el equipo | Endereza, recorta al centro en cuadrado, reduce a 1200 px y convierte a WebP. Pasa de varios MB a menos de 400 KB antes de subir. |
+| 3. Revisar | En el equipo | Avisa si está borrosa, oscura o muy chica |
+| 4. Subir | Directo a Cloudflare R2 | Enlace firmado de un solo archivo, válido 5 minutos. No pasa por la API. |
+| 5. Validar | API | Comprueba que de verdad sea una imagen, su tamaño y dimensiones; borra ubicación y datos de la cámara |
+| 6. Generar | API | Tres medidas WebP (160, 320 y 640 px) y el color dominante para mostrar mientras carga |
+| 7. Publicar | Cloudflare | Nombre único por contenido y caché de 1 año. Cambiar la foto crea otro nombre, así nunca se ve la vieja. |
+| 8. Guardar | Tabletas | Se descargan solas y quedan en el equipo. Abren al instante y sin internet. |
+
+Reglas:
+
+- Se aceptan JPG, PNG, WebP y HEIC (este último, si el equipo lo puede convertir). Máximo 15 MB el original.
+- Se rechaza lo que no sea imagen o mida menos de 600 px por lado: "La foto es muy chica. Toma otra."
+- Borrosa u oscura solo avisa: "Salió oscura. ¿Tomar otra?" con "Tomar otra" y "Usar esta".
+- **Carga en grupo:** se eligen todas las fotos juntas y se toca a qué producto va cada una. Muestra "Te faltan 6".
+- Sin foto, la tarjeta usa el dibujo de su categoría. Nunca queda un hueco vacío.
+- Dos espacios de almacenamiento: uno privado para lo recién subido, que se vacía solo a las 24 horas, y uno público solo con fotos ya validadas.
+
+---
+
+## 7. Insumos y proveedores
+
+### Cómo funciona
+
+1. El negocio da de alta sus insumos: vasos, elote, queso, crema, bolsas de papas. Con unidad (pieza, g, kg, ml, l), cuánto tiene y el mínimo.
+2. Indica **aproximadamente** cuánto lleva cada producto y cada opción. Ejemplo: elote chico usa 1 vaso, 150 g de elote y 30 g de crema; "Grande" suma 80 g de elote.
+3. Cuando cocina marca un producto como hecho, el sistema descuenta solo.
+4. Al acercarse al mínimo, avisa y **pide verificar**.
+
+Un producto sin cantidades capturadas sigue vendiéndose igual. Simplemente no se calcula, y la app lo dice en lugar de inventar.
+
+### Cálculo
+
+- **Existencia estimada** = último conteo + compras − usado − merma.
+- **Disponible** = existencia estimada − lo que necesitan los pedidos abiertos.
+- **Alcanza para** = el insumo que primero se acaba, dividido entre lo que usa el producto. Se muestra siempre con "aprox."
+- Hay alerta cuando lo disponible llega al mínimo (`low`) o a cero (`out`).
+
+### La alerta la confirma una persona
+
+> **Quedan unos 8 vasos.** ¿Es cierto?
+> **[Sí, comprar]** **[Contar]** **[Después]**
+
+- **Sí, comprar:** lo agrega a la lista de compras.
+- **Contar:** teclado en pantalla. El número real reemplaza al estimado y la diferencia queda registrada.
+- **Después:** no vuelve a molestar hasta el siguiente día de venta, salvo que llegue a cero.
+- Si llega a cero, sugiere "¿Marcar agotado?" en los productos que lo usan. **Nunca los marca solo.**
+
+Se puede contar en la unidad de compra: "2 bolsas y media" en lugar de 12,500 g.
+
+### Proveedores y compras
+
+- Proveedor: nombre, contacto, teléfono, días que visita, qué vende y último precio.
+- La lista de compras se agrupa por proveedor. "Compartir" abre el menú del teléfono con el texto listo, o WhatsApp del propio usuario si lo prefiere. Es un enlace común: no usa cuentas de Meta.
+- Registrar una compra suma existencias y actualiza el último precio.
+- Si se pagó con dinero de la caja, crea la salida de efectivo sola, para que el corte cuadre.
+
+---
+
+## 8. Personal y horarios
+
+- **Persona:** nombre, foto o color, permiso, usuario opcional, PIN opcional y activa o no. No se borra; se desactiva, para conservar su historial.
+- **Horario del negocio:** días y horas, incluso si cierra después de medianoche, y días especiales. Se muestra en la página del cliente. No abre ni cierra la caja.
+- **Horario del personal:** turnos por semana. Se puede copiar la semana anterior.
+- **Entrada y salida:** la persona toca su nombre y su PIN en cualquier tableta vinculada.
+- El dueño puede corregir una asistencia; queda registrado quién la cambió y el valor anterior.
+- El reporte muestra horas por persona. **No calcula nómina.**
+
+---
+
+## 9. Página del cliente y avisos
+
+### La página
+
+Dirección `/{negocio}/p/{token}`. Se abre con el QR, sin cuenta, y muestra el nombre y logo de esa tienda.
+
+- Estado principal, enorme: "4 van antes que tú", "¡Sigues tú!", "¡Antojo listo!" o "Entregado. ¡Provecho!".
+- Pasos: Recibido, Preparando, Listo.
+- Su pedido con fotos, total y, si aplica, "Pagas $55 al recoger".
+- "¿Se te antojó algo más?" con tarjetas del menú. Al pedir queda en "Cocina lo está revisando".
+- Botón "Avísame cuando esté listo".
+- Se actualiza en vivo. Al volver a la pestaña consulta de nuevo, porque el teléfono corta la conexión con la pantalla apagada.
+
+### Avisos según el teléfono
+
+| Teléfono | Qué ve |
+|---|---|
+| **Android** | Toca "Avísame", acepta el permiso y listo. No instala nada. |
+| **iPhone** | Los avisos son **opcionales** y requieren agregar la página a la pantalla de inicio (iOS 16.4 o posterior). Se explica en 3 pasos. |
+| Navegador dentro de Facebook o Instagram | "Ábrelo en Safari" o "Ábrelo en Chrome", con el botón para copiar el enlace |
+| Sin permiso o no compatible | La página basta: "Déjala abierta y aquí te avisamos" |
+
+**Pasos en iPhone, con dibujo en cada uno:**
+
+1. Toca **Compartir**.
+2. Elige **Agregar a inicio**.
+3. Abre el icono nuevo y toca **Avísame**.
+
+Debajo siempre está "Prefiero ver la página". Nadie queda atorado en este paso.
+
+**Mientras la página está abierta:** al estar listo cambia toda la pantalla de color, suena y cambia el título de la pestaña. Con "Mantener pantalla encendida" el teléfono no se bloquea mientras espera en el carro, si el navegador lo permite. El sonido se habilita con el primer toque, porque los navegadores no dejan sonar antes.
+
+### Envío
+
+1. El pedido pasa a listo y el aviso se programa para 10 segundos después. Si alguien deshace en ese lapso, se cancela.
+2. Se envía: **"¡Antojo listo!"** / "Tu pedido 45 te espera en Elotes Luna."
+3. Al tocarlo abre ese pedido.
+
+Reglas:
+
+- Máximo 2 avisos por pedido, por si se agregó algo después del primero.
+- El permiso se pide solo cuando la persona toca el botón, nunca al abrir la página.
+- El aviso caduca a los 20 minutos: si el teléfono estaba apagado, no llega tarde.
+- Hasta 3 intentos. Si no se pudo, en Abiertos aparece "No le llegó el aviso" para llamarlo por su nombre.
+- El contenido solo lleva nombre del negocio, número y enlace. Nunca productos, montos ni datos personales.
+- No se usan para promociones. Eso requeriría otro permiso y no está en la versión 1.
+
+### Que nunca se mezclen clientes entre tiendas
+
+- Al abrir el QR se crea un **visitante anónimo de esa tienda**: un identificador aleatorio en una cookie segura limitada a la ruta del negocio.
+- El pedido y la suscripción se ligan a ese visitante. En su siguiente visita a la misma tienda, el aviso ya funciona.
+- Otra tienda genera otro visitante, otro registro del navegador y otras llaves. No hay forma de saber que es la misma persona.
+- En iPhone, la página guardada en inicio no comparte cookies con Safari. Al mostrar los pasos se crea un código de un solo uso que une las dos al abrirse por primera vez.
+- El envío busca destinatarios por `business_id` **y** `order_id`. Una prueba intenta avisar desde el negocio A a un cliente de B y debe fallar en la consulta, en la base y en la firma.
+
+---
+
+## 10. Arquitectura
+
+| Capa | Tecnología | Nota |
+|---|---|---|
+| API | .NET 11, ASP.NET Core, EF Core 11, SignalR | Una instancia en Render, con Docker. Sin Redis en la versión 1. |
+| Base de datos | PostgreSQL en Neon | Conexión agrupada para la app y directa para migraciones |
+| App del negocio | Angular 22 | En Vercel para computadora y celular; dentro de Capacitor 9 para tabletas y Google TV |
+| Página del cliente | Angular 22, sitio estático en Vercel | Proyecto separado para que cargue rápido |
+| Fotos | Cloudflare R2 con dominio propio | Subida directa con enlace firmado |
+| Datos locales | SQLite con `@capacitor-community/sqlite` 9 | Solo en la app instalada |
+| Tiempo real | `@microsoft/signalr` 11 | Misma versión mayor que el servidor |
+| Avisos | Web Push estándar con llaves VAPID por negocio | Sin intermediarios ni costo por mensaje |
+| Imágenes en la API | SkiaSharp | Licencia MIT |
+| Pruebas | xUnit, Testcontainers, Vitest, Playwright | Docker debe estar encendido |
+
+Notas:
+
+- **.NET 11 tiene soporte hasta el 14 de noviembre de 2028.** Conviene pasar a .NET 12 (LTS) cuando salga, a finales de 2027.
+- Node 22.22.3 sirve para Angular 22, pero la herramienta de Capacitor 9 pide **Node 24 o posterior**. Hay que actualizarlo antes de la Fase 6.
+- Deja que Angular CLI fije la versión de TypeScript.
+- **La base está en Ohio (`us-east-2`), así que la API se crea en la región Ohio de Render.** Render no permite cambiar la región después.
+- La API escucha en `0.0.0.0` y en el puerto de la variable `PORT`.
+
+**Vender desde el navegador o desde la app.** En el navegador se puede hacer todo mientras haya internet; si se corta, bloquea pedidos nuevos y lo dice. El modo sin internet completo es de la app instalada en la tableta, porque ahí los archivos y los datos quedan dentro del equipo aunque se reinicie.
+
+### Direcciones
+
+| Uso | Dirección |
+|---|---|
+| Cliente | `https://{dominio}/{negocio}/p/{token}` |
+| App del negocio | `https://negocio.{dominio}` |
+| API | `https://api.{dominio}` |
+| Fotos | `https://img.{dominio}` |
+
+Las cuatro cuelgan del mismo dominio para que las cookies seguras funcionen. El DNS se administra en Cloudflare porque R2 lo necesita para usar dominio propio. Los nombres reservados (`api`, `negocio`, `img`, `admin`, `p`) no se pueden usar como enlace de un negocio.
+
+### Estructura del repositorio
+
+```text
+snack-pedidos/
+  CLAUDE.md
+  README.md                    cómo arrancar y publicar
+  compose.yaml                 base local para desarrollar
+  render.yaml                  configuración de la API en Render
+  .gitignore
+  docs/
+    especificacion.md
+    referencia-visual.html
+    prototipo.html             antecedente
+  api/
+    SnackPedidos.sln
+    Dockerfile
+    src/Domain/                reglas, sin dependencias externas
+    src/Infrastructure/        EF Core, R2, Web Push
+    src/Api/                   endpoints, hubs, tareas en segundo plano
+    src/Admin/                 comandos de administración
+    tests/
+  web/                         un workspace de Angular con pnpm
+    projects/business/         mostrador, cocina, tele y administración
+    projects/customer/         página del cliente
+    projects/shared/           reglas, contratos, estilos e iconos
+    android/                   proyecto de Capacitor
+  .github/workflows/ci.yml
+```
+
+### Flujo de un cambio
+
+```text
+Toque en la tableta
+  → comando guardado en SQLite y aplicado en pantalla al instante
+  → POST /api/device/commands
+  → el servidor valida negocio y permiso, aplica una sola vez y sube business.revision
+  → SignalR avisa a las demás pantallas de ese negocio
+```
+
+---
+
+## 11. Modelo de datos
+
+Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id uuid`, RLS y una llave única `(business_id, id)` para las relaciones compuestas. Dinero en `numeric(10,2)`, cantidades de insumo en `numeric(12,3)`, fechas en `timestamptz`, nombres en `snake_case`.
+
+### Plataforma y acceso
+
+| Tabla | Campos propios |
+|---|---|
+| `app_user` | `username` único, `password_hash`, `must_change_password`, `is_platform_admin`, `failed_attempts`, `locked_until`. Sin `business_id`. |
+| `business` | `name`, `slug` único, `logo_key`, `timezone`, `late_minutes`, `show_names_on_tv`, `allow_customer_addons`, `pin_enabled`, `cashier_can_refund`, `cashier_sees_difference`, `revision bigint`, `catalog_revision bigint`, `plan_status`, `trial_started_at`, `trial_ends_at`, `paid_until`, `vapid_public_key`, `vapid_private_key_encrypted`, `onboarding_step` |
+| `staff_member` | `user_id` opcional, `name`, `photo_key`, `color`, `role`, `pin_hash`, `active` |
+| `user_session` | `user_id`, `staff_member_id`, `token_hash`, `expires_at`, `revoked_at` |
+| `password_reset` | `user_id`, `token_hash`, `expires_at`, `used_at`. Sin `business_id`. |
+| `device` | `name`, `role`, `token_hash`, `last_seen_at`, `revoked_at` |
+| `pairing_request` | `code_hash`, `expires_at`, `approved_at`, `device_id`, `attempts`. Su `business_id` es nulo hasta que se aprueba. |
+
+### Menú
+
+| Tabla | Campos propios |
+|---|---|
+| `category` | `name`, `art_key`, `sort_order`, `active` |
+| `product` | `category_id`, `name`, `base_price`, `photo_id`, `available`, `active`, `sort_order` |
+| `option_group` | `name`, `min_select`, `max_select`, `kind` (`choice`, `extra`, `remove`), `active` |
+| `option_item` | `option_group_id`, `name`, `price_delta`, `is_default`, `sort_order`, `active` |
+| `product_option_group` | `product_id`, `option_group_id`, `sort_order` |
+| `photo` | `status` (`uploading`, `ready`, `rejected`), `content_hash`, `dominant_color`, `width`, `height`, `reject_reason` |
+
+### Venta
+
+| Tabla | Campos propios |
+|---|---|
+| `sales_day` | `label_date`, `sequence`, `opened_at`, `opened_by`, `opening_cash`, `closed_at`, `closed_by`, `expected_cash`, `counted_cash`, `expected_card`, `counted_card`, `expected_transfer`, `counted_transfer`, `difference_reason`, `left_for_next`, `is_practice` |
+| `cash_count` | `sales_day_id`, `kind` (`opening`, `closing`), `attempt`, `denomination`, `quantity` |
+| `cash_movement` | `sales_day_id`, `kind` (`in`, `out`), `reason`, `amount`, `staff_member_id`, `created_at` |
+| `customer_order` | `sales_day_id`, `folio int`, `customer_name`, `status`, `public_token`, `revision bigint`, `created_by`, `cancel_reason`, `created_at`, `first_done_at`, `ready_at`, `delivered_at`, `cancelled_at`, `is_practice` |
+| `order_item` | `order_id`, `product_id`, `category_id`, `product_name`, `photo_id`, `unit_price`, `source` (`counter`, `customer`), `added_later`, `changed_at`, `previous_summary`, `request_state` (`none`, `pending`, `accepted`, `rejected`), `reject_reason`, `created_at`, `done_at`, `done_changed_at`, `cancelled_at`, `cancel_reason`, `cancel_seen_at` |
+| `order_item_option` | `order_item_id`, `option_item_id`, `name`, `kind`, `price_delta` |
+| `payment` | `order_id`, `sales_day_id`, `kind` (`payment`, `refund`), `method` (`cash`, `card`, `transfer`), `amount`, `tendered`, `change_given`, `verified_at`, `staff_member_id`, `device_id`, `created_at` |
+| `order_event` | `order_id`, `type`, `summary`, `staff_member_id`, `device_id`, `created_at` |
+
+### Insumos
+
+| Tabla | Campos propios |
+|---|---|
+| `supply` | `name`, `unit`, `purchase_unit_name`, `purchase_unit_quantity`, `estimated_stock`, `min_stock`, `last_counted_at`, `active` |
+| `recipe_line` | `product_id` u `option_item_id` (exactamente uno), `supply_id`, `quantity` |
+| `stock_movement` | `supply_id`, `kind` (`purchase`, `use`, `undo_use`, `waste`, `count`), `quantity`, `order_item_id`, `purchase_id`, `staff_member_id`, `created_at` |
+| `stock_alert` | `supply_id`, `level` (`low`, `out`), `estimated`, `state` (`open`, `confirmed`, `counted`, `snoozed`), `resolved_by`, `resolved_at` |
+| `supplier` | `name`, `contact_name`, `phone`, `visit_days`, `active` |
+| `supplier_supply` | `supplier_id`, `supply_id`, `last_price` |
+| `shopping_item` | `supply_id`, `supplier_id`, `quantity`, `done_at` |
+| `purchase` | `supplier_id`, `total`, `paid_from_drawer`, `cash_movement_id`, `created_at` |
+| `purchase_line` | `purchase_id`, `supply_id`, `quantity`, `price` |
+
+### Personal
+
+| Tabla | Campos propios |
+|---|---|
+| `business_hours` | `weekday`, `opens_at`, `closes_at`, `closes_next_day` |
+| `special_day` | `date`, `closed`, `opens_at`, `closes_at`, `closes_next_day` |
+| `staff_shift` | `staff_member_id`, `starts_at`, `ends_at` |
+| `attendance` | `staff_member_id`, `check_in_at`, `check_out_at`, `corrected_by`, `previous_value` |
+
+### Clientes y sincronización
+
+| Tabla | Campos propios |
+|---|---|
+| `visitor` | `token_hash`, `last_seen_at` |
+| `visitor_link` | `visitor_id`, `code_hash`, `expires_at`, `used_at` |
+| `order_follower` | `order_id`, `visitor_id` |
+| `push_subscription` | `visitor_id`, `endpoint`, `p256dh`, `auth`, `last_success_at`, `disabled_at` |
+| `notice` | `order_id`, `push_subscription_id`, `status` (`queued`, `sent`, `failed`, `cancelled`), `attempts`, `send_after`, `sent_at`, `last_error` |
+| `processed_command` | `command_id`, `device_id`, `staff_member_id`, `type`, `occurred_at`, `result`, `created_at` |
+| `connectivity_event` | `device_id`, `went_offline_at`, `came_back_at`, `pending_commands` |
+
+Detalles que importan:
+
+- **Cada unidad es un renglón.** Dos elotes son dos `order_item`, para marcarlos por separado.
+- `unit_price` ya incluye las opciones. Nombres y precios se copian al pedido; no se leen del menú después.
+- Únicos: `(business_id, sales_day_id, folio)`, `(business_id, label_date, sequence)`, `(business_id, public_token)` y `(business_id, command_id)`. Que el comando sea único **por negocio** evita que uno reciba el resultado de otro.
+- Un índice único parcial garantiza un solo `sales_day` abierto por negocio.
+- `customer_order.revision` y `business.catalog_revision` permiten responder "qué cambió desde la revisión N".
+- Índices: `(business_id, status, created_at)` y `(business_id, revision)` en pedidos, `(business_id, order_id)` en productos y pagos, `(status, send_after)` en avisos.
+- Menú, personas, insumos y proveedores no se borran; se desactivan.
+
+---
+
+## 12. Comandos, API y tiempo real
+
+### Comandos
+
+Todo cambio de pedido o de caja viaja así:
+
+```json
+{
+  "commandId": "uuid",
+  "type": "item.setDone",
+  "staffMemberId": "uuid",
+  "occurredAt": "2026-12-26T16:40:12Z",
+  "payload": { "orderId": "uuid", "itemId": "uuid", "done": true }
+}
+```
+
+| Tipo | Contenido | Se rechaza si |
+|---|---|---|
+| `day.open` | `salesDayId`, `openingCash`, `counts[]` | Ya hay un día abierto, o el plan está suspendido y se abre con internet |
+| `day.close` | `salesDayId`, conteos por método, `differenceReason`, `leftForNext` | Hay pedidos sin cerrar, saldos o transferencias por revisar |
+| `cash.move` | `movementId`, `kind`, `reason`, `amount` | No hay día abierto o el monto no es mayor que cero |
+| `order.create` | `orderId`, `salesDayId`, `folio`, `publicToken`, `customerName`, `items[]`, `payments[]` | No hay productos o no hay día abierto |
+| `order.addItems` | `orderId`, `items[]`, `payments[]` | Está entregado o cancelado |
+| `order.deliver` | `orderId` | No está listo, o hay saldo pendiente o a favor |
+| `order.undoDeliver` | `orderId` | Pasaron más de 60 segundos o el día ya se cerró |
+| `order.cancel` | `orderId`, `reason` | Ya se entregó |
+| `order.undoCancel` | `orderId` | Pasaron más de 60 segundos o ya se devolvió el dinero |
+| `item.setDone` | `orderId`, `itemId`, `done` | El producto no cuenta, o el pedido está entregado o cancelado |
+| `item.update` | `orderId`, `itemId`, `optionIds`, `unitPrice` | Ya está hecho o cancelado |
+| `item.cancel` | `orderId`, `itemId`, `reason` | El pedido está cancelado, o ya se entregó y la persona no puede devolver dinero |
+| `item.undoCancel` | `orderId`, `itemId` | Pasaron más de 60 segundos |
+| `item.ackCancel` | `orderId`, `itemId` | No está cancelado |
+| `request.resolve` | `orderId`, `itemId`, `accepted`, `reason` | Ya se resolvió |
+| `payment.add` | `orderId`, `paymentId`, `kind`, `method`, `amount`, `tendered`, `verified` | El monto no es mayor que cero, o lo recibido no alcanza |
+| `payment.verify` | `paymentId`, `received` | No es transferencia pendiente |
+| `product.setAvailable` | `productId`, `available` | El producto está inactivo |
+| `attendance.mark` | `attendanceId`, `kind` | Ya hay una entrada abierta, o no hay entrada que cerrar |
+
+Cada elemento de `items[]` lleva `itemId`, `productId`, `optionIds` y `unitPrice`. El `publicToken` lo genera la tableta con 128 bits aleatorios, para poder mostrar el QR sin internet.
+
+La página del cliente no envía comandos. Manda `requestId`, `productId` y `optionIds`; el servidor calcula el precio y lo aplica por el mismo camino.
+
+Reglas de aplicación:
+
+- **Una sola vez.** Si el `commandId` ya existe en ese negocio, se regresa el resultado guardado como `duplicate`.
+- Se procesan en orden, con la fila de `business` bloqueada durante la transacción. Cada comando aplicado sube `revision` en 1.
+- Respuesta por comando: `applied`, `duplicate` o `rejected` con motivo en español. Un rechazo no detiene a los siguientes.
+- Si dos equipos marcan el mismo producto, gana el `occurredAt` más reciente.
+- `occurredAt` se corrige con la diferencia entre el reloj del equipo y el del servidor, medida en cada `ping`.
+- Los movimientos de insumos, avisos e historial salen del comando, en la misma transacción. Ninguna pantalla los envía por separado.
+- Los comandos de caja (`day.*`, `cash.move`, `payment.*`) solo se aceptan del mostrador activo.
+
+### Endpoints
+
+| Método y ruta | Uso |
+|---|---|
+| `POST /api/auth/login`, `/refresh`, `/logout`, `/change-password` | Entrada con usuario y contraseña |
+| `POST /api/auth/select-business` | Elegir negocio, si la persona tiene varios |
+| `POST /api/auth/pin` | Entrada con PIN desde un equipo vinculado |
+| `POST /api/device/link` | Vincula la tableta con la sesión del dueño |
+| `POST /api/device/pairing`, `GET /api/device/pairing/{id}` | Código para la tele; entrega la credencial una sola vez |
+| `GET /api/device/ping` | Hora del servidor, revisión y última señal de cocina |
+| `GET /api/device/snapshot` | Negocio, menú, personas, día abierto y sus pedidos |
+| `GET /api/device/changes?since={revision}` | Lo que cambió desde esa revisión |
+| `POST /api/device/commands` | Hasta 100 comandos |
+| `POST /api/device/connectivity` | Cortes de conexión registrados |
+| `GET`, `PUT /api/admin/catalog` | Menú y opciones |
+| `POST /api/admin/photos`, `POST /api/admin/photos/{id}/complete` | Pide enlace de subida; valida y publica |
+| `/api/admin/supplies`, `/recipes`, `/suppliers`, `/purchases`, `/shopping-list` | Insumos y proveedores |
+| `POST /api/admin/stock-alerts/{id}/resolve` | Confirmar, contar o posponer |
+| `/api/admin/staff`, `/shifts`, `/attendance`, `/hours` | Personal y horarios |
+| `/api/admin/devices` | Ver, aprobar y desvincular pantallas |
+| `GET`, `PUT /api/admin/settings` | Ajustes |
+| `GET /api/admin/reports/{tipo}?from=&to=` | Reportes |
+| `GET /api/public/{negocio}/orders/{token}` | Estado, productos, lugar en la fila y menú disponible |
+| `POST /api/public/{negocio}/orders/{token}/requests` | Pide agregar un producto |
+| `POST`, `DELETE /api/public/{negocio}/orders/{token}/push` | Activa o quita avisos |
+| `GET /api/public/{negocio}/manifest` | Datos para agregar a inicio en iPhone |
+| `/api/platform/businesses` | Panel de plataforma |
+| `GET /health` y `GET /health/database` | La API vive; la base responde y está al día. Render usa solo la primera, para que Neon pueda descansar |
+
+Los errores usan `ProblemDetails`, con texto en español listo para mostrarse.
+
+### Tiempo real
+
+- `/hubs/device`: un grupo por negocio. Evento `changed` con `revision` y los pedidos afectados.
+- `/hubs/public`: un grupo por pedido. Evento `orderChanged`, también cuando cambia el lugar en la fila.
+- Si a un equipo le llega una revisión que no es la siguiente, pide `changes`. Si lleva más de 24 horas desconectado, pide `snapshot`.
+- Al reconectar siempre se pide `changes` antes de confiar en los eventos.
+- La página del cliente consulta cada 15 segundos si no logra conectarse en vivo.
+
+---
+
+## 13. Sin internet
+
+| Pantalla | Sin internet |
+|---|---|
+| Mostrador (app instalada) | Abre caja, toma pedidos, cobra, edita, entrega y hace corte. Todo queda en la tableta. |
+| Cocina | Conserva los pedidos que ya tenía y permite marcarlos. **No recibe nuevos.** |
+| Tele | Muestra "Pregunta en el mostrador". |
+| Cliente | No se actualiza. El QR funciona en cuanto vuelve la conexión. |
+| Avisos | Salen al volver, solo si pasaron menos de 20 minutos. |
+| Administración e insumos | Requieren internet. El uso de insumos se calcula al sincronizar. |
+
+### Modo un solo equipo
+
+Cuando el mostrador pierde la conexión muestra: "Sin internet. Cocina no recibe pedidos." con el botón **"Ver cocina aquí"**. La misma tableta alterna entre Mostrador y Cocina con sus datos locales.
+
+Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "Todo al corriente".
+
+### Implementación
+
+- La conexión se mide con `GET /api/device/ping` cada 10 segundos. `navigator.onLine` no sirve, porque puede haber Wi-Fi sin internet. Dos fallas seguidas significan sin conexión.
+- Tablas locales: `local_order`, `local_day`, `local_catalog`, `local_photo`, `local_staff`, `outbox` y `meta`. Un comando se guarda en `outbox` y se aplica a los datos locales en la **misma transacción**.
+- Las reglas de la sección 5 viven en `projects/shared` como funciones puras. Las mismas pruebas en JSON corren contra C# y TypeScript, para que servidor y tableta calculen igual.
+- El `outbox` se vacía en lotes de hasta 100, con esperas de 1, 2, 5, 10 y 30 segundos entre fallas.
+- Un comando rechazado al sincronizar no se pierde: se muestra en "Por revisar" con su motivo.
+- El PIN sin internet se valida contra una huella guardada en la tableta. Solo identifica a la persona: no da más permisos que los del equipo.
+- Cada corte de internet se registra en `connectivity_event`.
+
+**Plan B para el negocio:** compartir internet desde un celular. Debe venir en la guía rápida.
+
+---
+
+## 14. Seguridad y datos personales
+
+- Contraseñas y PIN con hash y sal (PBKDF2). Credenciales de equipo y sesión: 256 bits aleatorios; el servidor solo guarda su huella.
+- En navegador, la sesión viaja en cookie `HttpOnly`, `Secure` y `SameSite=Lax`. En la app instalada se guarda en el almacén seguro de Android.
+- Desactivar una persona o un equipo corta su conexión de inmediato.
+- `public_token`: 128 bits aleatorios, nunca derivado del número. Deja de responder 12 horas después de cerrar el pedido.
+- Límites por IP en rutas públicas: 60 lecturas y 10 solicitudes por minuto. Los códigos de vinculación admiten 5 intentos.
+- La página del cliente nunca recibe datos de otros pedidos, solo la cantidad que va antes.
+- CORS cerrado a los dominios propios y al origen de Capacitor.
+- Los enlaces de subida de fotos valen para un solo archivo, con tipo y tamaño fijos.
+- Las llaves de avisos de cada negocio se guardan cifradas.
+- Los nombres de clientes se borran a los 90 días, y los visitantes y suscripciones sin uso también. Una tarea diaria lo hace.
+- **No se piden teléfonos ni correos a los clientes.**
+- La página del cliente enlaza un aviso de privacidad breve. Un abogado debe revisarlo antes de cobrarle al segundo negocio.
+- Ningún secreto en el repositorio. Los registros no incluyen credenciales, PIN ni cadenas de conexión.
+- El panel de plataforma registra cada acción sobre un negocio y no muestra datos de sus clientes.
+
+---
+
+## 15. Reportes
+
+Por día de venta, semana, mes y toda la prueba.
+
+| Dato | Cálculo |
+|---|---|
+| Pedidos y venta | Pedidos no cancelados, y suma de sus productos que cuentan |
+| **Vendido en agregados** | Productos con `added_later` que cuentan, en cantidad y dinero |
+| Cobros por método | Pagos menos devoluciones |
+| Cortes | Esperado, contado, diferencia, motivo y quién lo hizo |
+| Entradas y salidas | Por motivo |
+| Tiempo de espera típico | Mediana de `ready_at − created_at` |
+| Hora más cargada | Hora local con más pedidos creados |
+| Lo más vendido | Los 5 productos con más unidades |
+| Cancelaciones y merma | Por motivo y por persona |
+| Insumos | Usado estimado contra contado |
+| Horas del personal | Suma de asistencias |
+| Avisos | Enviados y fallidos |
+| Tiempo sin internet | Suma de los cortes del mostrador |
+
+Lo hecho en práctica no se incluye. Se puede descargar en CSV.
+
+---
+
+## 16. Contratación, prueba y plataforma
+
+- **Práctica:** un negocio nuevo empieza aquí. Todo se marca `is_practice` y una franja visible dice "Práctica".
+- **"Empezar prueba"** borra lo hecho en práctica (menú, fotos, insumos y personal se conservan) y arranca 15 días. Así no se gastan días en instalar ni en enseñar.
+- **Un solo plan** con todo incluido. El precio es configuración (`Plan__MonthlyPriceMxn`, valor inicial 299).
+- Estados: `practice` → `trial` → `active` → `past_due` → `suspended`.
+- Tres días antes del vencimiento aparece un aviso, solo para el dueño.
+- Al vencer hay 5 días de gracia. Después pasa a `suspended`: no se puede **abrir un día nuevo**, pero se consulta todo.
+- **Nunca se suspende a media venta.** Un día abierto se termina con normalidad hasta su corte, y si la tableta lo abrió sin internet, también se respeta.
+- La mensualidad se cobra fuera del sistema y se registra en el panel.
+
+### Panel de plataforma
+
+Solo para nosotros, con usuario y contraseña de plataforma: crear negocio, ver estado del plan, registrar pago, suspender o reactivar, restablecer el acceso del dueño y ver última actividad. No permite entrar a ver pedidos ni clientes.
+
+Comandos de `api/src/Admin`, para el primer arranque y emergencias:
+
+```text
+platform create-admin --username <usuario>
+business create --name "Elotes Luna" --slug elotes-luna --timezone America/Matamoros --owner <usuario> --template snack
+business status --slug elotes-luna
+plan pay --slug elotes-luna --until 2027-02-28
+```
+
+Las contraseñas temporales se generan solas y se muestran una sola vez.
+
+---
+
+## 17. Diseño
+
+### Idea
+
+**El puesto de aguas frescas.** Los vitroleros, el letrero que se lee desde la calle y los colores de las bolsas de papas. Fondo limpio y fresco para que **la comida sea lo más llamativo de la pantalla**, y un solo color fuerte para lo que hay que tocar.
+
+Parte de dos tendencias reales de 2027: **Aqua Splash**, color del año de Pantone, y **Energy Orange** con **Luminous Blue**, de los colores clave de WGSN y Coloro. No es solo moda: el agua es casi el opuesto del naranja y el rojo de la comida preparada, así que las fotos resaltan solas.
+
+### Colores
+
+| Nombre | Color | Uso | Texto encima | Contraste |
+|---|---|---|---|---|
+| **Agua** | `#85CED1` | Marca, encabezado y página del cliente | Tinta | 8.9:1 |
+| Agua suave | `#E1F3F3` | Tarjetas y zonas de apoyo | Tinta | 13.9:1 |
+| Piso | `#F4FAFA` | Fondo general | Tinta | 15.1:1 |
+| **Naranja** | `#FF6A2B` | **Solo la acción principal** de cada pantalla | Tinta | 5.6:1 |
+| Elote | `#FFC833` | Agregado, cambió, falta cobrar | Tinta | 10.3:1 |
+| Limón | `#B9DC45` | Listo, cuadra, conectado | Tinta | 10.2:1 |
+| Azul | `#2A3FE0` | Solicitudes de clientes y selección | Blanco | 7.3:1 |
+| Rojo | `#C21F3A` | Tarde, error, cancelar | Blanco | 5.9:1 |
+| Tinta | `#16213D` | Texto y elementos oscuros | Blanco | 15.9:1 |
+| Noche | `#101A33` | Fondo de Cocina y Tele | Blanco | 17.3:1 |
+| Gris | `#4F5B73` | Texto secundario | Sobre blanco | 6.8:1 |
+
+**El naranja nunca lleva texto blanco** (2.9:1, no se lee). El color jamás es la única señal: siempre va con texto o icono. Cada negocio pone su nombre y logo; los colores de acción no cambian, para que el sistema se aprenda una sola vez.
+
+### Letras
+
+- **Lilita One** para números de pedido, estados y títulos: gruesa y redonda, como letrero de puesto.
+- **Figtree** para todo lo demás, con cifras de ancho fijo en precios y tiempos.
+- Van dentro de la app, no desde internet. Texto de 16 px como mínimo.
+
+### Reglas de uso
+
+| Principio | Cómo se aplica |
+|---|---|
+| Una acción principal por pantalla | Un solo botón naranja, siempre abajo a la derecha en tableta y abajo en celular |
+| Reconocer, no recordar | Foto, nombre y precio juntos; los iconos siempre llevan texto |
+| Dedo ocupado o con chamoy | Botones de 56 px en Mostrador, 64 px en Cocina y 48 px en celular, con 8 px o más de separación |
+| Lo común ya viene elegido | Efectivo, tamaño más vendido, caja chica anterior |
+| Nada se mueve solo | Posiciones fijas; lo nuevo entra sin empujar lo que se está tocando |
+| Deshacer antes que preguntar | Solo se confirma lo que no tiene regreso: cerrar el día, desvincular un equipo, empezar prueba |
+| Respuesta inmediata | Menos de 100 ms al toque, con cambio visible |
+| Nada escondido | Sin gestos secretos ni toques prolongados |
+| Pantalla vacía con salida | Siempre dice qué hacer: "Aún no hay pedidos. Toca un producto." |
+| Ayuda en su lugar | La primera vez, una indicación corta junto al botón. Se cierra y no vuelve. |
+
+Además: iconos y dibujos en SVG, sin emojis; sin vidrio ni desenfoques, por rendimiento en tabletas económicas; animaciones de 150 a 250 ms que se apagan si el equipo pide menos movimiento; la pantalla no se apaga en ningún equipo.
+
+### Textos
+
+Español de México, de tú, con verbo primero. **Botones de 1 a 3 palabras; avisos de 8 palabras o menos por frase.** Se dice qué pasó y qué hacer.
+
+| Situación | Sí | No |
+|---|---|---|
+| Falta dinero | "Faltan $35" | "El monto ingresado es insuficiente" |
+| Cambio | "Dale $15 de cambio" | "Cambio: 15.00 MXN" |
+| Enviado | "Enviado a cocina" | "La operación se realizó con éxito" |
+| Sin internet | "Sin internet. Sigue vendiendo." | "Error de conexión con el servidor" |
+| Poco insumo | "Quedan unos 8 vasos" | "Stock por debajo del umbral mínimo" |
+| Contraseña mal | "Usuario o contraseña incorrectos" | "Error 401" |
+| Corte cuadrado | "Cuadra exacto" | "Diferencia de arqueo: 0.00" |
+| Pedido listo | "¡Antojo listo!" | "Su orden ha cambiado de estado" |
+
+### Plantilla de menú
+
+`plantilla-snack.json` sirve para arrancar rápido y todo se puede editar. **Los precios son de ejemplo:** el arranque guiado pide confirmarlos antes de "Empezar prueba".
+
+| Categoría | Productos | Obligatorio | Opcional |
+|---|---|---|---|
+| Papas preparadas | Tostitos preparados 75, Tostielote 85, Papas con todo 80 | Tipo de bolsa | Toppings, Salsas, Quitar |
+| Elotes | Elote en vaso 55, Elote entero 45 | Tamaño (solo vaso) | Queso extra +15, Quitar |
+| Maruchan y nachos | Maruchan preparada 70, Nachos 60 | Ninguno | Toppings, Quitar |
+| Fresas y postres | Fresas con crema 75, Mango con crema 75 | Tamaño | Extras dulces |
+| Bebidas | Agua fresca 35, Chamoyada 65, Frappé 70 | Tamaño | Chamoy +10, Poco hielo |
+
+---
+
+## 18. Fases
+
+Cada fase termina con pruebas en verde, incluida la de aislamiento, y con commit y push. **Con la Fase 7 terminada ya se puede probar en un negocio real;** las siguientes suman sin detener la operación.
+
+### Fase 0. Base
+Secciones 0, 10, 11, 17 y 19.
+- **Poner el repositorio en privado** antes del primer push. Hoy responde como público.
+- `CLAUDE.md`, estructura, linters e integración continua.
+- La conexión de `docs/bd.txt` pasa a los secretos locales de .NET y a las variables de Render.
+- API en .NET 11 con Dockerfile, `/health` y migración inicial. Roles separados: migraciones y `app_runtime`.
+- Dos apps de Angular que compilan, con colores, letras e iconos compartidos.
+
+**Listo cuando:** en una máquina limpia, siguiendo el `README`, todo corre en menos de 15 minutos; la integración continua pasa; y una prueba confirma que `app_runtime` no puede saltarse RLS.
+
+### Fase 1. Negocios, acceso y aislamiento
+Secciones 3, 4.1, 14 y 16.
+- Usuarios, contraseñas, PIN, permisos, sesiones, vinculación de equipos y comandos de administración.
+- Recorrido automático de aislamiento con dos negocios.
+
+**Listo cuando:** se crea un negocio, el dueño entra, cambia su contraseña, crea su PIN y vincula una tableta; y ninguna llamada de un negocio obtiene ni modifica datos de otro.
+
+### Fase 2. Reglas y comandos
+Secciones 5 y 12.
+- Dominio completo, los 19 comandos, `snapshot`, `changes` y `ping`.
+- Casos de prueba en JSON compartidos entre C# y TypeScript.
+
+**Listo cuando:** repetir un lote no cambia nada; dos comandos simultáneos no duplican números; y la fórmula de caja coincide con 20 casos hechos a mano.
+
+### Fase 3. Menú y fotos
+Secciones 4.12 y 6.
+- Categorías, productos, opciones, orden, plantilla y carga de fotos completa.
+
+**Listo cuando:** 12 fotos tomadas con un celular real quedan publicadas y asignadas en menos de 3 minutos; una sola tarda menos de 5 segundos con 4G; y un archivo disfrazado de imagen se rechaza.
+
+### Fase 4. Caja y Mostrador
+Secciones 4.2 a 4.6, 4.8 y 17.
+- Abrir caja, tomar pedido, cobrar con cambio, QR, abiertos, movimientos y corte.
+
+**Listo cuando:** se cumplen R1, R2, R3, R10 y R12; y un día con los tres métodos de pago, un pago dividido, una devolución y dos salidas cuadra al centavo.
+
+### Fase 5. Cocina y edición
+Secciones 4.7 y 4.9.
+- Cocina, filtros, sonidos, edición de pedidos, cancelaciones, saldos y "Deshacer".
+
+**Listo cuando:** un pedido aparece en la otra tableta en menos de 1 segundo; con la fila llena, un cliente cambia un producto y agrega otro, cocina ve ambos resaltados en su misma tarjeta, y no se puede entregar sin cobrar la diferencia.
+
+### Fase 6. Sin internet y app instalada
+Sección 13.
+- Actualizar a Node 24. SQLite, `outbox`, fotos locales, modo un solo equipo y APK para tabletas.
+
+**Listo cuando:** en una tableta real se corta el internet, se abre caja, se toman 20 pedidos, se edita uno, se entrega la mitad, se reinicia la tableta y al volver la conexión todo queda igual en el servidor, sin duplicados.
+
+### Fase 7. Cliente y avisos
+Sección 9.
+- **Primero, una prueba corta en un iPhone y un Android reales** del permiso, "Agregar a inicio" y la unión con Safari. Si algo no se comporta como se espera, se ajusta esta sección antes de construir.
+- Página en vivo, solicitudes, avisos y pasos para iPhone.
+
+**Listo cuando:** funciona en Safari y Chrome reales; el aviso llega una sola vez y en menos de 20 segundos; deshacer dentro de los 10 segundos lo evita; la misma persona en dos tiendas recibe solo lo de cada una; y la página pesa menos de 300 KB comprimida, sin contar fotos.
+
+### Fase 8. Insumos y proveedores
+Sección 7.
+
+**Listo cuando:** vender 30 productos descuenta lo mismo que un cálculo a mano; la alerta aparece al llegar al mínimo y no cambia nada hasta que alguien responde; y una compra pagada de la caja cuadra en el corte.
+
+### Fase 9. Personal y horarios
+Sección 8.
+
+**Listo cuando:** un turno que cruza la medianoche suma bien sus horas y una corrección conserva el valor anterior.
+
+### Fase 10. Tele
+Sección 4.10.
+- APK compatible con Google TV: lanzador, banner y pantalla táctil no obligatoria.
+
+**Listo cuando:** corre 12 horas seguidas en un Google TV real, se recupera sola de un corte y se lee a 5 metros.
+
+### Fase 11. Reportes, plan y plataforma
+Secciones 15 y 16.
+- Reportes, práctica, prueba, arranque guiado y panel de plataforma.
+
+**Listo cuando:** el reporte coincide con un cálculo a mano sobre 30 pedidos, y un negocio vencido termina su día abierto sin interrupciones.
+
+### Fase 12. Salida con el primer negocio
+- [ ] Precios, opciones y fotos confirmados con el dueño.
+- [ ] Servicios de pago activos (sección 19) y respaldo de la base restaurado una vez como prueba.
+- [ ] Alertas por caída de la API y por avisos fallidos.
+- [ ] Tabletas con la app fijada, sin bloqueo automático y con cargador en su lugar.
+- [ ] Guía de una página: abrir, cobrar, editar, marcar, corte y qué hacer sin internet.
+- [ ] Una hora de práctica con todo el personal, en un momento tranquilo.
+- [ ] La libreta a la mano los primeros dos días.
+- [ ] Precio después de la prueba acordado **antes** de empezarla.
+
+**Listo cuando:** el personal toma 10 pedidos seguidos y hace un corte sin ayuda.
+
+---
+
+## 19. Servicios y configuración
+
+| Servicio | Uso | Costo aproximado |
+|---|---|---|
+| Render, instancia Starter, región Ohio | API | US$7 al mes |
+| Vercel Pro | App del negocio y página del cliente | US$20 al mes |
+| Neon | PostgreSQL | Por uso, pocos dólares al mes al inicio |
+| Cloudflare R2 | Fotos | Gratis hasta 10 GB al mes y sin cobro por descarga |
+| Dominio | Las cuatro direcciones | Pago anual |
+
+- **El plan gratuito de Vercel prohíbe el uso comercial.** Sirve para desarrollar; antes del primer negocio que pague hay que pasar a Pro.
+- La instancia gratuita de Render no sirve para operar: se duerme tras 15 minutos sin tráfico y tarda cerca de un minuto en despertar.
+
+Variables de entorno de la API:
+
+```text
+ConnectionStrings__App            conexión agrupada de Neon, rol app_runtime
+ConnectionStrings__Migrations     conexión directa de Neon, rol administrador. Solo en la computadora que migra, nunca en Render
+App__CustomerBaseUrl              dirección de la página del cliente
+App__AllowedOrigins               orígenes permitidos
+Auth__TokenPepper                 secreto para las huellas de credenciales
+Auth__SigningKey                  firma de sesiones
+Secrets__EncryptionKey            cifra las llaves de avisos de cada negocio
+Push__ContactUrl                  dirección de contacto que exige Web Push
+R2__AccountId
+R2__AccessKeyId
+R2__SecretAccessKey
+R2__UploadsBucket                 privado
+R2__PhotosBucket                  público
+R2__PublicBaseUrl                 dominio de las fotos
+Plan__MonthlyPriceMxn             299
+Plan__TrialDays                   15
+Plan__GraceDays                   5
+```
+
+En desarrollo todo va en los secretos de usuario de .NET. En producción, en Render. Se incluye un `.env.example` solo con los nombres.
+
+### Distribución de la app
+
+- **Primer negocio:** APK firmado, instalado directamente.
+- **Desde el segundo:** prueba interna de Google Play, que admite hasta 100 probadores y actualiza sola.
+- Google está extendiendo la verificación de desarrolladores para instalar apps en Android. Hay que registrar la cuenta y el nombre del paquete antes de distribuir.
+- La llave de firma se guarda en dos lugares fuera del repositorio. Si se pierde, no se puede actualizar la app instalada.
+
+---
+
+## 20. Pruebas de punta a punta
+
+Con Playwright: mostrador, cocina, tele y cliente abiertos a la vez, y **siempre con un segundo negocio trabajando en paralelo**.
+
+1. Abrir caja con lo que quedó ayer, tres productos en efectivo con cambio, hechos por partes y entregados.
+2. El cliente agrega desde su celular; cocina acepta; se cobra la diferencia al entregar.
+3. El cliente agrega; cocina rechaza con motivo; el total no cambia.
+4. Se cambia de chico a grande un producto enviado; cocina ve "Cambió" y falta cobrar la diferencia.
+5. Se agrega a un pedido listo; regresa a cocina y vuelve a estar listo.
+6. Se marca el último producto por error, se deshace y no sale ningún aviso.
+7. Se cancela un pedido pagado; sigue visible hasta devolver, y el corte lo refleja.
+8. Pago dividido entre efectivo y tarjeta; cada parte llega a su método en el corte.
+9. Día abierto a las 6 p. m. y cortado a las 2:30 a. m.; todo pertenece a la misma fecha.
+10. No se puede cerrar con un pedido abierto ni con una transferencia por revisar.
+11. El mostrador trabaja sin conexión, se recarga y sincroniza sin duplicar.
+12. Cambia el precio en el menú; los pedidos anteriores conservan el suyo.
+13. Un insumo llega al mínimo; avisa, se cuenta y se corrige. Ningún producto se marca agotado solo.
+14. El negocio A usa el enlace, el equipo, la foto y el cliente del negocio B: todo se rechaza.
+15. El mismo celular sigue un pedido en cada negocio; cada aviso llega con el nombre y enlace correctos.
+16. Una persona de cocina intenta hacer un corte llamando directo a la API: se rechaza.
+17. Con 40 pedidos abiertos, Cocina responde a cada toque en menos de 100 ms.
+
+---
+
+## 21. Pendientes por confirmar
+
+Ninguno detiene las Fases 0 a 3. Cada uno ya tiene un valor inicial.
+
+| Pregunta | Valor inicial |
+|---|---|
+| ¿Se compra `antojolisto.com` o `antojolisto.app`? | Al 26 de diciembre de 2026 ambos aparecían sin registrar |
+| ¿El nombre está libre como marca? | Buscarlo en el IMPI antes de imprimir o anunciar |
+| ¿Cuánto se cobra al mes? | $299. Mercado Pago anuncia su sistema para restaurantes en $149 al mes, así que hay que vender lo que ese no hace: fila en vivo, avisos y agregados desde el celular. |
+| ¿Se manejan propinas? | No. Si se cobran con tarjeta, descuadran el total de la terminal y habría que registrarlas. |
+| ¿Quien cobra ve la diferencia del corte? | Sí, configurable |
+| ¿Se muestran nombres en la tele? | Nombre y número, configurable |
+| ¿Quién compra las tabletas y el Google TV? | El negocio |
+
+---
+
+## 22. Fase futura: pedir y pagar desde el enlace
+
+**No se construye hasta definirla a detalle.** El cliente abriría el enlace de la tienda, armaría su pedido y pagaría sin hacer fila.
+
+Reglas desde hoy:
+
+- **El dinero va directo del cliente al negocio.** Nunca pasa por nuestra cuenta.
+- **Jamás se pide ni se guarda la contraseña del banco de nadie.**
+
+Dos caminos por comparar:
+
+| | Transferencia a su CLABE | Cobro en línea conectado a su cuenta |
+|---|---|---|
+| Cómo | La página muestra la CLABE y una referencia | El negocio autoriza su propia cuenta de Mercado Pago, Stripe u otro |
+| Confirmación | Una persona revisa que cayó | Automática |
+| Comisión | Ninguna de nuestra parte | La del proveedor |
+| Riesgo principal | Comprobantes falsos y pedidos sin pagar | Aclaraciones y contracargos |
+
+Por definir: si el pedido entra a cocina antes o después de pagar, qué pasa si se acabó algo ya pagado, devoluciones, horario para recibir pedidos, límite de pedidos por hora y cómo se evitan los pedidos falsos.
+
+La versión 1 ya deja listo lo necesario: enlace por negocio, precios calculados en el servidor, horario, origen de cada producto y pagos separados del pedido.
+
+---
+
+## 23. Fuentes consultadas
+
+Revisadas el 26 de diciembre de 2026. Los precios y requisitos cambian; se confirman antes de contratar.
+
+- Color del año 2027, Aqua Splash: [Dezeen](https://www.dezeen.com/?p=2390397) y [Pantone](https://www.pantone.com/na/en-us/color-of-the-year)
+- Colores clave 2027: [WGSN y Coloro](https://www.wgsn.com/en/wgsn/press/press-releases/wgsn-and-coloro-reveal-colour-year-2027-luminous-blue-and-s/s-27-key)
+- Avisos en iPhone: [WebKit](https://webkit.org/?p=13878)
+- Soporte de .NET 11: [Microsoft](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
+- RLS y roles en Neon: [guía de ejecución](https://neon.com/docs/guides/rls-query-execution) y [pruebas con conexión agrupada](https://neon.com/guides/test-rls-on-neon-branches)
+- Regiones y Docker en Render: [regiones](https://render.com/docs/regions) y [Docker](https://render.com/docs/language-support)
+- Instancia gratuita de Render: [documentación](https://render.com/docs/free)
+- Uso comercial y precio de Vercel: [uso justo](https://vercel.com/docs/limits/fair-use-guidelines) y [plan Pro](https://vercel.com/docs/plans/pro-plan)
+- Cloudflare R2: [precios](https://developers.cloudflare.com/r2/pricing)
+- Conteo sin ver lo esperado y retiros: [Qamarero](https://qamarero.com/arqueo-caja-restaurantes/) y [Mercado Pago](https://www.mercadopago.com.mx/blog/cierre-de-caja-restaurante-sin-errores)
+- Precio de referencia: [Mercado Pago para restaurantes](https://www.mercadopago.com.mx/herramientas-para-vender/sistemas-de-gestion/restaurante)

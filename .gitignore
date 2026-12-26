@@ -1,0 +1,34 @@
+# Secretos: nunca se suben
+docs/bd.txt
+bd.txt
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+secrets/
+*.keystore
+*.jks
+
+# Compilación y dependencias
+bin/
+obj/
+node_modules/
+dist/
+.angular/
+coverage/
+TestResults/
+playwright-report/
+test-results/
+
+# Editores y sistema
+.vs/
+.idea/
+*.user
+Thumbs.db
+.DS_Store
+
+# Android
+web/android/.gradle/
+web/android/build/
+web/android/app/build/
+web/android/local.properties

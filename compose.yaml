@@ -1,0 +1,19 @@
+# Base local para desarrollar sin tocar Neon. Solo se puede usar desde esta computadora.
+services:
+  database:
+    image: postgres:18.4
+    environment:
+      POSTGRES_DB: antojo_listo
+      POSTGRES_PASSWORD: solo_local
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "antojo_listo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  database:

@@ -1,0 +1,79 @@
+name: Revisión
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Sin secretos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ningún archivo ni conexión secreta en el repositorio
+        run: |
+          if git ls-files | grep -E '(^|/)(bd\.txt|\.env|\.env\..*|.*\.(keystore|jks))$' | grep -v '\.env\.example$'; then
+            echo "::error::Hay un archivo secreto en el repositorio."; exit 1
+          fi
+          if git grep -lE 'postgres(ql)?://[^:@ ]+:[^@ ]+@' -- ':!api/tests' ':!.github'; then
+            echo "::error::Hay una conexión con contraseña en el repositorio."; exit 1
+          fi
+
+  api:
+    name: API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: api/global.json
+      - run: dotnet restore
+      - run: dotnet format --verify-no-changes --no-restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release
+
+  image:
+    name: Imagen de la API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t antojo-listo-api api
+
+  web:
+    name: Apps web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build:business
+        env:
+          API_BASE_URL: https://api.ejemplo.test
+      - run: pnpm build:customer

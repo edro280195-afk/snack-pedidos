@@ -1,0 +1,26 @@
+<header>
+  <al-brand />
+</header>
+
+<main>
+  <h1>Toca, cobra y prepara</h1>
+
+  <div class="status" role="status">
+    @switch (connection()) {
+      @case ('checking') {
+        <p class="tag">Conectando…</p>
+      }
+      @case ('online') {
+        <p class="tag online"><al-icon name="check" [size]="20" /> Conectado</p>
+      }
+      @case ('offline') {
+        <p class="tag offline"><al-icon name="wifi" [size]="20" /> Sin conexión</p>
+        <p>Revisa tu internet e intenta de nuevo.</p>
+      }
+    }
+  </div>
+
+  @if (connection() === 'offline') {
+    <button type="button" class="button button-primary" (click)="retry()">Reintentar</button>
+  }
+</main>

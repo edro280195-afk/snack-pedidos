@@ -1,0 +1,82 @@
+using Microsoft.EntityFrameworkCore;
+using SnackPedidos.Domain.Catalog;
+using SnackPedidos.Domain.Platform;
+using SnackPedidos.Domain.Sales;
+
+namespace SnackPedidos.Infrastructure.Persistence.Model;
+
+internal static class SalesModel
+{
+    public static void Configure(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<SalesDay>(day =>
+        {
+            day.BelongsTo<StaffMember>(nameof(SalesDay.OpenedBy));
+            day.BelongsTo<StaffMember>(nameof(SalesDay.ClosedBy));
+            day.HasIndex(entity => new { entity.BusinessId, entity.LabelDate, entity.Sequence }).IsUnique();
+
+            // Un negocio tiene como máximo un día abierto.
+            day.HasIndex(entity => entity.BusinessId, "ix_sales_day_only_one_open")
+                .HasDatabaseName("ix_sales_day_only_one_open")
+                .IsUnique()
+                .HasFilter("closed_at IS NULL");
+            day.ToTable(table => table.HasCheckConstraint("ck_sales_day_opening_cash_positive", "opening_cash >= 0"));
+        });
+
+        modelBuilder.Entity<CashCount>(count =>
+        {
+            count.BelongsTo<SalesDay>(nameof(CashCount.SalesDayId));
+            count.HasIndex(entity => new { entity.BusinessId, entity.SalesDayId, entity.Kind, entity.Attempt, entity.Denomination }).IsUnique();
+            count.ToTable(table => table.HasCheckConstraint("ck_cash_count_values", "denomination > 0 AND quantity >= 0"));
+        });
+
+        modelBuilder.Entity<CashMovement>(movement =>
+        {
+            movement.BelongsTo<SalesDay>(nameof(CashMovement.SalesDayId));
+            movement.BelongsTo<StaffMember>(nameof(CashMovement.StaffMemberId));
+            movement.ToTable(table => table.HasCheckConstraint("ck_cash_movement_amount_positive", "amount > 0"));
+        });
+
+        modelBuilder.Entity<CustomerOrder>(order =>
+        {
+            order.BelongsTo<SalesDay>(nameof(CustomerOrder.SalesDayId));
+            order.BelongsTo<StaffMember>(nameof(CustomerOrder.CreatedBy));
+            order.HasIndex(entity => new { entity.BusinessId, entity.SalesDayId, entity.Folio }).IsUnique();
+            order.HasIndex(entity => new { entity.BusinessId, entity.PublicToken }).IsUnique();
+            order.HasIndex(entity => new { entity.BusinessId, entity.Status, entity.CreatedAt });
+            order.HasIndex(entity => new { entity.BusinessId, entity.Revision });
+            order.ToTable(table => table.HasCheckConstraint("ck_customer_order_folio_positive", "folio > 0"));
+        });
+
+        modelBuilder.Entity<OrderItem>(item =>
+        {
+            item.BelongsTo<CustomerOrder>(nameof(OrderItem.OrderId));
+            item.BelongsTo<Product>(nameof(OrderItem.ProductId));
+            item.BelongsTo<Category>(nameof(OrderItem.CategoryId));
+            item.BelongsTo<Photo>(nameof(OrderItem.PhotoId));
+            item.ToTable(table => table.HasCheckConstraint("ck_order_item_unit_price_positive", "unit_price >= 0"));
+        });
+
+        modelBuilder.Entity<OrderItemOption>(option =>
+        {
+            option.BelongsTo<OrderItem>(nameof(OrderItemOption.OrderItemId));
+            option.BelongsTo<OptionItem>(nameof(OrderItemOption.OptionItemId));
+        });
+
+        modelBuilder.Entity<Payment>(payment =>
+        {
+            payment.BelongsTo<CustomerOrder>(nameof(Payment.OrderId));
+            payment.BelongsTo<SalesDay>(nameof(Payment.SalesDayId));
+            payment.BelongsTo<StaffMember>(nameof(Payment.StaffMemberId));
+            payment.BelongsTo<Device>(nameof(Payment.DeviceId));
+            payment.ToTable(table => table.HasCheckConstraint("ck_payment_amount_positive", "amount > 0"));
+        });
+
+        modelBuilder.Entity<OrderEvent>(history =>
+        {
+            history.BelongsTo<CustomerOrder>(nameof(OrderEvent.OrderId));
+            history.BelongsTo<StaffMember>(nameof(OrderEvent.StaffMemberId));
+            history.BelongsTo<Device>(nameof(OrderEvent.DeviceId));
+        });
+    }
+}

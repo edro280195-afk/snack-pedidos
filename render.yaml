@@ -1,0 +1,20 @@
+# Plano de Render. Los valores con "sync: false" se escriben en el panel de Render, nunca aquí.
+services:
+  - type: web
+    name: antojo-listo-api
+    runtime: docker
+    region: ohio # Igual que Neon. Render no permite cambiarla después.
+    plan: starter
+    branch: main
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: ./api
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - api/**
+    envVars:
+      - key: ConnectionStrings__App
+        sync: false
+      - key: App__AllowedOrigins
+        sync: false

@@ -1,0 +1,21 @@
+using SnackPedidos.Domain.Common;
+
+namespace SnackPedidos.Domain.Sales;
+
+public sealed class CustomerOrder : BusinessEntity
+{
+    public Guid SalesDayId { get; set; }
+    public int Folio { get; set; }
+    public string? CustomerName { get; set; }
+    public OrderStatus Status { get; set; }
+    public required string PublicToken { get; set; }
+    public long Revision { get; set; }
+    public Guid CreatedBy { get; set; }
+    public string? CancelReason { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? FirstDoneAt { get; set; }
+    public DateTimeOffset? ReadyAt { get; set; }
+    public DateTimeOffset? DeliveredAt { get; set; }
+    public DateTimeOffset? CancelledAt { get; set; }
+    public bool IsPractice { get; set; }
+}

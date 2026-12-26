@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipo de pedidos snack</title>
+<meta name="claude:search" content="Prototipo interactivo de una app de pedidos para un snack, con tres pantallas conectadas: mostrador, cocina y celular del cliente. Se captura un pedido, cocina marca cada producto y el cliente ve su lugar en la fila, agrega algo más y recibe el aviso de listo. Colores fresa, mango y pistache con vasos dibujados. También: comandera digital, pantalla de cocina, punto de venta demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c0f12);--ink:light-dark(#2b0f16,#fceef0);--dim:light-dark(#75545b,#c9a5ac);--soft:light-dark(#fdeff1,#321a20);--line:light-dark(#efd9dd,#4d2c34);--red:#cf1f3b;--redtx:light-dark(#b8152f,#ff8d9d);--mango:#ffb627;--pist:#c3dc57;--wine:#3a0a16;--dark:#2b0f16}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Nunito Sans",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3,.num{font-family:"Baloo 2","Nunito Sans",sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:8px 14px;font-weight:700}
+input,select{min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;width:100%}
+:focus-visible{outline:3px solid var(--mango);outline-offset:2px}
+.go{background:var(--red);color:#fff;width:100%;font-size:17px;min-height:52px}.go:disabled{opacity:.45;cursor:default}
+.alt{background:var(--soft);color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center}.grow{flex:1}h2{text-wrap:balance}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border:1.5px solid var(--line);background:var(--bg);font-weight:600}
+.chips button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.dim{color:var(--dim)}.sm{font-size:14px}p{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff;padding:10px 16px;flex:none}
+header h1{font-size:25px;font-weight:800}header p{font-size:13px;line-height:1.3}
+header button{color:#fff;background:#0000002e;padding:6px 12px;font-size:14px}
+nav{display:flex;background:var(--red);padding:0 10px;gap:4px;flex:none}
+nav button{flex:1;color:#fff;border-radius:12px 12px 0 0;padding:8px 4px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+nav button[data-v=kit][aria-selected=true]{background:var(--wine);color:#fff}
+nav button[data-v=cli][aria-selected=true]{background:var(--mango);color:var(--dark)}
+nav i{font-style:normal;display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:var(--mango);color:var(--dark);font-size:13px;line-height:22px;margin-left:4px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
+.panel{overflow-y:auto;container-type:inline-size;display:none;min-height:0}
+.panel.on{display:block}.cap{display:none}
+@media(min-width:1080px){nav{display:none}main{grid-template-columns:minmax(0,1.55fr) minmax(0,1.15fr) minmax(330px,.85fr)}.panel{display:block}.cap{display:block;font-size:21px;font-weight:800;padding:14px 16px 0}}
+</style>
+<header class="row">
+  <div class="grow"><h1 id="biz"></h1><p>Prototipo. Precios y pedidos de ejemplo.</p></div>
+  <button data-a="prices" type="button">Precios</button>
+  <button data-a="reset" type="button">Reiniciar</button>
+</header>
+<nav role="tablist" aria-label="Pantallas">
+  <button role="tab" data-a="view" data-v="pos" type="button">Mostrador</button>
+  <button role="tab" data-a="view" data-v="kit" type="button">Cocina<i id="bkit"></i></button>
+  <button role="tab" data-a="view" data-v="cli" type="button">Cliente</button>
+</nav>
+
+<main>
+<style>
+#pos{background:var(--bg)}
+.seg{display:flex;gap:8px;padding:12px 16px}
+.seg button{flex:1;background:var(--soft)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.menu{padding:0 16px 20px}.menu h3{font-size:20px;margin:14px 0 8px}
+.prods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prod{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--soft);padding:0 0 10px;border-radius:16px;overflow:hidden;line-height:1.2}
+.prod svg{width:100%;height:104px;display:block;margin-bottom:8px}
+.prod b,.prod span{padding:0 12px}.prod span{color:var(--redtx);margin-top:auto;padding-top:4px}
+.prod:disabled{opacity:.45;cursor:default}
+.tick{position:sticky;bottom:0;background:var(--bg);border-top:1.5px solid var(--line);padding:12px 16px;box-shadow:0 -8px 24px #2b0f1614}
+.tick .full{display:none}.tick.open .full{display:grid;gap:10px}.tick.open .peek{display:none}
+.lines{list-style:none;margin:0;padding:0;max-height:32vh;overflow-y:auto}
+.lines li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.lines button{width:44px;padding:0;background:var(--soft);font-size:20px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}.chk input{width:24px;min-height:24px;accent-color:var(--red)}
+.warn{background:var(--mango);color:var(--dark);border-radius:12px;padding:8px 12px;font-weight:700}
+.warn button{background:#fff8;color:var(--dark);font-size:14px}
+.open-l{padding:0 16px 24px;display:grid;gap:10px}
+.oc{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:8px}
+.oc .num{font-size:30px;font-weight:800}.oc.ok{background:var(--pist);border-color:var(--pist);color:var(--dark)}.oc.ok .dim{color:var(--dark)}
+.oc.ok .alt{background:#fff9;color:var(--dark)}.oc.ok .go{background:var(--dark)}
+.saved{background:var(--soft);border-radius:16px;padding:12px 14px}.saved .num{font-size:34px;color:var(--redtx);font-weight:800}
+@container(min-width:560px){.prods{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .two{display:grid;grid-template-columns:minmax(0,1fr) 250px;align-items:start}
+ .two .tick{top:0;bottom:auto;border:0;border-left:1.5px solid var(--line);box-shadow:none;min-height:72vh}
+ .two .tick .full{display:grid;gap:10px}.two .tick .peek,.two .shut{display:none}.two .prods{grid-template-columns:repeat(2,minmax(0,1fr))}.lines{max-height:none}
+ .open-l{grid-template-columns:repeat(2,minmax(0,1fr))}.saved{grid-column:1/-1}}
+@container(min-width:760px){.two .prods{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr) 290px}}
+</style>
+<section id="pos" class="panel" aria-label="Mostrador"><h2 class="cap">Mostrador</h2><div id="posx"></div></section>
+
+<style>
+#kit{background:var(--wine);color:#fff}
+.stat{display:flex;gap:8px;overflow-x:auto;padding:12px 16px}
+.stat button{flex:none;background:#ffffff1f;color:#fff}.stat button[aria-pressed=true]{background:#fff;color:var(--dark)}
+.cards{display:grid;gap:12px;padding:0 16px 96px}.asks{padding-bottom:12px}.asks .ask{border-radius:16px;border:0;color:var(--dark)}.asks .num{font-size:26px;font-weight:800}
+.kc{background:#fff;color:var(--dark);border-radius:16px;overflow:hidden}
+.kc>.row{padding:10px 14px 6px}.kc .num{font-size:36px;font-weight:800}
+.t{margin-left:auto;border-radius:10px;padding:3px 10px;background:#f3e3e6;font-weight:800;white-space:nowrap}.t.late{background:var(--red);color:#fff}
+.it{display:flex;width:100%;gap:12px;align-items:center;text-align:left;border-radius:0;border-top:1px solid #efd9dd;min-height:58px;padding:8px 14px;color:var(--dark);font-size:17px;line-height:1.2}
+.it u{flex:none;width:28px;height:28px;border:2.5px solid #a98a91;border-radius:8px;text-decoration:none;display:grid;place-items:center}
+.it.done{color:#8a6a71}.it.done b{text-decoration:line-through}.it.done u{background:var(--pist);border-color:var(--pist)}
+.it.new{background:var(--mango)}.it.new u{border-color:var(--dark)}
+.it small{display:block;font-size:15px;font-weight:600}.tag{margin-left:auto;flex:none;background:var(--dark);color:#fff;border-radius:8px;padding:2px 8px;font-size:13px}
+.ask{background:var(--mango);padding:10px 14px 12px;border-top:1px solid #0002;display:grid;gap:8px}
+.ask button{flex:1}.ask .y{background:var(--dark);color:#fff}.ask .n{background:#fff9;color:var(--dark)}
+.none{padding:36px 16px;text-align:center;font-size:18px}
+@container(min-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+</style>
+<section id="kit" class="panel" aria-label="Cocina"><h2 class="cap">Cocina</h2><div id="kitx"></div></section>
+
+<style>
+#cli{background:var(--mango);color:var(--dark);transition:background .3s}#cli.ready{background:var(--pist)}
+.ph{max-width:440px;margin:0 auto;padding:12px 16px 28px;display:grid;gap:14px}
+.ph select{background:#fff6;border-color:#0002;color:var(--dark)}.ph option{color:#000}
+.big{text-align:center;padding:6px 0}.big .num{font-size:104px;font-weight:800;line-height:.9}.big h2{font-size:32px;font-weight:800;margin-top:6px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-weight:700;font-size:14px;text-align:center}
+.steps span{border-top:7px solid #2b0f1633;border-radius:4px;padding-top:6px}.steps .y{border-color:var(--dark)}
+.wa{background:#fff;color:var(--dark);border-radius:16px;padding:12px 14px;box-shadow:0 6px 18px #2b0f1626;animation:drop .35s ease-out}
+@keyframes drop{from{transform:translateY(-24px);opacity:0}}
+.paper{background:#fff;color:var(--dark);border-radius:16px;padding:14px}.paper .dim{color:#75545b}
+.paper ul{list-style:none;margin:6px 0;padding:0}.paper li{display:flex;gap:10px;justify-content:space-between;padding:7px 0;border-bottom:1px solid #efd9dd;line-height:1.25}
+.paper h3{font-size:20px}.tot{display:flex;justify-content:space-between;font-weight:800;font-size:18px;padding-top:4px}
+.quick{display:flex;gap:10px;overflow-x:auto;padding-top:10px;scroll-snap-type:x proximity}
+.quick .prod{flex:0 0 132px;background:#fdeff1;color:var(--dark);scroll-snap-align:start}.quick .prod span{color:#b8152f}.quick svg{height:86px}
+.dk{background:var(--dark);color:#fff;width:100%;min-height:52px}
+</style>
+<section id="cli" class="panel" aria-label="Celular del cliente"><h2 class="cap">Celular del cliente</h2><div id="clix"></div></section>
+</main>
+
+<style>
+dialog{border:0;border-radius:22px;padding:20px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#2b0f16a6}dialog h2{font-size:27px;font-weight:800;margin-bottom:4px}dialog h3{font-size:17px;margin:14px 0 8px}
+dialog .art{height:120px;width:100%;display:block;background:var(--soft);border-radius:14px;margin-bottom:12px}
+.act{display:grid;gap:8px;margin-top:18px}.qr{background:#fff;border-radius:14px;padding:18px;width:220px;margin:12px auto;color:#000}.qr svg{display:block;width:100%;height:auto}
+.c{text-align:center}.huge{font-size:84px;font-weight:800;line-height:.95;color:var(--redtx)}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;align-items:center;margin-bottom:8px}
+@media(max-width:520px){.pr{grid-template-columns:minmax(0,1fr) auto;padding-bottom:10px;border-bottom:1px solid var(--line)}.pr input:first-child{grid-column:1/-1}}.pr button{font-size:14px;padding:6px 10px}.pr button[aria-pressed=true]{background:var(--red);color:#fff}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(430px,calc(100vw - 32px));background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:none;z-index:9;font-weight:600}
+#toast.on{display:flex}#toast button{color:var(--mango)}:root[data-theme=dark] #toast button{color:#b8152f}
+</style>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<div id="toast" class="row" role="status"><span class="grow"></span><button data-a="undo" type="button">Deshacer</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+// ---------- Datos base ----------
+const $ = s => document.querySelector(s);
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const money = n => '$' + Number(n).toLocaleString('es-MX');
+const KEY = 'snack-proto-1', MIN = 60000;
+
+const CATS = { fria: 'Fresas y mango', caliente: 'Elotes y Buldak', crepas: 'Crepas', bebidas: 'Bebidas' };
+const EXTRAS = {
+  fria: [['Cheesecake', 25], ['Brownie', 20], ['Crema extra', 10], ['Sin chantilly', 0]],
+  caliente: [['Queso extra', 15], ['Totopos', 15], ['Sin chile', 0], ['Sin mayonesa', 0]],
+  crepas: [['Fresas', 15], ['Chocolate', 10], ['Sin crema', 0]],
+  bebidas: [['Chamoy', 10], ['Poco hielo', 0]]
+};
+const BIG = 25; // diferencia de Chico a Grande
+const baseMenu = () => [
+  { id: 'fcr', name: 'Fresas con crema', price: 75, cat: 'fria', size: 1, art: 'fresa' },
+  { id: 'dub', name: 'Fresas Dubai', price: 130, cat: 'fria', size: 1, art: 'dubai' },
+  { id: 'bro', name: 'Fresas con chocolate y brownie', price: 95, cat: 'fria', size: 1, art: 'brownie' },
+  { id: 'mcr', name: 'Mango con crema', price: 75, cat: 'fria', size: 1, art: 'mango' },
+  { id: 'mch', name: 'Mango con crema y cheesecake', price: 95, cat: 'fria', size: 1, art: 'mangoch' },
+  { id: 'elo', name: 'Elote en vaso', price: 55, cat: 'caliente', size: 1, art: 'elote' },
+  { id: 'bul', name: 'Buldak preparado', price: 120, cat: 'caliente', size: 0, art: 'buldak' },
+  { id: 'cre', name: 'Crepa', price: 80, cat: 'crepas', size: 0, art: 'crepa' },
+  { id: 'beb', name: 'Bebida helada', price: 60, cat: 'bebidas', size: 1, art: 'bebida' }
+];
+let uid = Date.now() % 1e9;
+const newId = () => 'i' + (uid++);
+const line = (pid, cat, name, det, price, o = {}) => ({ id: newId(), pid, cat, name, det, price, done: false, fresh: false, pend: false, late: false, ...o });
+const seedOrders = () => {
+  const n = Date.now();
+  const mk = (num, name, min, paid, items) => {
+    const o = { num, name, at: n - min * MIN, items, given: false, notify: false, said: '' };
+    o.paid = paid ? items.filter(i => !i.late).reduce((s, i) => s + i.price, 0) : 0;
+    return o;
+  };
+  return [
+    mk(40, 'Brenda', 24, true, [line('cre', 'crepas', 'Crepa', 'Chocolate', 90, { done: true }), line('beb', 'bebidas', 'Bebida helada', 'Chico', 60, { done: true })]),
+    mk(41, 'Karla', 21, true, [line('dub', 'fria', 'Fresas Dubai', 'Grande', 155, { done: true }), line('bul', 'caliente', 'Buldak preparado', 'Queso extra', 135), line('elo', 'caliente', 'Elote en vaso', 'Chico, Sin chile', 55)]),
+    mk(42, 'Luis', 14, false, [line('elo', 'caliente', 'Elote en vaso', 'Grande', 80), line('elo', 'caliente', 'Elote en vaso', 'Grande, Sin mayonesa', 80)]),
+    mk(43, 'Ana', 9, true, [line('mch', 'fria', 'Mango con crema y cheesecake', 'Grande', 120), line('cre', 'crepas', 'Crepa', 'Fresas', 95), line('fcr', 'fria', 'Fresas con crema', 'Chico, Brownie', 95, { fresh: true, late: true })]),
+    mk(44, 'Toño', 4, true, [line('fcr', 'fria', 'Fresas con crema', 'Grande, Cheesecake', 125), line('bul', 'caliente', 'Buldak preparado', '', 120)])
+  ];
+};
+const fresh = () => ({ biz: "Snack de ejemplo", menu: baseMenu(), orders: seedOrders(), next: 45, cart: [], cname: '', payNow: true, edit: 0, view: 'pos', ptab: 'new', st: 'all', cli: 44, open: false, at: Date.now() });
+
+let S = fresh(), pick = null, back = null, toastT = 0;
+try {
+  const old = JSON.parse(localStorage.getItem(KEY));
+  if (old && old.menu) {
+    // Los pedidos de ejemplo caducan a las 3 horas; el menú y los precios se conservan
+    S = Date.now() - old.at < 180 * MIN ? old : { ...S, biz: old.biz, menu: old.menu };
+  }
+} catch (e) { /* sin almacenamiento: sigue en memoria */ }
+const save = () => { S.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* igual */ } };
+
+// ---------- Reglas del pedido ----------
+const real = o => o.items.filter(i => !i.pend);
+const total = o => real(o).reduce((s, i) => s + i.price, 0);
+const due = o => total(o) - o.paid;
+const ready = o => o.items.length > 0 && o.items.every(i => i.done && !i.pend);
+const byNum = n => S.orders.find(o => o.num === Number(n));
+const queue = () => S.orders.filter(o => !o.given && !ready(o)).sort((a, b) => a.at - b.at);
+const ahead = o => queue().filter(q => q.at < o.at).length;
+const mins = o => Math.max(0, Math.floor((Date.now() - o.at) / MIN));
+const prod = id => S.menu.find(p => p.id === id);
+
+// ---------- Dibujos ----------
+const CUP = 'M22 34h36l-5 56q-.4 4-4 4H31q-3.600 0-4-4z';
+const swirl = '<path d="M22 35q-3-9 7-10 1-9 11-9t11 9q10 1 7 10z" fill="#fff"/><path d="M27 31q6-5 13-1t13-1" fill="none" stroke="#e6d3d6" stroke-width="2"/>';
+const bits = (c, a) => a.map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .7}" fill="${c}" transform="rotate(${x * 7} ${x} ${y})"/>`).join('');
+const P1 = [[30, 46, 5], [46, 52, 6], [35, 62, 6], [48, 70, 5], [34, 78, 5], [44, 86, 4]];
+const berry = (x, y) => `<path d="M${x} ${y}q9-3 9 4 0 7-9 12-9-5-9-12 0-7 9-4z" fill="#cf1f3b"/><path d="M${x - 5} ${y}l5-4 5 4-5 3z" fill="#5c8a2a"/>`;
+const cube = (x, y, a, b) => `<path d="M${x} ${y}l9-3 7 5-9 3z" fill="${a}"/><path d="M${x} ${y}l7 5v7l-7-5z" fill="${b}"/><path d="M${x + 7} ${y + 5}l9-3v7l-9 3z" fill="${a}" opacity=".82"/>`;
+const cup = (base, inner, top) => `<path d="${CUP}" fill="${base}"/>${inner}${top}<path d="M20 33h40v4H20z" fill="#ffffffb0"/><path d="M27 42l3 44" stroke="#ffffff90" stroke-width="3" stroke-linecap="round"/>`;
+const ART = {
+  fresa: () => cup('#fff3df', bits('#d8344d', P1), swirl + berry(40, 9)),
+  dubai: () => cup('#6b3a22', bits('#b5cf3e', P1), '<path d="M20 36q2-14 20-15t20 15z" fill="#b5cf3e"/>' + Array.from({ length: 22 }, (_, i) => `<path d="M${22 + i * 1.7} ${30 - (i * 7) % 11}l${(i % 3 - 1) * 6} -7" stroke="${i % 2 ? '#a9743c' : '#c9965a'}" stroke-width="2" stroke-linecap="round"/>`).join('')),
+  brownie: () => cup('#5a2a1b', bits('#d8344d', P1.slice(0, 3)) + '<path d="M28 74q12-6 25 0l-1.500 16q-.4 4-4 4H31q-2.600 0-3-4z" fill="#fff3df"/>', swirl + cube(24, 14, '#6d3a26', '#43200f') + cube(41, 11, '#6d3a26', '#43200f')),
+  mango: () => cup('#fff3df', bits('#ff9f1c', P1), swirl + '<path d="M31 17q9-10 19-2-8 9-19 2z" fill="#ff9f1c"/>'),
+  mangoch: () => cup('#fff3df', bits('#ff9f1c', P1), swirl + cube(24, 14, '#ffe7b3', '#c98d45') + cube(42, 11, '#ffe7b3', '#c98d45')),
+  elote: () => cup('#fff0c4', bits('#ffc93c', [...P1, [38, 42, 4], [28, 56, 4], [52, 60, 4], [40, 74, 4]]) + bits('#cf1f3b', [[41, 47, 2], [30, 68, 2], [50, 78, 2], [38, 82, 2]]), '<path d="M21 35q2-13 19-14t19 14z" fill="#ffc93c"/><path d="M25 30q5-8 15-8t15 8q-7 3-15 0t-15 0z" fill="#cf1f3b"/>'),
+  buldak: () => '<path d="M6 78l68-4-8 16H14z" fill="#f0d3d8"/><path d="M8 78l12-12 5 14zM58 76l8-14 7 13z" fill="#f2b84b"/><path d="M19 38h42l-6 44q-.5 4-4 4H29q-3.500 0-4-4z" fill="#241318"/><path d="M22 52h36l-1.800 13H23.800z" fill="#cf1f3b"/><path d="M17 40q2-19 23-19t23 19q-5 6-9 1-4 8-9 1-5 7-10 0-5 5-9 0-5 3-9-2z" fill="#e2352b"/>' + bits('#ffb627', [[30, 33, 4], [44, 29, 4], [52, 37, 4], [37, 39, 3]]),
+  crepa: () => '<ellipse cx="40" cy="82" rx="34" ry="8" fill="#e9ccd1"/><path d="M10 78L40 26q3-4 7 0l24 50q-30 14-61 2z" fill="#f2c779"/><path d="M40 26q3-4 7 0l24 50q-9 4-18 5.500z" fill="#dda550"/><path d="M24 66q8-9 15 0t17-2" fill="none" stroke="#5a2a1b" stroke-width="4" stroke-linecap="round"/>' + berry(38, 40) + berry(28, 58),
+  bebida: () => '<path d="M46 34L54 4" stroke="#3aa3c9" stroke-width="4" stroke-linecap="round"/>' + cup('#c41230', bits('#e85a70', P1), '<path d="M21 35q1-16 19-16t19 16z" fill="#e85a70"/><path d="M26 32q14-6 28 0" stroke="#fff8" stroke-width="3" fill="none"/>')
+};
+const art = (k, c = '') => `<svg class="${c}" viewBox="0 0 80 96" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${(ART[k] || ART.fresa)()}</svg>`;
+const card = (p, who) => `<button type="button" class="prod" data-a="pick" data-id="${p.id}" data-who="${who}" ${p.off ? 'disabled' : ''}>${art(p.art)}<b>${esc(p.name)}</b><span>${p.off ? 'Agotado' : money(p.price)}</span></button>`;
+
+// ---------- Mostrador ----------
+const drawPos = () => {
+  const opens = S.orders.filter(o => !o.given);
+  const sum = S.cart.reduce((s, i) => s + i.price, 0), ed = byNum(S.edit);
+  let h = `<div class="seg"><button type="button" data-a="ptab" data-v="new" aria-pressed="${S.ptab === 'new'}">Tomar pedido</button><button type="button" data-a="ptab" data-v="open" aria-pressed="${S.ptab === 'open'}">Abiertos (${opens.length})</button></div>`;
+  if (S.ptab === 'new') {
+    h += `<div class="two"><div class="menu">${ed ? `<div class="warn row"><span class="grow">Agregando al pedido ${ed.num} de ${esc(ed.name)}</span><button type="button" data-a="noedit">Cancelar</button></div>` : ''}${Object.entries(CATS).map(([k, t]) => `<h3>${t}</h3><div class="prods">${S.menu.filter(p => p.cat === k).map(p => card(p, 'pos')).join('')}</div>`).join('')}</div>
+    <div class="tick ${S.open ? 'open' : ''}"><div class="peek"><button type="button" class="go" data-a="peek" ${S.cart.length ? '' : 'disabled'}>${S.cart.length ? `Revisar pedido (${S.cart.length}) ${money(sum)}` : 'Toca un producto para empezar'}</button></div>
+    <div class="full"><div class="row"><h2 class="grow" style="font-size:23px">${ed ? 'Agregar a ' + ed.num : 'Pedido ' + S.next}</h2><button type="button" class="alt shut" data-a="peek">Cerrar</button></div>
+    ${ed ? '' : `<label class="sm" for="cname">Nombre del cliente<input id="cname" autocomplete="off" maxlength="30" value="${esc(S.cname)}" placeholder="Ej. Mariana"></label>`}
+    ${S.cart.length ? `<ul class="lines">${S.cart.map(i => `<li><span class="grow"><b>${esc(i.name)}</b><br><span class="dim sm">${esc(i.det)}</span></span><b>${money(i.price)}</b><button type="button" data-a="drop" data-id="${i.id}" aria-label="Quitar ${esc(i.name)}">&minus;</button></li>`).join('')}</ul>` : '<p class="dim">Toca un producto para empezar.</p>'}
+    <label class="chk"><input type="checkbox" id="paynow" ${S.payNow ? 'checked' : ''}>Ya pagó</label>
+    <button type="button" class="go" data-a="send" ${S.cart.length ? '' : 'disabled'}>Enviar a cocina ${sum ? money(sum) : ''}</button></div></div></div>`;
+  } else {
+    const late = S.orders.flatMap(o => o.items).filter(i => i.late && !i.pend), lm = late.reduce((s, i) => s + i.price, 0);
+    const list = [...opens].sort((a, b) => ready(b) - ready(a) || a.at - b.at);
+    h += `<div class="open-l"><div class="saved"><div class="num">${money(lm)}</div><p>vendidos en ${late.length} ${late.length === 1 ? 'producto agregado' : 'productos agregados'} después de ordenar. Cada uno queda en su pedido y en la cuenta.</p></div>${list.map(o => {
+      const r = ready(o), d = due(o);
+      return `<div class="oc ${r ? 'ok' : ''}"><div class="row"><span class="num">${o.num}</span><span class="grow"><b>${esc(o.name)}</b><br><span class="dim sm">${r ? 'Listo para entregar' : `<span data-t="${o.num}">${mins(o)}</span> min, ${o.items.filter(i => i.done).length} de ${o.items.length} hechos`}</span></span><b>${money(total(o))}</b></div>${d > 0 ? `<p class="warn">Falta cobrar ${money(d)}</p>` : ''}<div class="row"><button type="button" class="alt grow" data-a="addto" data-n="${o.num}">Agregar</button>${r ? `<button type="button" class="go grow" data-a="give" data-n="${o.num}">${d > 0 ? 'Cobrar y entregar' : 'Entregar'}</button>` : `<button type="button" class="alt grow" data-a="qr" data-n="${o.num}">Ver QR</button>`}</div></div>`;
+    }).join('') || '<p class="none">No hay pedidos abiertos.</p>'}</div>`;
+  }
+  $('#posx').innerHTML = h;
+};
+
+// ---------- Cocina ----------
+const drawKit = () => {
+  const q = queue(), mine = i => S.st === 'all' || i.cat === S.st;
+  const list = q.filter(o => o.items.some(i => !i.pend && mine(i))), asks = q.flatMap(o => o.items.filter(i => i.pend && mine(i)).map(i => [o, i]));
+  $('#bkit').textContent = q.length;
+  $('#kitx').innerHTML = `<div class="stat">${[['all', 'Todo'], ...Object.entries(CATS)].map(([k, t]) => `<button type="button" data-a="st" data-v="${k}" aria-pressed="${S.st === k}">${t}</button>`).join('')}</div>
+  ${asks.length ? `<div class="cards asks">${asks.map(([o, i]) => `<div class="ask"><p><span class="num">${o.num}</span> ${esc(o.name)} quiere agregar:<br><b>${esc(i.name)}</b>${i.det ? ', ' + esc(i.det) : ''}</p><div class="row"><button type="button" class="y" data-a="yes" data-n="${o.num}" data-id="${i.id}">Aceptar</button><button type="button" class="n" data-a="no" data-n="${o.num}" data-id="${i.id}">Ya no se puede</button></div></div>`).join('')}</div>` : ''}
+  <div class="cards">${list.map(o => `<article class="kc"><div class="row"><span class="num">${o.num}</span><b>${esc(o.name)}</b><span class="t ${mins(o) >= 15 ? 'late' : ''}"><span data-t="${o.num}">${mins(o)}</span> min</span></div>
+  ${o.items.filter(i => !i.pend && mine(i)).map(i => `<button type="button" class="it ${i.done ? 'done' : ''} ${i.fresh && !i.done ? 'new' : ''}" data-a="done" data-n="${o.num}" data-id="${i.id}" aria-pressed="${i.done}"><u>${i.done ? '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 9.500l4 4 8-9" fill="none" stroke="#2b0f16" stroke-width="3"/></svg>' : ''}</u><span><b>${esc(i.name)}</b>${i.det ? `<small>${esc(i.det)}</small>` : ''}</span>${i.fresh && !i.done ? '<span class="tag">Agregado</span>' : ''}</button>`).join('')}
+</article>`).join('') || '<p class="none">Todo entregado. Aquí caen los pedidos nuevos.</p>'}</div>`;
+};
+
+// ---------- Celular del cliente ----------
+const drawCli = () => {
+  const o = byNum(S.cli) || S.orders[S.orders.length - 1];
+  S.cli = o.num;
+  const r = ready(o) || o.given, a = ahead(o), started = r || a === 0 || o.items.some(i => i.done), d = due(o);
+  $('#cli').classList.toggle('ready', r);
+  const opts = S.orders.filter(x => !x.given || x.num === o.num);
+  $('#clix').innerHTML = `<div class="ph"><label class="sm" for="who">Viendo el celular de<select id="who">${opts.map(x => `<option value="${x.num}" ${x.num === o.num ? 'selected' : ''}>${x.num}, ${esc(x.name)}</option>`).join('')}</select></label>
+  ${r && o.notify && !o.given ? `<div class="wa" role="status"><b>WhatsApp de ${esc(S.biz)}</b><p>${esc(o.name)}, tu pedido ${o.num} ya está listo. Pasa por él al mostrador.</p></div>` : ''}
+  <div class="big">${o.given ? `<div class="num">${o.num}</div><h2>Entregado. ¡Provecho!</h2>` : r ? `<div class="num">${o.num}</div><h2>¡Ya está listo!</h2><p>Pasa por él al mostrador.</p>` : a ? `<div class="num">${a}</div><h2>${a === 1 ? 'pedido va antes que tú' : 'pedidos van antes que tú'}</h2><p>Tu número es el <b>${o.num}</b></p>` : `<div class="num">${o.num}</div><h2>Sigues tú</h2><p>Ya estamos con tu pedido.</p>`}</div>
+  <div class="steps"><span class="y">Recibido</span><span class="${started ? 'y' : ''}">Preparando</span><span class="${r ? 'y' : ''}">Listo</span></div>
+  ${r ? '' : o.notify ? '<p class="c"><b>Te avisamos por WhatsApp.</b><br>Puedes esperar en tu carro.</p>' : '<button type="button" class="dk" data-a="notify">Avísame por WhatsApp</button>'}
+  ${o.said ? `<p class="paper">${esc(o.said)}</p>` : ''}
+  <div class="paper"><h3>Tu pedido</h3><ul>${o.items.map(i => `<li><span><b>${esc(i.name)}</b><br><span class="dim sm">${i.pend ? 'Cocina lo está revisando' : esc(i.det) + (i.done ? (i.det ? ', ' : '') + 'hecho' : '')}</span></span><b>${money(i.price)}</b></li>`).join('')}</ul><div class="tot"><span>Total</span><span>${money(total(o))}</span></div>${d > 0 && !o.given ? `<p class="dim">Pagas ${money(d)} al recoger.</p>` : ''}</div>
+  ${r ? '' : `<div class="paper"><h3>¿Se te antojó algo más?</h3><p class="dim sm">Agrégalo sin hacer fila.</p><div class="quick">${S.menu.filter(p => !p.off).map(p => card(p, 'cli')).join('')}</div></div>`}</div>`;
+};
+
+const draw = () => {
+  const f = document.activeElement, k = f && f.dataset && f.dataset.a ? `[data-a="${f.dataset.a}"]` + ['id', 'n', 'v', 'who'].map(x => f.dataset[x] ? `[data-${x}="${f.dataset[x]}"]` : '').join('') : '';
+  $('#biz').textContent = S.biz;
+  for (const v of ['pos', 'kit', 'cli']) $('#' + v).classList.toggle('on', S.view === v);
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === S.view));
+  drawPos(); drawKit(); drawCli(); save();
+  if (k && !document.contains(f)) document.querySelector(k)?.focus({ preventScroll: true });
+};
+
+// ---------- Ventanas ----------
+const dlg = $('#dlg');
+const show = h => { dlg.innerHTML = h; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; };
+const toast = (t, undo) => { const e = $('#toast'); e.firstElementChild.textContent = t; e.lastElementChild.style.display = undo ? '' : 'none'; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), undo ? 6000 : 3000); };
+const pickPrice = () => { const p = prod(pick.id); return p.price + (pick.big ? BIG : 0) + pick.ex.reduce((s, n) => s + EXTRAS[p.cat].find(x => x[0] === n)[1], 0); };
+const showPick = () => {
+  const p = prod(pick.id);
+  show(`${art(p.art, 'art')}<h2 id="dt">${esc(p.name)}</h2>${p.size ? `<h3>Tamaño</h3><div class="chips"><button type="button" data-a="size" data-v="0" aria-pressed="${!pick.big}">Chico</button><button type="button" data-a="size" data-v="1" aria-pressed="${pick.big}">Grande +${money(BIG)}</button></div>` : ''}
+  <h3>Extras y cambios</h3><div class="chips">${EXTRAS[p.cat].map(([n, c]) => `<button type="button" data-a="ex" data-v="${n}" aria-pressed="${pick.ex.includes(n)}">${n}${c ? ' +' + money(c) : ''}</button>`).join('')}</div>
+  <div class="act"><button type="button" class="go" data-a="put">${pick.who === 'cli' ? 'Pedir' : 'Agregar'} ${money(pickPrice())}</button><button type="button" class="alt" data-a="close">Cancelar</button></div>`);
+};
+const showQR = o => {
+  let code = '<p>Aquí va el QR del pedido.</p>';
+  try { const q = qrcode(0, 'M'); q.addData(`Prototipo: aqui se abre la pagina del pedido ${o.num}.`); q.make(); code = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { /* sin librería */ }
+  show(`<div class="c"><h2 id="dt">Pedido de ${esc(o.name)}</h2><div class="num huge">${o.num}</div><div class="qr">${code}</div><p>El cliente lo escanea y ve su lugar en la fila.</p><p class="dim sm">En este prototipo el QR solo muestra un texto.</p></div><div class="act"><button type="button" class="go" data-a="ascli" data-n="${o.num}">Ver lo que ve el cliente</button><button type="button" class="alt" data-a="close">Cerrar</button></div>`);
+};
+const showPrices = () => show(`<h2 id="dt">Menú y precios</h2><p class="dim sm">Los cambios se guardan en este aparato.</p><h3>Nombre del negocio</h3><input id="bizin" maxlength="40" aria-label="Nombre del negocio" value="${esc(S.biz)}"><h3>Productos</h3>${S.menu.map(p => `<div class="pr"><input data-f="name" data-id="${p.id}" id="n-${p.id}" maxlength="50" aria-label="Nombre del producto" value="${esc(p.name)}"><input data-f="price" data-id="${p.id}" id="p-${p.id}" inputmode="numeric" aria-label="Precio de ${esc(p.name)}" value="${p.price}"><button type="button" class="alt" data-a="off" data-id="${p.id}" aria-pressed="${!!p.off}">Agotado</button></div>`).join('')}<div class="act"><button type="button" class="alt" data-a="addprod">Agregar producto</button><button type="button" class="go" data-a="close">Listo</button></div>`);
+
+// ---------- Acciones ----------
+const keep = () => { back = JSON.stringify(S); };
+const act = {
+  view: d => { S.view = d.v; $('#toast').classList.remove('on'); draw(); if (d.v === 'cli') $('#cli').scrollTop = 0; },
+  ptab: d => { S.ptab = d.v; draw(); },
+  st: d => { S.st = d.v; draw(); },
+  peek: () => { S.open = !S.open; draw(); },
+  close: () => dlg.close(),
+  pick: d => { pick = { id: d.id, who: d.who, big: false, ex: [] }; showPick(); },
+  size: d => { pick.big = d.v === '1'; showPick(); },
+  ex: d => { pick.ex = pick.ex.includes(d.v) ? pick.ex.filter(x => x !== d.v) : [...pick.ex, d.v]; showPick(); },
+  put: () => {
+    const p = prod(pick.id), det = [p.size ? (pick.big ? 'Grande' : 'Chico') : '', ...pick.ex].filter(Boolean).join(', ');
+    const i = line(p.id, p.cat, p.name, det, pickPrice());
+    if (pick.who === 'cli') {
+      const o = byNum(S.cli);
+      if (ready(o) || o.given) toast('Ese pedido ya salió. Pídelo en el mostrador.');
+      else { i.pend = true; i.late = true; o.said = ''; o.items.push(i); toast('Enviado a cocina para que lo acepten.'); }
+    } else S.cart.push(i);
+    dlg.close(); draw();
+  },
+  drop: d => { S.cart = S.cart.filter(i => i.id !== d.id); if (!S.cart.length) S.open = false; draw(); },
+  noedit: () => { S.edit = 0; S.cart = []; S.open = false; draw(); },
+  addto: d => { S.edit = Number(d.n); S.ptab = 'new'; S.cart = []; S.open = false; draw(); $('#pos').scrollTop = 0; },
+  send: () => {
+    if (!S.cart.length) return;
+    const sum = S.cart.reduce((s, i) => s + i.price, 0), ed = byNum(S.edit);
+    if (ed) {
+      ed.items.push(...S.cart.map(i => ({ ...i, fresh: true, late: true })));
+      if (S.payNow) ed.paid += sum;
+      toast(`Agregado al pedido ${ed.num}. Cocina ya lo ve resaltado.`);
+      S.ptab = 'open';
+    } else {
+      const o = { num: S.next++, name: S.cname.trim() || 'Sin nombre', at: Date.now(), items: S.cart, given: false, notify: false, said: '', paid: S.payNow ? sum : 0 };
+      S.orders.push(o); S.cli = o.num; showQR(o);
+    }
+    S.cart = []; S.cname = ''; S.edit = 0; S.open = false; S.payNow = true; draw();
+  },
+  qr: d => showQR(byNum(d.n)),
+  ascli: d => { S.cli = Number(d.n); S.view = 'cli'; dlg.close(); draw(); $('#cli').scrollTop = 0; },
+  done: d => {
+    keep();
+    const o = byNum(d.n), i = o.items.find(x => x.id === d.id);
+    i.done = !i.done; i.fresh = false;
+    if (ready(o) && o.num === S.cli) $('#cli').scrollTop = 0;
+    if (ready(o)) toast(`Pedido ${o.num} listo.${o.notify ? ' Aviso enviado al cliente.' : ''}`, true);
+    draw();
+  },
+  yes: d => { const o = byNum(d.n), i = o.items.find(x => x.id === d.id); i.pend = false; i.fresh = true; o.said = `Agregamos ${i.name} a tu pedido.`; draw(); },
+  no: d => { const o = byNum(d.n), i = o.items.find(x => x.id === d.id); o.items = o.items.filter(x => x !== i); o.said = `Ya no alcanzamos a agregar ${i.name}. Pídelo en el mostrador.`; draw(); },
+  give: d => { keep(); const o = byNum(d.n), c = due(o); o.paid = total(o); o.given = true; toast(c > 0 ? `Pedido ${o.num} entregado. Cobraste ${money(c)}.` : `Pedido ${o.num} entregado.`, true); draw(); },
+  notify: () => { byNum(S.cli).notify = true; draw(); },
+  prices: showPrices,
+  off: d => { const p = prod(d.id); p.off = !p.off; showPrices(); draw(); },
+  addprod: () => { S.menu.push({ id: 'x' + newId(), name: 'Producto nuevo', price: 50, cat: 'caliente', size: 0, art: 'elote' }); showPrices(); draw(); dlg.scrollTop = dlg.scrollHeight; },
+  reset: () => { keep(); const { biz, menu, view } = S; S = { ...fresh(), biz, menu, view }; toast('Pedidos reiniciados. Tus precios siguen igual.', true); draw(); },
+  undo: () => { if (back) { S = JSON.parse(back); back = null; } $('#toast').classList.remove('on'); draw(); }
+};
+document.addEventListener('click', e => {
+  if (e.target === dlg) return dlg.close();
+  const b = e.target.closest('[data-a]');
+  if (b && !b.disabled) act[b.dataset.a](b.dataset);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'cname') { S.cname = t.value; save(); }
+  if (t.id === 'bizin') { S.biz = t.value || 'Tu snack'; draw(); }
+  if (t.dataset.f) { const p = prod(t.dataset.id); p[t.dataset.f] = t.dataset.f === 'price' ? Math.max(0, parseInt(t.value, 10) || 0) : t.value; draw(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'paynow') { S.payNow = e.target.checked; save(); }
+  if (e.target.id === 'who') { S.cli = Number(e.target.value); draw(); }
+});
+setInterval(() => document.querySelectorAll('[data-t]').forEach(s => { const o = byNum(s.dataset.t); if (o) { s.textContent = mins(o); s.parentElement.classList.contains('t') && s.parentElement.classList.toggle('late', mins(o) >= 15); } }), 10000);
+draw();
+}
+</script>
+</body>
+</html>

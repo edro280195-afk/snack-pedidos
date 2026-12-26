@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "api/src/Api"],
+      "port": 5080
+    },
+    {
+      "name": "negocio",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "web", "start:business"],
+      "port": 4200
+    },
+    {
+      "name": "cliente",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "web", "start:customer"],
+      "port": 4201
+    }
+  ]
+}

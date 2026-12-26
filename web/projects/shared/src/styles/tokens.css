@@ -1,0 +1,30 @@
+/* Sección 17 de la especificación. Los componentes usan estas variables, nunca un color suelto. */
+:root {
+  --agua: #85ced1;
+  --agua-suave: #e1f3f3;
+  --piso: #f4fafa;
+  --linea: #c9e1e3;
+  --naranja: #ff6a2b; /* Solo la acción principal, siempre con texto en tinta. */
+  --elote: #ffc833;
+  --limon: #b9dc45;
+  --azul: #2a3fe0;
+  --rojo: #c21f3a;
+  --tinta: #16213d;
+  --noche: #101a33;
+  --gris: #4f5b73;
+  --blanco: #fff;
+
+  --font-display: 'Lilita One', 'Arial Black', sans-serif;
+  --font-text: 'Figtree', system-ui, sans-serif;
+
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 20px;
+
+  /* Tamaño mínimo de lo que se toca. */
+  --touch-customer: 48px;
+  --touch-counter: 56px;
+  --touch-kitchen: 64px;
+
+  --motion: 180ms ease-out;
+}
