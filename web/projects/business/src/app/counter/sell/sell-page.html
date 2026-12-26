@@ -1,0 +1,143 @@
+<h1 class="hidden">Tomar pedido</h1>
+
+<nav class="categories" aria-label="Categorías">
+  <button
+    type="button"
+    [class.active]="categoryId() === null"
+    [attr.aria-pressed]="categoryId() === null"
+    (click)="categoryId.set(null)"
+  >
+    <al-icon name="grid" [size]="44" /> Todo
+  </button>
+  @for (category of categories(); track category.id) {
+    <button
+      type="button"
+      [class.active]="categoryId() === category.id"
+      [attr.aria-pressed]="categoryId() === category.id"
+      (click)="categoryId.set(category.id)"
+    >
+      <img [src]="'arte/' + category.artKey + '.svg'" alt="" width="44" height="44" />
+      {{ category.name }}
+    </button>
+  }
+  @if (shop.can('count_supplies') && categories().length > 0) {
+    <button
+      type="button"
+      class="mark"
+      [class.active]="marking()"
+      [attr.aria-pressed]="marking()"
+      (click)="marking.set(!marking())"
+    >
+      Marcar agotado
+    </button>
+  }
+</nav>
+
+<section class="products" aria-label="Productos">
+  @if (marking()) {
+    <p class="marking" role="status">
+      Toca lo que se acabó o lo que ya hay.
+      <button type="button" class="button" (click)="marking.set(false)">Listo</button>
+    </p>
+  }
+  @if (shown().length > 0) {
+    <ul>
+      @for (product of shown(); track product.id) {
+        <li>
+          <button
+            type="button"
+            class="product"
+            [class.off]="!product.available"
+            [disabled]="!product.available && !marking()"
+            (click)="tap(product)"
+          >
+            <app-item-photo sizes="220px" [item]="product" />
+            <span class="name">{{ product.name }}</span>
+            <span class="price">{{ money(product.basePrice) }}</span>
+            @if (!product.available) {
+              <span class="sold-out">Agotado</span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="empty">
+      <h2>Tu menú está vacío</h2>
+      @if (shop.can('see_reports')) {
+        <p>Agrega lo que vendes y aparecerá aquí.</p>
+        <a class="button button-primary" routerLink="/administrar/menu">Ir al menú</a>
+      } @else {
+        <p>Pídele a {{ shop.whoCan('see_reports') }} que agregue los productos.</p>
+      }
+    </div>
+  }
+</section>
+
+<section class="ticket" aria-label="Pedido">
+  <header>
+    <h2>Pedido</h2>
+    @if (draft.lines().length > 0) {
+      <span class="soft">{{ draft.lines().length }}</span>
+      <button type="button" class="link" (click)="clear()">Vaciar</button>
+    }
+  </header>
+
+  @if (draft.lines().length > 0) {
+    <ul class="lines">
+      @for (line of draft.lines(); track line.id) {
+        <li>
+          <button
+            type="button"
+            class="line"
+            (click)="picked.set({ product: line.product, line: line })"
+          >
+            <app-item-photo [item]="line.product" />
+            <span>
+              <strong>{{ line.product.name }}</strong>
+              @if (line.options.length > 0) {
+                <small>{{ describe(line.options) }}</small>
+              }
+              <span class="amount">{{ money(line.price) }}</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            class="take-off"
+            [attr.aria-label]="'Quitar ' + line.product.name"
+            (click)="remove(line)"
+          >
+            <al-icon name="minus" [size]="22" />
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="start">Toca un producto para empezar.</p>
+  }
+
+  <button
+    type="button"
+    class="button button-primary charge"
+    [disabled]="draft.lines().length === 0"
+    (click)="charging.set(true)"
+  >
+    Cobrar {{ money(draft.total()) }}
+  </button>
+</section>
+
+@if (picked(); as open) {
+  <app-product-sheet
+    [product]="open.product"
+    [groups]="pickedGroups()"
+    [line]="open.line"
+    (saved)="save($event)"
+    (duplicated)="open.line && duplicate(open.line)"
+    (removed)="open.line && remove(open.line)"
+    (closed)="picked.set(null)"
+  />
+}
+
+@if (charging()) {
+  <app-checkout-sheet (closed)="charging.set(false)" />
+}

@@ -72,8 +72,9 @@ internal static class DayCommands
             return Rejections.InvalidPayload;
         }
 
-        if (!MoneyRules.IsValid(payload.CountedCash) || !MoneyRules.IsValid(payload.CountedCard)
-            || !MoneyRules.IsValid(payload.CountedTransfer) || !MoneyRules.IsValid(payload.LeftForNext))
+        // Tarjeta y transferencia sí pueden quedar en negativo: hoy se devolvió lo que se cobró otro día.
+        if (!MoneyRules.IsValid(payload.CountedCash) || !MoneyRules.IsValid(Math.Abs(payload.CountedCard))
+            || !MoneyRules.IsValid(Math.Abs(payload.CountedTransfer)) || !MoneyRules.IsValid(payload.LeftForNext))
         {
             return Rejections.AmountInvalid;
         }

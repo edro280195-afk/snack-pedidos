@@ -1,0 +1,191 @@
+@if (summary(); as closed) {
+  <section class="done">
+    <h1>Día cerrado</h1>
+    <p>Corte del {{ label(closed) }}. Quedó guardado.</p>
+    @if (closed.totals; as totals) {
+      <ul class="results">
+        @for (result of summaryResults(); track result.method) {
+          <li [class]="result.kind">
+            <span>{{ result.name }}</span> <strong>{{ result.text }}</strong>
+          </li>
+        }
+      </ul>
+      @if (totals.differenceReason) {
+        <p>Motivo: {{ totals.differenceReason }}</p>
+      }
+    }
+    <p class="big">Dejas {{ money(closed.leftForNext) }} <small>para mañana</small></p>
+    <a class="button button-primary" routerLink="/">Terminar</a>
+  </section>
+} @else if (!shop.can('run_sales_day')) {
+  <section>
+    <h1>Hacer corte</h1>
+    <p>Pídelo a {{ shop.whoCan('run_sales_day') }}.</p>
+    <a class="button" routerLink="/mostrador/caja">Volver a Caja</a>
+  </section>
+} @else if (blocked() && !action.busy()) {
+  <section>
+    <h1>Antes del corte</h1>
+    @if (waitingOrders() > 0) {
+      <div class="blocker">
+        <al-icon name="warning" [size]="28" />
+        <span
+          >{{
+            waitingOrders() === 1 ? 'Falta 1 pedido' : 'Faltan ' + waitingOrders() + ' pedidos'
+          }}
+          por entregar, cobrar o devolver.</span
+        >
+        <a class="button button-primary" routerLink="/mostrador/abiertos">Ver pedidos</a>
+      </div>
+    }
+    @if (transfers().length > 0) {
+      <h2>Revisa si cayeron</h2>
+      @for (entry of transfers(); track entry.payment.id) {
+        <app-transfer-review [order]="entry.order" [payment]="entry.payment" />
+      }
+    }
+    <a class="link" routerLink="/mostrador/caja">Volver a Caja</a>
+  </section>
+} @else if (step() === 'person') {
+  <section>
+    <h1>Hacer corte</h1>
+    <app-confirm-person (confirmed)="step.set('cash')" />
+    <a class="link" routerLink="/mostrador/caja">Volver a Caja</a>
+  </section>
+} @else {
+  <section [class.wide]="step() === 'cash'">
+    <p class="progress">Paso {{ progress() }} de {{ stepCount }}</p>
+    @switch (step()) {
+      @case ('cash') {
+        <h1>{{ attempt() === 1 ? 'Cuenta el efectivo' : 'Cuenta otra vez' }}</h1>
+        <p class="soft">Todo lo que hay en caja, con la caja chica.</p>
+        <app-cash-counter [(count)]="count" />
+        <div class="foot">
+          <p class="big" role="status">{{ money(countedCash()) }}</p>
+          <button type="button" class="button button-primary" (click)="finishCash()">Seguir</button>
+        </div>
+      }
+      @case ('card') {
+        <h1>Total de tu terminal</h1>
+        @if (byCard() < 0 && !correctingCard()) {
+          <p>
+            Hoy devolviste <strong>{{ money(-byCard()) }}</strong> más de lo que cobraste con
+            tarjeta. ¿Es lo que dice tu terminal?
+          </p>
+          <div class="actions">
+            <button type="button" class="button" (click)="correctingCard.set(true)">
+              No, es otra cantidad
+            </button>
+            <button type="button" class="button button-primary" (click)="finishCard(byCard())">
+              Sí, {{ money(byCard()) }}
+            </button>
+          </div>
+        } @else {
+          <p class="soft">Lo dice el reporte de ventas de hoy de la terminal.</p>
+          <app-number-pad label="Total con tarjeta" [(amount)]="countedCard" />
+          <div class="actions">
+            <button type="button" class="button" (click)="finishCard(0)">
+              Nadie pagó con tarjeta
+            </button>
+            <button
+              type="button"
+              class="button button-primary"
+              [disabled]="countedCard() === null"
+              (click)="finishCard(countedCard() ?? 0)"
+            >
+              Seguir
+            </button>
+          </div>
+        }
+      }
+      @case ('transfer') {
+        <h1>Transferencias</h1>
+        @if (correctingTransfer()) {
+          <p class="soft">¿Cuánto cayó hoy en tu cuenta?</p>
+          <app-number-pad label="Total por transferencia" [(amount)]="countedTransfer" />
+          <button
+            type="button"
+            class="button button-primary"
+            [disabled]="countedTransfer() === null"
+            (click)="finishTransfer(countedTransfer() ?? 0)"
+          >
+            Seguir
+          </button>
+        } @else {
+          <p>
+            @if (byTransfer() < 0) {
+              Hoy devolviste <strong>{{ money(-byTransfer()) }}</strong> más de lo que te cayó.
+            } @else {
+              Hoy marcaste que cayeron <strong>{{ money(byTransfer()) }}</strong>.
+            }
+            ¿Es lo que ves en tu cuenta?
+          </p>
+          <div class="actions">
+            <button type="button" class="button" (click)="correctingTransfer.set(true)">
+              No, es otra cantidad
+            </button>
+            <button
+              type="button"
+              class="button button-primary"
+              (click)="finishTransfer(byTransfer())"
+            >
+              Sí, {{ money(byTransfer()) }}
+            </button>
+          </div>
+        }
+      }
+      @case ('result') {
+        @if (matches()) {
+          <h1>Cuadra exacto</h1>
+          <p class="exact banner"><al-icon name="check" [size]="28" /> Todo coincide.</p>
+        } @else {
+          <h1>Algo no cuadra</h1>
+          @if (shop.can('see_difference')) {
+            <ul class="results">
+              @for (result of results(); track result.method) {
+                <li [class]="result.kind">
+                  <span>{{ result.name }}</span> <strong>{{ result.text }}</strong>
+                </li>
+              }
+            </ul>
+          }
+          @if (attempt() === 1) {
+            <button type="button" class="button" (click)="recount()">Contar otra vez</button>
+          }
+          <app-reason-picker
+            question="Si ya contaste bien, ¿qué pasó?"
+            [reasons]="reasons"
+            [(reason)]="reason"
+          />
+        }
+        <button
+          type="button"
+          class="button button-primary"
+          [disabled]="!matches() && reason().trim() === ''"
+          (click)="finishResult()"
+        >
+          Seguir
+        </button>
+      }
+      @case ('leave') {
+        <h1>¿Cuánto dejas para mañana?</h1>
+        <p class="soft">Contaste {{ money(countedCash()) }}. Será la caja chica al abrir.</p>
+        <app-number-pad label="Dejas en caja" [(amount)]="left" />
+        @if (taken() >= 0) {
+          <p class="big" role="status">Te llevas {{ money(taken()) }}</p>
+        } @else {
+          <p class="banner short">No puedes dejar más de lo que contaste.</p>
+        }
+        <app-problem-note [message]="action.problem()" />
+        <button
+          type="button"
+          class="button button-primary"
+          [disabled]="action.busy() || left() === null || taken() < 0"
+          (click)="close()"
+        >
+          {{ action.busy() ? 'Cerrando…' : 'Cerrar el día' }}
+        </button>
+      }
+    }
+  </section>
+}

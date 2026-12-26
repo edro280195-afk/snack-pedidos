@@ -8,6 +8,11 @@ import { Icon } from 'shared';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { role: 'alert' },
   styles: `
+    /* Sin mensaje no deja un hueco donde lo pongan. */
+    :host(:empty) {
+      display: none;
+    }
+
     p {
       display: flex;
       align-items: center;

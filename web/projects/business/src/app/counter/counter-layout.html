@@ -1,0 +1,71 @@
+<header>
+  <a class="chip home" routerLink="/"><al-icon name="back" [size]="22" /> Inicio</a>
+  <span class="place">{{ session.business()?.name }}</span>
+
+  @if (shop.state()?.day) {
+    <nav aria-label="Mostrador">
+      <a
+        routerLink="/mostrador"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Tomar pedido</a
+      >
+      <a routerLink="/mostrador/abiertos" routerLinkActive="active" ariaCurrentWhenActive="page"
+        >Abiertos
+        @if (waiting() > 0) {
+          <span class="count">{{ waiting() }}</span>
+        }
+      </a>
+      <a
+        routerLink="/mostrador/caja"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [class.active]="closing()"
+        >Caja</a
+      >
+    </nav>
+  }
+
+  <span class="space"></span>
+  @if (shop.state()?.day?.isPractice) {
+    <span class="chip">Práctica</span>
+  }
+  @if (shop.kitchenAway() && shop.online()) {
+    <span class="chip attention" role="status">
+      <al-icon name="warning" [size]="20" /> Cocina sin conexión
+    </span>
+  }
+  @if (session.person(); as person) {
+    <button type="button" class="chip person" (click)="changePerson()">
+      <app-person-badge [name]="person.name" [color]="person.color" [size]="36" />
+      <span>
+        <strong>{{ person.name }}</strong>
+        <small>Cambiar persona</small>
+      </span>
+    </button>
+  }
+</header>
+
+@if (!shop.online()) {
+  <p class="offline" role="alert">
+    <al-icon name="wifi" [size]="22" /> Sin internet. No se pueden tomar pedidos hasta que vuelva.
+  </p>
+}
+
+@if (shop.state(); as state) {
+  @if (state.day !== null || closing()) {
+    <main><router-outlet /></main>
+    <app-long-day />
+  } @else {
+    <main><app-open-day /></main>
+  }
+} @else if (shop.problem(); as problem) {
+  <main class="cover" role="alert">
+    <h1>No pudimos cargar</h1>
+    <p>{{ problem }}</p>
+    <button type="button" class="button button-primary" (click)="retry()">Reintentar</button>
+  </main>
+} @else {
+  <main class="cover" role="status"><al-brand /> Cargando…</main>
+}

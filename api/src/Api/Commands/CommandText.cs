@@ -29,8 +29,7 @@ internal static class CommandText
 
     public static string Name(TicketItem line)
     {
-        var options = line.Options.Select(option => option.Name).ToList();
-        return options.Count == 0 ? line.Item.ProductName : $"{line.Item.ProductName} ({string.Join(", ", options)})";
+        return line.Options.Count == 0 ? line.Item.ProductName : $"{line.Item.ProductName} ({OrderTicket.Describe(line.Options)})";
     }
 
     public static string Method(PaymentMethod method) => method switch

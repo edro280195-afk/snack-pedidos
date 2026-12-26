@@ -31,8 +31,7 @@ describe('¿Quién eres?', () => {
     await app.answer('GET', '/api/auth/me', me({ device: device('counter'), person: cashier() }));
 
     expect(sent).toEqual({ staffMemberId: 'persona-beto', pin: '7391' });
-    expect(app.path).toBe('/');
-    expect(app.text).toContain('Hola, Beto');
+    expect(app.path).toBe('/mostrador');
   });
 
   it('con un PIN equivocado avisa y borra los números', async () => {

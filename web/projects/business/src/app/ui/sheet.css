@@ -1,13 +1,21 @@
+/* Lo que va pegado abajo usa estas medidas para llegar de orilla a orilla. */
 dialog {
+  --sheet-side: 24px;
+  --sheet-bottom: 24px;
+
   width: min(560px, 100vw - 32px);
   max-height: calc(100dvh - 32px);
-  padding: 24px;
+  padding: 24px var(--sheet-side) var(--sheet-bottom);
   overflow: auto;
   overscroll-behavior: contain;
   border: 0;
   border-radius: var(--radius-l);
   background: var(--blanco);
   color: var(--tinta);
+}
+
+.wide {
+  width: min(1040px, 100vw - 32px);
 }
 
 dialog::backdrop {
@@ -27,12 +35,16 @@ h2 {
 }
 
 @media (max-width: 599px) {
-  dialog {
-    width: 100vw;
-    max-width: 100vw;
+  dialog,
+  .wide {
+    --sheet-side: 16px;
+    --sheet-bottom: calc(20px + env(safe-area-inset-bottom));
+
+    width: 100%;
+    max-width: 100%;
     max-height: calc(100dvh - 24px);
     margin: auto 0 0;
-    padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    padding-top: 20px;
     border-radius: var(--radius-l) var(--radius-l) 0 0;
   }
 }

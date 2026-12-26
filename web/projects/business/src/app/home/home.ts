@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { Brand, Icon, IconName } from 'shared';
 import { Session } from '../session/session';
+import { worksAtCounter } from '../session/start-path';
 import { Action } from '../ui/action';
 import { PersonBadge } from '../ui/person-badge';
 import { ProblemNote } from '../ui/problem-note';
@@ -29,6 +30,7 @@ export class Home {
   protected readonly action = new Action();
   protected readonly isOwner = computed(() => this.session.can('manage_business'));
   protected readonly administers = computed(() => this.session.can('see_reports'));
+  protected readonly sells = computed(() => worksAtCounter(this.session.me()));
 
   private readonly isPhone = window.innerWidth < SMALLEST_TABLET;
 

@@ -4,6 +4,7 @@ import { titled } from './page-title';
 import {
   adminGuard,
   changePasswordGuard,
+  counterGuard,
   insideGuard,
   ownerGuard,
   signInGuard,
@@ -41,6 +42,11 @@ export const routes: Routes = [
     title: titled('¿Quién eres?'),
     canActivate: [whoGuard],
     loadComponent: () => import('./access/who').then((file) => file.Who),
+  },
+  {
+    path: 'mostrador',
+    canActivate: [counterGuard],
+    loadChildren: () => import('./counter/counter.routes').then((file) => file.counterRoutes),
   },
   {
     path: 'tele',

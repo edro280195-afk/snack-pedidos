@@ -7,7 +7,9 @@ import { apiInterceptor } from '../api/api.interceptor';
 import { DeviceRole, Me, MeDevice, MePerson, Permission } from '../api/types';
 import { API_URL } from '../api-base-url';
 import { routes } from '../app.routes';
+import { CUSTOMER_PAGE_URL } from '../customer-url';
 import { Session } from '../session/session';
+import { LiveChanges } from '../shop/live-changes';
 
 export const API = 'https://api.ejemplo.test';
 
@@ -95,6 +97,9 @@ export class AppHost {
         provideHttpClientTesting(),
         provideRouter(routes, withComponentInputBinding()),
         { provide: API_URL, useValue: API },
+        { provide: CUSTOMER_PAGE_URL, useValue: 'https://pedido.ejemplo.test' },
+        // En las pruebas nadie avisa: la app se entera por la señal de cada 10 segundos.
+        { provide: LiveChanges, useValue: { connect: () => () => undefined } },
       ],
     });
     // En la app la crea el componente raíz, antes que cualquier pantalla.
@@ -180,10 +185,11 @@ export class AppHost {
     await this.settle();
   }
 
-  /** Botón o enlace por su texto. */
+  /** Botón o enlace por su texto. Con una hoja abierta, solo se puede tocar lo de esa hoja. */
   control(label: string): HTMLButtonElement | HTMLAnchorElement {
+    const reachable = Array.from(this.page.querySelectorAll('dialog[open]')).at(-1) ?? this.page;
     const found = Array.from(
-      this.page.querySelectorAll<HTMLButtonElement | HTMLAnchorElement>('button, a'),
+      reachable.querySelectorAll<HTMLButtonElement | HTMLAnchorElement>('button, a'),
     ).find((item) => item.textContent.replace(/\s+/g, ' ').trim().includes(label));
     if (!found) {
       throw new Error(`No hay un botón "${label}" en: ${this.text}`);

@@ -1,0 +1,118 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { formatMoney, isActive, Order } from 'shared';
+import { ShopStore } from '../../shop/shop-store';
+import { findPendingTransfers } from '../cash/pending-transfers';
+import { ItemPhoto } from '../item-photo';
+import { minutesSince, nextStep, OrderStep, progressOf } from './open-orders';
+
+const STEP_NAMES: Readonly<Record<OrderStep, string>> = {
+  refund: 'Devolver',
+  charge: 'Cobrar',
+  'charge-deliver': 'Cobrar y entregar',
+  deliver: 'Entregar',
+  make: 'Ya está listo',
+  'show-qr': 'Ver QR',
+};
+
+/** Un pedido de Abiertos: se reconoce por número, nombre y fotos. */
+@Component({
+  selector: 'app-order-card',
+  imports: [ItemPhoto],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './order-card.css',
+  template: `
+    <article [class.ready]="order().status === 'ready'">
+      <header>
+        <strong class="folio">{{ order().folio }}</strong>
+        <span class="who">
+          <b>{{ order().customerName || 'Sin nombre' }}</b>
+          <small>{{ situation() }}</small>
+        </span>
+        @if (late()) {
+          <span class="tag late">Tarde</span>
+        }
+      </header>
+      <ul>
+        @for (item of photos(); track item.id) {
+          <li>
+            <app-item-photo [class.done]="item.doneAt !== null" [item]="item" />
+            <span class="hidden">{{ item.productName }}</span>
+          </li>
+        }
+        @if (more() > 0) {
+          <li class="more">+{{ more() }}</li>
+        }
+      </ul>
+      <p class="money">
+        <span>{{ money(order().total ?? 0) }}</span>
+        @if (balance() > 0) {
+          <span class="tag due">Falta cobrar {{ money(balance()) }}</span>
+        } @else if (balance() < 0) {
+          <span class="tag due">Devuelve {{ money(-balance()) }}</span>
+        } @else if (toReview()) {
+          <span class="tag due">Revisa la transferencia</span>
+        } @else {
+          <span class="tag">Pagado</span>
+        }
+      </p>
+      <div class="actions">
+        <button type="button" class="button" (click)="opened.emit()">Ver pedido</button>
+        <button
+          type="button"
+          class="button"
+          [class.button-primary]="step() === 'deliver' || step() === 'charge-deliver'"
+          [disabled]="busy()"
+          (click)="advanced.emit(step())"
+        >
+          {{ stepName() }}
+        </button>
+      </div>
+    </article>
+  `,
+})
+export class OrderCard {
+  readonly order = input.required<Order>();
+  readonly busy = input(false);
+  readonly opened = output();
+  readonly advanced = output<OrderStep>();
+
+  private readonly shop = inject(ShopStore);
+  protected readonly money = formatMoney;
+
+  protected readonly balance = computed(() => this.order().balance ?? 0);
+  protected readonly toReview = computed(() => findPendingTransfers([this.order()]).length > 0);
+  private readonly items = computed(() => {
+    const active = this.order().items.filter(isActive);
+    return active.length > 0 ? active : this.order().items;
+  });
+  protected readonly photos = computed(() =>
+    this.items().slice(0, this.items().length > 5 ? 4 : 5),
+  );
+  protected readonly more = computed(() => this.items().length - this.photos().length);
+  private readonly minutes = computed(() => minutesSince(this.order().createdAt, this.shop.time()));
+  protected readonly late = computed(
+    () =>
+      this.order().status === 'open' &&
+      this.minutes() >= (this.shop.state()?.business.lateMinutes ?? Infinity),
+  );
+  protected readonly situation = computed(() => {
+    const order = this.order();
+    switch (order.status) {
+      case 'ready':
+        return 'Listo para entregar';
+      case 'delivered':
+        return 'Ya se entregó';
+      case 'cancelled':
+        return 'Cancelado';
+      case 'open': {
+        const { done, total } = progressOf(order);
+        return `${String(this.minutes())} min · ${String(done)} de ${String(total)} listos`;
+      }
+    }
+  });
+
+  protected readonly step = computed(() =>
+    nextStep(this.order(), !this.shop.hasKitchen() && this.shop.can('prepare')),
+  );
+  protected readonly stepName = computed(() => STEP_NAMES[this.step()]);
+}

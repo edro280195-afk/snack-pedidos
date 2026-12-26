@@ -6,12 +6,26 @@ export interface Problem {
   readonly message: string;
 }
 
+/** Algo que la propia app no deja hacer, con el mismo formato que los errores de la API. */
+export class AppProblem extends Error implements Problem {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 export const OFFLINE: Problem = {
   code: 'offline',
   message: 'Sin internet. Revisa tu conexión e intenta de nuevo.',
 };
 
 export function readProblem(error: unknown): Problem {
+  if (error instanceof AppProblem) {
+    return error;
+  }
+
   if (!(error instanceof HttpErrorResponse)) {
     return { code: 'unexpected', message: 'Algo falló. Intenta de nuevo.' };
   }

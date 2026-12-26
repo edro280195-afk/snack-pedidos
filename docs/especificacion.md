@@ -146,6 +146,7 @@ Una misma persona puede pertenecer a varios negocios con un solo usuario. Al ent
 - Se usa así: tocas tu nombre y luego tu PIN.
 - Vender nunca vuelve a pedir PIN. Solo se pide al iniciar, al tocar "Cambiar persona" y para lo delicado: corte, sacar dinero y devoluciones.
 - Si el negocio no activa el PIN, en esos momentos se pide la contraseña.
+- Esta confirmación la pide la pantalla y no cambia la sesión. El servidor revisa por su cuenta el permiso y que la persona haya entrado en esa tableta.
 - Cinco fallas bloquean 15 minutos a esa persona en ese equipo.
 - Con PIN se consultan los cortes. Para personal, pantallas y ajustes se pide la contraseña.
 
@@ -230,7 +231,7 @@ Es lo primero que aparece cuando no hay un día abierto. No se puede vender sin 
 
 ### 4.5 Cobrar (una sola hoja)
 
-1. **Nombre del cliente**, con "Sin nombre" al lado.
+1. **Nombre del cliente**, con "Sin nombre" al lado. Es lo único que se escribe.
 2. **¿Cómo paga?** Efectivo (ya elegido), Tarjeta o Transferencia. "Dividir pago" queda como opción secundaria.
 3. **Efectivo: "¿Con cuánto paga?"** Botones "Exacto", $50, $100, $200, $500 y $1,000 que se suman al tocarlos, y "Otra cantidad" con teclado en pantalla. Al instante muestra en grande: **"Dale $15 de cambio"**. Si falta dinero dice "Faltan $35" y no deja continuar.
 4. **Tarjeta:** "Cobra $185 en tu terminal" y el botón "Ya pasó".
@@ -242,7 +243,8 @@ Al enviar aparece el número en grande con su QR y el cambio, para que nadie lo 
 ### 4.6 Abiertos
 
 - Primero los listos, luego del más antiguo al más nuevo.
-- Cada tarjeta: número, nombre, **miniaturas de sus productos**, minutos, avance ("2 de 3 listos"), total y, si aplica, "Falta cobrar $55" o "Devuelve $20".
+- Cada tarjeta: número, nombre, **miniaturas de sus productos**, minutos, avance ("2 de 3 listos"), total y, si aplica, "Falta cobrar $55", "Devuelve $20" o "Revisa la transferencia".
+- Si el negocio no tiene pantalla de cocina, el mostrador marca los pedidos con "Ya está listo". Con cocina, ese botón no aparece.
 - Botones: "Editar", "Ver QR" y, si está listo, "Entregar". Con saldo pendiente dice "Cobrar y entregar".
 - Un pedido cancelado que ya estaba pagado **sigue aquí** hasta registrar la devolución.
 
@@ -263,7 +265,7 @@ Cancelar todo el pedido también pide motivo: "Ya no lo quiso", "Tardó mucho", 
 
 ### 4.8 Dinero y corte
 
-**Durante el día:** "Sacar dinero" y "Meter dinero", con motivo de botón: "Pago a proveedor", "Hielo o insumos", "Retiro del dueño", "Cambio" u "Otro".
+**Durante el día:** "Sacar dinero" y "Meter dinero", con motivo de botón: "Pago a proveedor", "Hielo o insumos", "Retiro del dueño", "Cambio" u "Otro". Al meter dinero los motivos son "Cambio", "Lo puso el dueño" u "Otro".
 
 **"Otro" está en todas las listas de motivos.** Al tocarlo se abre un campo para escribirlo con sus palabras, hasta 200 letras. Se guarda tal cual y así aparece en el corte.
 
@@ -367,6 +369,7 @@ Funciona en tableta, computadora y celular. Requiere internet.
 - No se cobra más de lo que falta ni se devuelve más de lo que hay a favor.
 - Una transferencia por revisar cuenta como pagada. Si al revisarla no cayó, se anula y el pedido vuelve a deber.
 - Después de devolver el dinero ya no se puede deshacer esa cancelación.
+- La devolución cuenta en el día en que se hace. Si hoy se devuelve con tarjeta algo cobrado ayer, el total de tarjeta de hoy puede quedar en negativo, y el corte lo acepta.
 - El precio de lo que pide un cliente desde su celular lo calcula el servidor. Nunca se acepta uno enviado por esa página.
 
 **Efectivo esperado en el corte:**
@@ -404,7 +407,7 @@ Tamaños y extras son lo mismo: **grupos de opciones**. Así cada negocio arma s
 | Tamaño | 1 | 1 | Obligatorio. Abre la hoja con la opción predeterminada elegida. |
 | Tipo de bolsa | 1 | 1 | Obligatorio |
 | Toppings | 0 | 6 | Opcional |
-| Quitar | 0 | 6 | Opcional. En cocina se muestra como "Sin …". |
+| Quitar | 0 | 6 | Opcional. Se escribe "Chile" y en todas las pantallas se lee "Sin chile". |
 
 Un grupo se comparte entre varios productos. Cambiarlo una vez lo actualiza en todos.
 
@@ -775,6 +778,7 @@ Reglas de aplicación:
 | `POST /api/auth/select-business` | Elegir negocio, si la persona tiene varios |
 | `POST /api/auth/pin` | Entrada con PIN desde un equipo vinculado |
 | `PUT /api/auth/my-pin` | Crear o cambiar el PIN propio |
+| `POST /api/auth/confirm` | Vuelve a pedir PIN o contraseña antes de lo delicado. Cuenta fallas y bloquea igual que la entrada |
 | `POST /api/device/link` | Vincula la tableta con la sesión del dueño |
 | `POST /api/device/pairing`, `POST /api/device/pairing/{id}/claim` | Código para la tele; entrega la credencial una sola vez, a quien presente el secreto |
 | `GET /api/device/people` | Nombres para "¿Quién eres?" |
@@ -854,6 +858,7 @@ Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "
 ### Implementación
 
 - La conexión se mide con `GET /api/device/ping` cada 10 segundos. `navigator.onLine` no sirve, porque puede haber Wi-Fi sin internet. Dos fallas seguidas significan sin conexión.
+- **En el navegador, sin la app instalada:** sin conexión no se toman pedidos. Lo que ya se había tocado se guarda en ese equipo y se manda solo al volver, siempre con el mismo `commandId` para no repetirlo.
 - Tablas locales: `local_order`, `local_day`, `local_catalog`, `local_photo`, `local_staff`, `outbox` y `meta`. Un comando se guarda en `outbox` y se aplica a los datos locales en la **misma transacción**.
 - Las reglas de la sección 5 viven en `projects/shared` como funciones puras. Las mismas pruebas en JSON corren contra C# y TypeScript, para que servidor y tableta calculen igual.
 - El `outbox` se vacía en lotes de hasta 100, con esperas de 1, 2, 5, 10 y 30 segundos entre fallas.

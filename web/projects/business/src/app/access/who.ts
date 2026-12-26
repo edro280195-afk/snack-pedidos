@@ -10,6 +10,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { DevicePerson } from '../api/types';
 import { Session } from '../session/session';
+import { startPath } from '../session/start-path';
 import { Action } from '../ui/action';
 import { PersonBadge } from '../ui/person-badge';
 import { PinPad } from '../ui/pin-pad';
@@ -47,7 +48,7 @@ export class Who {
   protected async enter(person: DevicePerson, pin: string): Promise<void> {
     const entered = await this.action.run(async () => {
       await this.session.enterPin(person.id, pin);
-      await this.router.navigateByUrl('/');
+      await this.router.navigateByUrl(startPath(this.session.me()));
     });
     if (!entered) {
       this.pad()?.clear();

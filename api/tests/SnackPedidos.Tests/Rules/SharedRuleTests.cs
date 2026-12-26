@@ -55,6 +55,16 @@ public sealed class SharedRuleTests
     }
 
     [Fact]
+    public void Lo_que_se_quita_dice_sin()
+    {
+        var cases = RuleFiles.Read("options.json").AsArray();
+        Assert.Equal(5, cases.Count);
+        Assert.All(cases, option => Assert.Equal(
+            Read<string>(option!, "expected"),
+            MenuRules.OptionLabel(Read<string>(option!, "name"), Read<OptionGroupKind>(option!, "kind"))));
+    }
+
+    [Fact]
     public void Los_motivos_de_rechazo_son_los_mismos_en_la_tableta()
     {
         var file = RuleFiles.Read("rejections.json");

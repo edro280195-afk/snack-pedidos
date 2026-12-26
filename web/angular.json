@@ -47,7 +47,8 @@
               "extractLicenses": false,
               "sourceMap": true,
               "define": {
-                "API_BASE_URL": "'http://localhost:5080'"
+                "API_BASE_URL": "'http://localhost:5080'",
+                "CUSTOMER_URL": "'http://localhost:4201'"
               }
             }
           },

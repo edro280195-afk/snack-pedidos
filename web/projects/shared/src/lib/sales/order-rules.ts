@@ -48,9 +48,16 @@ export function isActive(item: OrderItem): boolean {
   );
 }
 
+/** Lo que se puede quitar se guarda como "Chile" y se lee "Sin chile". */
+export function optionLabel(option: Pick<ItemOption, 'name' | 'kind'>): string {
+  return option.kind === 'remove' && !option.name.toLowerCase().startsWith('sin ')
+    ? `Sin ${option.name.toLowerCase()}`
+    : option.name;
+}
+
 /** "Grande, Sin chile". Es lo que cocina ve como el antes y el después. */
 export function describeOptions(options: readonly ItemOption[]): string {
-  return options.map((option) => option.name).join(', ') || 'Sin opciones';
+  return options.map(optionLabel).join(', ') || 'Sin opciones';
 }
 
 export function addItems(

@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { Me } from '../api/types';
 import { Session } from './session';
-import { startPath } from './start-path';
+import { startPath, worksAtCounter } from './start-path';
 
 /** Deja pasar si se cumple la condición; si no, lleva a donde le toca a esa persona. */
 function allowWhen(
@@ -23,6 +23,7 @@ const isOwner = (me: Me): boolean =>
   isInside(me) && me.person?.permissions.includes('manage_business') === true;
 
 export const insideGuard = allowWhen(isInside);
+export const counterGuard = allowWhen(worksAtCounter);
 
 /** Quien entró con PIN puede venir a poner su contraseña para administrar. */
 export const signInGuard = allowWhen(

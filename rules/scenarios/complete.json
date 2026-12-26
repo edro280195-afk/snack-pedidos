@@ -303,7 +303,7 @@
             "options": [
               {
                 "id": "@no-chili",
-                "name": "Sin chile",
+                "name": "Chile",
                 "priceDelta": 0,
                 "isDefault": false
               }
@@ -396,7 +396,7 @@
                 },
                 {
                   "optionItemId": "@no-chili",
-                  "name": "Sin chile",
+                  "name": "Chile",
                   "kind": "remove",
                   "priceDelta": 0
                 }

@@ -1,0 +1,290 @@
+import { TestBed } from '@angular/core/testing';
+import { Notices } from '../ui/notices';
+import { CounterHost } from '../testing/counter-host';
+import { EXAMPLE_SHOP, PIN } from '../testing/fake-shop';
+
+/** Un pedido de papas ($40) pagado con un billete de $50. */
+async function sellChips(host: CounterHost): Promise<void> {
+  await host.tap('Papas preparadas', 'Cobrar $40', '$50', 'Enviar a cocina', 'Siguiente pedido');
+}
+
+describe('Mostrador', () => {
+  it('un día completo cuadra al centavo', async () => {
+    const host = await CounterHost.open();
+    expect(host.text).toContain('¿Con cuánto abres?');
+    await host.openDay(5);
+
+    // 1. Efectivo: 55 + 40 + 20.50 = 115.50, paga con 200.
+    await host.tap('Elote en vaso', 'Agregar $55', 'Papas preparadas', 'Agua fresca');
+    await host.tap('Cobrar $115.50', '$200');
+    expect(host.text).toContain('Dale $84.50 de cambio');
+    await host.write('Nombre del cliente', 'María');
+    await host.tap('Enviar a cocina');
+    expect(host.text).toContain('Pedido enviado');
+    expect(host.text).toContain('María');
+    expect(host.text).toContain('Dale $84.50 de cambio');
+    await host.tap('Siguiente pedido');
+
+    // 2. Tarjeta: un elote grande, 75.
+    await host.tap('Elote en vaso', 'Grande', 'Agregar $75', 'Cobrar $75', 'Tarjeta');
+    expect(host.isDisabled('Enviar a cocina')).toBe(true);
+    await host.tap('Ya pasó', 'Enviar a cocina', 'Siguiente pedido');
+
+    // 3. Transferencia que se revisa después: 40.
+    await host.tap('Papas preparadas', 'Cobrar $40', 'Transferencia', 'Revisar después');
+    await host.tap('Enviar a cocina', 'Siguiente pedido');
+
+    // 4. Dividido: 55 + 55 + 40 = 150, 100 con tarjeta y 50 en efectivo.
+    await host.tap('Elote en vaso', 'Agregar $55', 'Elote en vaso', 'Agregar $55');
+    await host.tap('Papas preparadas', 'Cobrar $150', 'Dividir pago', 'Este pago');
+    await host.type('100');
+    await host.tap('Listo', 'Tarjeta', 'Ya pasó', 'Agregar y seguir');
+    expect(host.text).toContain('Falta $50');
+    await host.tap('Exacto', 'Enviar a cocina', 'Siguiente pedido');
+
+    // 5. Se cancela el 2 y se devuelven 75 en efectivo.
+    await host.tap('Abiertos');
+    await openOrder(host, 2);
+    await host.tap('Cancelar pedido', 'Ya no lo quiso', 'Cancelar pedido');
+    expect(host.text).toContain('Devuelve $75');
+    await host.tap('Devolver', 'Efectivo');
+    await host.type(PIN);
+    expect(host.text).not.toContain('Devuelve $75');
+
+    // 6. Dos salidas: 150 y 30.50.
+    await host.tap('Caja', 'Sacar dinero');
+    await host.type('150');
+    await host.tap('Pago a proveedor', 'Sacar $150');
+    await host.type(PIN);
+    await host.tap('Sacar dinero');
+    await host.type('30.5');
+    await host.tap('Otro');
+    await host.write('Escribe el motivo', 'Bolsas para llevar');
+    await host.tap('Sacar $30.50');
+    await host.type(PIN);
+    expect(host.text).toContain('Bolsas para llevar');
+
+    // El corte espera a que todo esté entregado y la transferencia revisada.
+    await host.tap('Hacer corte');
+    expect(host.text).toContain('Faltan 3 pedidos');
+    await host.tap('Ver pedidos');
+    for (let pending = 0; pending < 3; pending++) {
+      await host.tap('Ya está listo', 'Entregar');
+    }
+
+    expect(host.text).toContain('Nada pendiente');
+    await host.tap('Caja', 'Ya cayó', 'Hacer corte');
+
+    // Efectivo: 500 + 115.50 + 50 − 75 − 150 − 30.50 = 410. Tarjeta: 75 + 100 = 175. Transferencia: 40.
+    await host.type(PIN);
+    await host.count({ 100: 4, 10: 1 });
+    expect(host.text).not.toContain('Cuadra');
+    await host.tap('Seguir');
+    await host.type('175');
+    await host.tap('Seguir', 'Sí, $40');
+    expect(host.text).toContain('Cuadra exacto');
+    await host.tap('Seguir');
+    await host.type('300');
+    expect(host.text).toContain('Te llevas $110');
+    await host.tap('Cerrar el día');
+
+    expect(host.text).toContain('Día cerrado');
+    expect(host.shop.state.day).toBeNull();
+    expect(host.shop.state.lastDay).toMatchObject({
+      leftForNext: 300,
+      totals: {
+        expectedCash: 410,
+        countedCash: 410,
+        expectedCard: 175,
+        countedCard: 175,
+        expectedTransfer: 40,
+        countedTransfer: 40,
+        differenceReason: null,
+      },
+    });
+  });
+
+  it('tres productos en efectivo se cobran en 10 toques o menos', async () => {
+    const host = await CounterHost.open();
+    await host.openDay(5);
+
+    host.taps = 0;
+    // El caso más largo: los tres piden elegir tamaño.
+    await host.tap('Elote en vaso', 'Agregar $55', 'Elote en vaso', 'Agregar $55');
+    await host.tap('Elote en vaso', 'Agregar $55', 'Cobrar $165', '$200', 'Enviar a cocina');
+    await host.tap('Siguiente pedido');
+
+    expect(host.taps).toBeLessThanOrEqual(10);
+    expect(host.shop.state.orders).toHaveLength(1);
+    expect(host.shop.state.orders[0].customerName).toBeNull();
+  });
+
+  it('lo único que se escribe al vender es el nombre', async () => {
+    const host = await CounterHost.open();
+    await host.openDay(1);
+    await host.tap('Elote en vaso');
+    expect(host.app.page.querySelectorAll('input, textarea')).toHaveLength(0);
+
+    await host.tap('Agregar $55', 'Cobrar $55');
+    expect(host.app.page.querySelectorAll('input, textarea')).toHaveLength(1);
+  });
+
+  it('un pedido puede quedar por cobrar y se cobra al entregarlo', async () => {
+    const host = await CounterHost.open();
+    await host.openDay(1);
+    await host.tap('Papas preparadas', 'Cobrar $40', 'Paga al recoger', 'Siguiente pedido');
+    await host.tap('Abiertos');
+    expect(host.text).toContain('Falta cobrar $40');
+
+    await host.tap('Ya está listo', 'Cobrar y entregar', '$50', 'Cobrar y entregar');
+
+    expect(host.text).toContain('Nada pendiente');
+    expect(host.shop.state.orders[0]).toMatchObject({ status: 'delivered', balance: 0 });
+    expect(TestBed.inject(Notices).notice()?.message).toBe(
+      'Cobrado y entregado. Dale $10 de cambio',
+    );
+  });
+
+  it('una transferencia por revisar no se ve como pagada', async () => {
+    const host = await CounterHost.open();
+    await host.openDay(1);
+    await host.tap('Papas preparadas', 'Cobrar $40', 'Transferencia', 'Revisar después');
+    await host.tap('Enviar a cocina', 'Siguiente pedido', 'Abiertos');
+    expect(host.text).toContain('Revisa la transferencia');
+
+    await host.tap('Caja', 'Ya cayó', 'Abiertos');
+    expect(host.text).toContain('Pagado');
+  });
+
+  it('dos toques seguidos al mismo billete cuentan como dos', async () => {
+    const host = await CounterHost.open();
+    await host.openDay(1);
+    await host.tap('Papas preparadas', 'Papas preparadas', 'Cobrar $80');
+    const fifty = host.app.control('$50');
+    fifty.click();
+    fifty.click();
+    await host.settle();
+
+    expect(host.text).toContain('Dale $20 de cambio');
+  });
+
+  it('entregar se puede deshacer', async () => {
+    const host = await CounterHost.open();
+    await host.openDay(1);
+    await sellChips(host);
+    await host.tap('Abiertos', 'Ya está listo', 'Entregar');
+
+    TestBed.inject(Notices).notice()?.undo?.();
+    await host.settle();
+
+    expect(host.shop.state.orders[0].status).toBe('ready');
+    expect(host.text).toContain('Listo para entregar');
+  });
+
+  it('con pantalla de cocina, el mostrador no marca lo que falta preparar', async () => {
+    const host = await CounterHost.open();
+    await host.openDay(1);
+    host.shop.kitchenSeenAt = new Date().toISOString();
+    await sellChips(host);
+    await host.tap('Inicio', 'Mostrador', 'Abiertos');
+
+    expect(host.text).toContain('Ver QR');
+    expect(host.text).not.toContain('Ya está listo');
+  });
+
+  it('lo agotado se ve apagado y no se puede vender', async () => {
+    const host = await CounterHost.open();
+    await host.openDay(1);
+    await host.tap('Marcar agotado', 'Papas preparadas', 'Listo');
+
+    expect(host.text).toContain('Agotado');
+    expect(host.isDisabled('Papas preparadas')).toBe(true);
+  });
+
+  it('el pedido sigue ahí al ir a Abiertos y volver', async () => {
+    const host = await CounterHost.open();
+    await host.openDay(1);
+    await host.tap('Papas preparadas', 'Abiertos', 'Tomar pedido');
+
+    expect(host.text).toContain('Cobrar $40');
+  });
+
+  it('un renglón se cambia, se duplica y se quita', async () => {
+    const host = await CounterHost.open();
+    await host.openDay(1);
+    await host.tap('Elote en vaso', 'Agregar $55');
+    const line = '.line';
+    host.app.page.querySelector<HTMLButtonElement>(line)?.click();
+    await host.settle();
+    await host.tap('Grande', 'Sin chile', 'Guardar $75');
+    expect(host.app.page.querySelector(line)?.textContent).toContain('Grande, Sin chile');
+
+    host.app.page.querySelector<HTMLButtonElement>(line)?.click();
+    await host.settle();
+    await host.tap('Duplicar');
+    expect(host.text).toContain('Cobrar $150');
+
+    host.app.page.querySelector<HTMLButtonElement>('.take-off')?.click();
+    await host.settle();
+    expect(host.text).toContain('Cobrar $75');
+    TestBed.inject(Notices).notice()?.undo?.();
+    await host.settle();
+    expect(host.text).toContain('Cobrar $150');
+  });
+
+  it('sin permiso para abrir caja dice a quién pedírselo', async () => {
+    const host = await CounterHost.open({ staffId: '@helper' });
+
+    expect(host.text).toContain('Falta abrir caja');
+    expect(host.text).toContain('Pídelo a Ana, Luis o Caro');
+  });
+
+  it('al abrir propone lo que se dejó en el corte anterior', async () => {
+    const lastDay = {
+      id: 'ayer',
+      labelDate: '2026-12-25',
+      sequence: 1,
+      closedAt: '2026-12-26T06:00:00Z',
+      leftForNext: 300,
+      totals: null,
+    };
+    const host = await CounterHost.open({ state: { lastDay } });
+    expect(host.text).toContain('Dejaste $300 en caja. ¿Está completo?');
+
+    await host.tap('Sí, abrir con $300');
+
+    expect(host.shop.state.day?.openingCash).toBe(300);
+    expect(host.text).toContain('Toca un producto para empezar');
+  });
+
+  it('un PIN equivocado no saca dinero', async () => {
+    const host = await CounterHost.open();
+    await host.openDay(1);
+    await host.tap('Caja', 'Sacar dinero');
+    await host.type('50');
+    await host.tap('Retiro del dueño', 'Sacar $50');
+    await host.type('9999');
+
+    expect(host.text).toContain('PIN incorrecto');
+    expect(host.shop.state.day?.movements).toHaveLength(0);
+  });
+
+  it('sin menú dice qué hacer', async () => {
+    const catalog = { ...EXAMPLE_SHOP.catalog, products: [] };
+    const host = await CounterHost.open({ state: { catalog } });
+    await host.openDay(1);
+
+    expect(host.text).toContain('Tu menú está vacío');
+  });
+});
+
+async function openOrder(host: CounterHost, folio: number): Promise<void> {
+  const card = Array.from(host.app.page.querySelectorAll('app-order-card')).find(
+    (one) => one.querySelector('.folio')?.textContent === String(folio),
+  );
+  const open = Array.from(card?.querySelectorAll('button') ?? []).find((button) =>
+    button.textContent.includes('Ver pedido'),
+  );
+  open?.click();
+  await host.settle();
+}

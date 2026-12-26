@@ -1,3 +1,5 @@
+using SnackPedidos.Domain.Catalog;
+
 namespace SnackPedidos.Domain.Sales;
 
 /// <summary>Renglón de la comanda con sus opciones, en el orden en que se eligieron.</summary>
@@ -311,7 +313,7 @@ public sealed class OrderTicket(CustomerOrder order, IEnumerable<TicketItem> ite
             return Rejections.AmountInvalid;
         }
 
-        item.PreviousSummary = Describe(line.Options.Select(option => option.Name));
+        item.PreviousSummary = Describe(line.Options);
         item.ChangedAt = at;
         item.UnitPrice = unitPrice;
         line.Options = Copy(item.Id, options);
@@ -470,9 +472,9 @@ public sealed class OrderTicket(CustomerOrder order, IEnumerable<TicketItem> ite
     }
 
     /// <summary>"Grande, Sin chile". Es lo que cocina ve como el antes y el después.</summary>
-    public static string Describe(IEnumerable<string> optionNames)
+    public static string Describe(IEnumerable<OrderItemOption> options)
     {
-        var text = string.Join(", ", optionNames);
+        var text = string.Join(", ", options.Select(option => MenuRules.OptionLabel(option.Name, option.Kind)));
         return text.Length == 0 ? "Sin opciones" : text;
     }
 

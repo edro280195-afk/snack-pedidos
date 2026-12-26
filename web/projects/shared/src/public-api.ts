@@ -23,7 +23,7 @@ export {
   sumMoney,
   unitPrice,
 } from './lib/sales/money';
-export { describeOptions, isActive } from './lib/sales/order-rules';
+export { describeOptions, isActive, optionLabel } from './lib/sales/order-rules';
 export { compareArrival, countAhead, nextFolio } from './lib/sales/queue-rules';
 export { REJECTIONS } from './lib/sales/rejections';
 export type { RejectionCode } from './lib/sales/rejections';

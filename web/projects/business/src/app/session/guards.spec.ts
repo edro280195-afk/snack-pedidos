@@ -9,6 +9,11 @@ const managerWithPin = me({
   person: manager({ signedInWith: 'pin' }),
 });
 const cashierInside = me({ device: device('counter'), person: cashier() });
+const cashierInKitchen = me({ device: device('kitchen'), person: cashier() });
+const cookAtCounter = me({
+  device: device('counter'),
+  person: cashier({ role: 'kitchen', permissions: ['prepare'] }),
+});
 const counter = me({ device: device('counter') });
 const tv = me({ device: device('tv') });
 
@@ -22,8 +27,13 @@ describe('A dónde llega cada quien', () => {
     ['quien ya cambió su contraseña no la repite', '/cambiar-contrasena', ownerWithPassword, '/'],
     ['una tableta en reposo pregunta quién eres', '/', counter, '/quien'],
     ['en una tableta también se entra con usuario', '/entrar', counter, '/entrar'],
-    ['caja no administra', '/administrar/personal', cashierInside, '/'],
-    ['caja no vincula equipos', '/vincular', cashierInside, '/'],
+    ['caja no administra', '/administrar/personal', cashierInside, '/mostrador'],
+    ['caja no vincula equipos', '/vincular', cashierInside, '/mostrador'],
+    ['quien vende puede ir al inicio', '/', cashierInside, '/'],
+    ['quien vende abre el mostrador', '/mostrador', cashierInside, '/mostrador'],
+    ['fuera de un mostrador no se vende', '/mostrador/caja', cashierInKitchen, '/'],
+    ['cocina no vende aunque esté en el mostrador', '/mostrador', cookAtCounter, '/'],
+    ['sin elegir quién eres no se vende', '/mostrador', counter, '/quien'],
     [
       'el dueño con PIN pone su contraseña para administrar',
       '/administrar/personal',
@@ -37,8 +47,13 @@ describe('A dónde llega cada quien', () => {
       '/administrar/menu',
     ],
     ['al encargado también', '/administrar', managerWithPin, '/administrar/menu'],
-    ['pero el encargado no toca al personal', '/administrar/personal', managerWithPin, '/'],
-    ['caja no ve los cortes', '/administrar/cortes', cashierInside, '/'],
+    [
+      'pero el encargado no toca al personal',
+      '/administrar/personal',
+      managerWithPin,
+      '/mostrador',
+    ],
+    ['caja no ve los cortes', '/administrar/cortes', cashierInside, '/mostrador'],
     ['una tele solo es una tele', '/', tv, '/tele'],
     ['ni para entrar', '/entrar', tv, '/tele'],
     ['quien tiene sesión no convierte su equipo en tele', '/tele', ownerWithPassword, '/'],

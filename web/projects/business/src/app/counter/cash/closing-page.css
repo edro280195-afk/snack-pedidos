@@ -1,0 +1,132 @@
+:host {
+  display: grid;
+  justify-items: center;
+  padding: 24px 16px 40px;
+}
+
+section {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  width: 100%;
+  max-width: 600px;
+  padding: 28px;
+  border-radius: var(--radius-l);
+  background: var(--blanco);
+}
+
+.wide {
+  max-width: 860px;
+}
+
+h1 {
+  font-size: 38px;
+}
+
+h2 {
+  font-size: 24px;
+}
+
+.soft,
+.progress {
+  color: var(--gris);
+}
+
+.progress {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+app-number-pad {
+  justify-self: center;
+}
+
+section > .button,
+.actions .button,
+.foot .button {
+  min-height: 72px;
+  font-size: 20px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.actions .button {
+  flex: 1 1 200px;
+}
+
+.foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 12px 0;
+  background: var(--blanco);
+}
+
+.foot .button {
+  flex: 1 1 220px;
+}
+
+.big {
+  font: 400 40px/1.1 var(--font-display);
+}
+
+.big small {
+  font: 700 20px/1.2 var(--font-text);
+}
+
+.blocker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-m);
+  background: var(--agua-suave);
+  font-weight: 700;
+}
+
+.blocker span {
+  flex: 1 1 200px;
+}
+
+.results {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.results li,
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 64px;
+  padding: 10px 18px;
+  border-radius: var(--radius-m);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.banner {
+  justify-content: flex-start;
+}
+
+.exact {
+  background: var(--limon);
+}
+
+.over,
+.short {
+  background: var(--elote);
+}

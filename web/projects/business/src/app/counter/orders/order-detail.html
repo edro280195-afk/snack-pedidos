@@ -1,0 +1,92 @@
+<app-sheet
+  [wide]="!cancelling()"
+  [heading]="'Pedido ' + order().folio + (order().customerName ? ', ' + order().customerName : '')"
+  (closed)="closed.emit()"
+>
+  @if (cancelling()) {
+    <div class="cancel">
+      <app-reason-picker question="¿Por qué se cancela?" [reasons]="reasons" [(reason)]="reason" />
+      <app-problem-note [message]="action.problem()" />
+      <div class="actions">
+        <button type="button" class="button" (click)="cancelling.set(false)">No cancelar</button>
+        <button
+          type="button"
+          class="button danger"
+          [disabled]="action.busy() || reason().trim() === ''"
+          (click)="cancel()"
+        >
+          Cancelar pedido
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="body">
+      <ul>
+        @for (item of order().items; track item.id) {
+          <li [class.off]="!isActive(item)">
+            <app-item-photo [item]="item" />
+            <span class="text">
+              <strong>{{ item.productName }}</strong>
+              @if (item.options.length > 0) {
+                <small>{{ describe(item.options) }}</small>
+              }
+              @if (item.cancelledAt !== null) {
+                <small>Cancelado</small>
+              }
+            </span>
+            <span class="price">{{ money(item.unitPrice) }}</span>
+            @if (isOpen() && isActive(item) && shop.can('prepare')) {
+              <button
+                type="button"
+                class="button"
+                [class.done]="item.doneAt !== null"
+                [attr.aria-pressed]="item.doneAt !== null"
+                [attr.aria-label]="item.productName + ': listo'"
+                (click)="orders.setDone(order(), item.id, item.doneAt === null)"
+              >
+                @if (item.doneAt !== null) {
+                  <al-icon name="check" [size]="22" />
+                }
+                Listo
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      <aside>
+        @if (order().publicToken; as token) {
+          <app-order-qr [token]="token" />
+          <p>Que lo escanee para ver su pedido</p>
+        }
+      </aside>
+    </div>
+
+    <p class="total">
+      <span>Total {{ money(order().total ?? 0) }}</span>
+      @if (balance() > 0) {
+        <span class="due">Falta cobrar {{ money(balance()) }}</span>
+      } @else if (balance() < 0) {
+        <span class="due">Devuelve {{ money(-balance()) }}</span>
+      }
+    </p>
+
+    <div class="actions">
+      @if (isOpen() && shop.can('edit_orders')) {
+        <button type="button" class="button quiet" (click)="cancelling.set(true)">
+          Cancelar pedido
+        </button>
+      }
+      @if (balance() < 0) {
+        <button type="button" class="button button-primary" (click)="refund.emit()">
+          Devolver {{ money(-balance()) }}
+        </button>
+      } @else if (balance() > 0) {
+        <button type="button" class="button button-primary" (click)="charge.emit()">
+          {{ order().status === 'ready' ? 'Cobrar y entregar' : 'Cobrar ' + money(balance()) }}
+        </button>
+      } @else if (order().status === 'ready') {
+        <button type="button" class="button button-primary" (click)="deliver()">Entregar</button>
+      }
+    </div>
+  }
+</app-sheet>

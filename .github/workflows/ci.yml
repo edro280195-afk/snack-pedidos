@@ -76,4 +76,5 @@ jobs:
       - run: pnpm build:business
         env:
           API_BASE_URL: https://api.ejemplo.test
+          CUSTOMER_URL: https://pedido.ejemplo.test
       - run: pnpm build:customer

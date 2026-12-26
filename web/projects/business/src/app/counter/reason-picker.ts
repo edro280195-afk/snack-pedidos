@@ -1,0 +1,102 @@
+import { ChangeDetectionStrategy, Component, input, model, signal } from '@angular/core';
+
+/** Un motivo de un toque. "Otro" siempre está y deja escribirlo. */
+@Component({
+  selector: 'app-reason-picker',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    fieldset {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    legend {
+      margin-bottom: 10px;
+      padding: 0;
+      font-weight: 700;
+    }
+
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .options button {
+      min-height: 56px;
+      padding: 0 18px;
+      border-radius: var(--radius-m);
+      background: var(--blanco);
+      box-shadow: inset 0 0 0 2px var(--linea);
+      font-weight: 700;
+    }
+
+    .options .chosen {
+      background: var(--tinta);
+      box-shadow: none;
+      color: var(--blanco);
+    }
+  `,
+  template: `
+    <fieldset>
+      <legend>{{ question() }}</legend>
+      <div class="options">
+        @for (option of reasons(); track option) {
+          <button
+            type="button"
+            [class.chosen]="!other() && reason() === option"
+            [attr.aria-pressed]="!other() && reason() === option"
+            (click)="choose(option)"
+          >
+            {{ option }}
+          </button>
+        }
+        <button
+          type="button"
+          [class.chosen]="other()"
+          [attr.aria-pressed]="other()"
+          (click)="write()"
+        >
+          Otro
+        </button>
+      </div>
+      @if (other()) {
+        <label class="field">
+          Escribe el motivo
+          <input
+            #text
+            class="input"
+            autocomplete="off"
+            maxlength="200"
+            [value]="reason()"
+            (input)="reason.set(text.value)"
+          />
+        </label>
+      }
+    </fieldset>
+  `,
+})
+export class ReasonPicker {
+  readonly question = input.required<string>();
+  readonly reasons = input.required<readonly string[]>();
+
+  /** Vacío mientras no se elija o se escriba. */
+  readonly reason = model.required<string>();
+
+  protected readonly other = signal(false);
+
+  protected choose(option: string): void {
+    this.other.set(false);
+    this.reason.set(option);
+  }
+
+  protected write(): void {
+    if (!this.other()) {
+      this.other.set(true);
+      this.reason.set('');
+    }
+  }
+}

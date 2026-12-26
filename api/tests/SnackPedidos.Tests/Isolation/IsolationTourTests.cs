@@ -60,6 +60,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["POST /api/auth/reset-password"] = b => Rejected("/api/auth/reset-password", new ResetPasswordRequest(b.Shop.BusinessId.ToString("N"), "Mazorca-ajena-1")),
         ["POST /api/auth/change-password"] = b => Rejected("/api/auth/change-password", new ChangePasswordRequest(b.Shop.Password, "Mazorca-ajena-1")),
         ["POST /api/auth/pin"] = b => Rejected("/api/auth/pin", new PinSignInRequest(b.CashierId, ApiHost.Pin)),
+        ["POST /api/auth/confirm"] = b => Rejected("/api/auth/confirm", new ConfirmRequest(Password: b.Shop.Password)),
         ["PUT /api/auth/my-pin"] = _ => Harmless("/api/auth/my-pin", new PinRequest(ApiHost.Pin)),
 
         ["POST /api/device/link"] = _ => Harmless("/api/device/link", new LinkDeviceRequest(DeviceRole.Admin)),

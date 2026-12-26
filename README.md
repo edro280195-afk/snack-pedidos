@@ -160,5 +160,7 @@ Antes de publicar una versión con migraciones, ejecuta `database prepare` contr
 
 | Proyecto | Comando de compilación | Carpeta de salida | Variables |
 |---|---|---|---|
-| Negocio | `pnpm build:business` | `dist/business/browser` | `API_BASE_URL` |
+| Negocio | `pnpm build:business` | `dist/business/browser` | `API_BASE_URL` y `CUSTOMER_URL` |
 | Cliente | `pnpm build:customer` | `dist/customer/browser` | Ninguna |
+
+`API_BASE_URL` es la dirección de la API y `CUSTOMER_URL` la de la página del cliente, que va dentro del QR de cada pedido. Las dos con `https` y sin diagonal al final.

@@ -45,8 +45,13 @@
   }
 
   <nav aria-label="Más opciones">
+    @if (sells()) {
+      <a class="button" [class.button-primary]="!next()" routerLink="/mostrador"
+        ><al-icon name="cash" [size]="22" /> Mostrador</a
+      >
+    }
     @if (administers()) {
-      <a class="button" [class.button-primary]="!next()" routerLink="/administrar"
+      <a class="button" [class.button-primary]="!next() && !sells()" routerLink="/administrar"
         ><al-icon name="sliders" [size]="22" /> Administrar</a
       >
     }

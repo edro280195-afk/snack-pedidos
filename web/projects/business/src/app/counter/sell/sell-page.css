@@ -1,0 +1,284 @@
+:host {
+  display: grid;
+  grid-template-columns: 128px 1fr 372px;
+  height: 100%;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.categories {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 10px;
+  overflow: auto;
+  background: var(--blanco);
+}
+
+.categories button {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 88px;
+  padding: 6px;
+  border-radius: var(--radius-m);
+  background: transparent;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.categories .active {
+  background: var(--tinta);
+  color: var(--blanco);
+}
+
+.categories .mark {
+  min-height: 64px;
+  margin-top: auto;
+  box-shadow: inset 0 0 0 2px var(--linea);
+}
+
+.products {
+  position: relative;
+  overflow: auto;
+}
+
+.products ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  list-style: none;
+}
+
+.product {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 222px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  background: var(--blanco);
+  box-shadow: 0 2px 0 var(--linea);
+  text-align: left;
+  transition: transform var(--motion);
+}
+
+.product:active {
+  transform: scale(0.97);
+}
+
+.product app-item-photo {
+  --photo-size: 100%;
+
+  height: 132px;
+  border-radius: 0;
+}
+
+.name {
+  padding: 8px 12px 0;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.price {
+  margin-top: auto;
+  padding: 2px 12px 10px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.product:disabled {
+  cursor: default;
+  transform: none;
+}
+
+.off app-item-photo {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.sold-out {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 3px 12px;
+  border-radius: var(--radius-s);
+  background: var(--tinta);
+  color: var(--blanco);
+  font-weight: 800;
+}
+
+.marking {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--elote);
+  font-weight: 700;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 80px 24px;
+  text-align: center;
+}
+
+.ticket {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px;
+  border-left: 2px solid var(--linea);
+  background: var(--blanco);
+}
+
+.ticket header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+
+.ticket h2 {
+  font-size: 28px;
+}
+
+.ticket .link {
+  margin-left: auto;
+  padding: 0 8px;
+}
+
+.soft {
+  color: var(--gris);
+  font-weight: 700;
+}
+
+.lines {
+  flex: 1;
+  min-height: 0;
+  margin: 4px 0 12px;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.lines li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 2px solid var(--agua-suave);
+}
+
+.line {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 8px 0;
+  background: transparent;
+  text-align: left;
+}
+
+.line strong,
+.line small {
+  display: block;
+  line-height: 1.2;
+}
+
+.line small {
+  color: var(--gris);
+  font-size: 16px;
+}
+
+.amount {
+  font-weight: 800;
+}
+
+.take-off {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-m);
+  background: var(--agua-suave);
+}
+
+.start {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  color: var(--gris);
+  text-align: center;
+}
+
+.charge {
+  flex: none;
+  min-height: 72px;
+  font-size: 25px;
+}
+
+@media (max-width: 1100px) {
+  :host {
+    grid-template-columns: 112px 1fr 320px;
+  }
+}
+
+/* En celular o tableta parada: categorías arriba, pedido abajo. */
+@media (max-width: 899px) {
+  :host {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .categories {
+    flex-direction: row;
+    padding: 8px 12px;
+  }
+
+  .categories button {
+    min-width: 92px;
+    min-height: 76px;
+  }
+
+  .categories .mark {
+    margin: 0;
+  }
+
+  .ticket {
+    padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+    border-top: 2px solid var(--linea);
+    border-left: 0;
+  }
+
+  .lines {
+    max-height: 24dvh;
+  }
+
+  .start {
+    padding-bottom: 12px;
+  }
+}

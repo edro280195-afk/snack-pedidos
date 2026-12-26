@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatMoney, Icon } from 'shared';
+import { formatMoney, Icon, optionLabel } from 'shared';
 import { AdminOptionGroup } from '../../api/types';
 import { Sheet } from '../../ui/sheet';
 import { MenuStore } from './menu-store';
@@ -103,7 +103,7 @@ export class OptionsPage {
 function describe(group: AdminOptionGroup): string {
   return group.options
     .map((option) => {
-      const name = group.kind === 'remove' ? `Sin ${option.name.toLowerCase()}` : option.name;
+      const name = optionLabel({ name: option.name, kind: group.kind });
       return option.priceDelta > 0 ? `${name} +${formatMoney(option.priceDelta)}` : name;
     })
     .join(', ');

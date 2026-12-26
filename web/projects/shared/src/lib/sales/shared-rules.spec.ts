@@ -1,12 +1,14 @@
 import cash from '../../../../../../rules/cash.json';
 import commands from '../../../../../../rules/commands.json';
+import options from '../../../../../../rules/options.json';
 import prices from '../../../../../../rules/prices.json';
 import rejections from '../../../../../../rules/rejections.json';
 import { CountedPayment, expectedTotals } from './cash-rules';
 import { COMMAND_RULES } from './commands';
 import { unitPrice } from './money';
+import { optionLabel } from './order-rules';
 import { REJECTIONS } from './rejections';
-import { CashMovement } from './state';
+import { CashMovement, OptionGroupKind } from './state';
 
 interface CashCase {
   readonly name: string;
@@ -31,6 +33,10 @@ describe('Reglas que la API calcula igual', () => {
 
   it.each(prices)('Precio: $name', ({ basePrice, optionDeltas, expected }) => {
     expect(unitPrice(basePrice, optionDeltas)).toBe(expected);
+  });
+
+  it.each(options)('Opción: $expected', ({ name, kind, expected }) => {
+    expect(optionLabel({ name, kind: kind as OptionGroupKind })).toBe(expected);
   });
 
   it('los motivos de rechazo dicen lo mismo', () => {

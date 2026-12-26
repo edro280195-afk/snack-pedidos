@@ -19,6 +19,9 @@ public sealed record PinSignInRequest(Guid StaffMemberId, string Pin);
 
 public sealed record PinRequest(string Pin);
 
+/// <summary>Uno de los dos.</summary>
+public sealed record ConfirmRequest(string? Pin = null, string? Password = null);
+
 public sealed record BusinessOption(Guid Id, string Name);
 
 /// <summary>Si trae negocios, falta elegir uno.</summary>
@@ -57,6 +60,7 @@ public static class AuthEndpoints
         auth.MapPost("/reset-password", ResetPasswordAsync).AllowAnonymous().RequireRateLimiting(RateLimits.SignIn);
         auth.MapPost("/change-password", ChangePasswordAsync).RequirePerson(allowsTemporaryPassword: true).RequireRateLimiting(RateLimits.SignIn);
         auth.MapPost("/pin", PinAsync).RequireDevice().RequireRateLimiting(RateLimits.Pin);
+        auth.MapPost("/confirm", ConfirmAsync).RequirePerson().RequireRateLimiting(RateLimits.Pin);
         auth.MapPut("/my-pin", SetMyPinAsync).RequirePerson();
     }
 
@@ -258,18 +262,54 @@ public static class AuthEndpoints
             return Problems.Forbidden("device_without_people", "En esta pantalla no se inicia sesión");
         }
 
-        switch (await pins.CheckAsync(device.Id, request.StaffMemberId, request.Pin, cancellationToken))
+        if (FindPinProblem(await pins.CheckAsync(device.Id, request.StaffMemberId, request.Pin, cancellationToken)) is { } problem)
         {
-            case PinResult.Correct:
-                await sessions.StartAsync(
-                    http.Response, access.BusinessId, request.StaffMemberId, null, device.Id, remember: false, cancellationToken);
-                return Results.NoContent();
-            case PinResult.Locked:
-                return Problems.TooManyAttempts("Demasiados intentos. Espera 15 minutos o entra con tu usuario");
-            default:
-                return Problems.Unauthorized("wrong_pin", "PIN incorrecto");
+            return problem;
         }
+
+        await sessions.StartAsync(
+            http.Response, access.BusinessId, request.StaffMemberId, null, device.Id, remember: false, cancellationToken);
+        return Results.NoContent();
     }
+
+    /// <summary>
+    /// Antes de lo delicado (corte, sacar dinero, devolver) la tableta pregunta si quien la tiene en la mano es quien
+    /// entró. No cambia la sesión ni da más permisos.
+    /// </summary>
+    private static async Task<IResult> ConfirmAsync(
+        ConfirmRequest request,
+        CurrentAccess access,
+        AppDbContext db,
+        PinService pins,
+        PasswordService passwords,
+        CancellationToken cancellationToken)
+    {
+        var staffMemberId = access.RequiredPerson.StaffMemberId;
+        if (request.Pin is { } pin)
+        {
+            return access.Device is { } device && access.Business!.PinEnabled
+                ? FindPinProblem(await pins.CheckAsync(device.Id, staffMemberId, pin, cancellationToken)) ?? Results.NoContent()
+                : Problems.Forbidden("pin_disabled", "Aquí no se usa PIN. Pon tu contraseña");
+        }
+
+        var username = await db.InTransactionAsync(
+            token => (from staff in db.Set<StaffMember>()
+                      where staff.Id == staffMemberId
+                      join user in db.Set<AppUser>() on staff.UserId equals user.Id
+                      select user.Username).SingleOrDefaultAsync(token),
+            cancellationToken);
+        return username is not null && request.Password is { } password
+            && await passwords.SignInAsync(username, password, cancellationToken) is not null
+                ? Results.NoContent()
+                : Problems.Unauthorized("wrong_password", "Contraseña incorrecta. Tras 5 intentos hay que esperar 15 minutos.");
+    }
+
+    private static IResult? FindPinProblem(PinResult result) => result switch
+    {
+        PinResult.Correct => null,
+        PinResult.Locked => Problems.TooManyAttempts("Demasiados intentos. Espera 15 minutos o entra con tu usuario"),
+        _ => Problems.Unauthorized("wrong_pin", "PIN incorrecto"),
+    };
 
     private static async Task<IResult> SetMyPinAsync(
         PinRequest request, CurrentAccess access, AppDbContext db, PinService pins, CancellationToken cancellationToken)

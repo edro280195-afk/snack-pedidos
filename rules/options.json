@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Grande",
+    "kind": "choice",
+    "expected": "Grande"
+  },
+  {
+    "name": "Queso",
+    "kind": "extra",
+    "expected": "Queso"
+  },
+  {
+    "name": "Chile",
+    "kind": "remove",
+    "expected": "Sin chile"
+  },
+  {
+    "name": "Limón",
+    "kind": "remove",
+    "expected": "Sin limón"
+  },
+  {
+    "name": "Sin crema",
+    "kind": "remove",
+    "expected": "Sin crema"
+  }
+]

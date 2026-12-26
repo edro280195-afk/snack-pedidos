@@ -114,7 +114,7 @@ internal static partial class OrderCommands
             ticket =>
             {
                 var line = ticket.Find(payload.ItemId)!;
-                var now = OrderTicket.Describe(line.Options.Select(option => option.Name));
+                var now = OrderTicket.Describe(line.Options);
                 return $"Cambió {line.Item.ProductName}: de {line.Item.PreviousSummary} a {now}";
             },
             cancellationToken);

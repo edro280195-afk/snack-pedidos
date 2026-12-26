@@ -47,7 +47,8 @@ export class SignIn {
   }
 
   private async enter(): Promise<void> {
-    const start = startPath(this.session.me());
-    await this.router.navigateByUrl(start === '/' ? (this.para() ?? start) : start);
+    const me = this.session.me();
+    const wanted = me.person?.mustChangePassword ? undefined : this.para();
+    await this.router.navigateByUrl(wanted ?? startPath(me));
   }
 }

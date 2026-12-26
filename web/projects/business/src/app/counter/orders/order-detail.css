@@ -1,0 +1,125 @@
+.body {
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  gap: 28px;
+  align-items: start;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 8px 0;
+  border-bottom: 2px solid var(--agua-suave);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.text strong {
+  font-size: 19px;
+}
+
+.text small {
+  display: block;
+  color: var(--gris);
+  font-size: 16px;
+}
+
+.price {
+  font-weight: 800;
+}
+
+li .button {
+  min-width: 104px;
+  padding: 0 14px;
+}
+
+.done {
+  background: var(--limon);
+}
+
+.off .text strong,
+.off .price {
+  color: var(--gris);
+  text-decoration: line-through;
+}
+
+aside p {
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 18px 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.due {
+  padding: 4px 12px;
+  border-radius: var(--radius-s);
+  background: var(--elote);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.actions .button {
+  flex: 1 1 200px;
+  min-height: 68px;
+}
+
+.actions .quiet {
+  flex: 0 1 auto;
+  background: transparent;
+  color: var(--rojo);
+}
+
+.actions .danger {
+  background: var(--rojo);
+  color: var(--blanco);
+}
+
+.cancel {
+  display: grid;
+  gap: 20px;
+}
+
+@media (max-width: 699px) {
+  .body {
+    grid-template-columns: 1fr;
+  }
+
+  aside {
+    width: 200px;
+    margin: auto;
+  }
+
+  li {
+    flex-wrap: wrap;
+  }
+
+  .text {
+    flex-basis: 120px;
+  }
+}

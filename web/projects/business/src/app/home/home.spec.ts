@@ -32,6 +32,7 @@ describe('Inicio', () => {
   it('caja no ve administrar y puede cambiar de persona', async () => {
     const app = await AppHost.open('/', me({ device: device('counter'), person: cashier() }));
     expect(app.text).not.toContain('Administrar');
+    expect(app.control('Mostrador').classList).toContain('button-primary');
 
     await app.click('Cambiar persona');
     await app.answer('POST', '/api/auth/logout');

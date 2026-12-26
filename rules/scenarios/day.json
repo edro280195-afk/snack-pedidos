@@ -864,5 +864,63 @@
         }
       ]
     }
+  },
+
+  {
+    "name": "Devolver hoy con tarjeta lo de ayer deja la tarjeta en negativo y aun así cuadra",
+    "only": "server",
+    "setup": ["day", "order", "paid", "done", "delivered"],
+    "steps": [
+      {
+        "at": "20:30:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 595,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 500
+        }
+      },
+      {
+        "at": "2026-12-21T20:00:00Z",
+        "type": "day.open",
+        "payload": { "salesDayId": "@day2", "openingCash": 500 }
+      },
+      {
+        "at": "2026-12-21T20:01:00Z",
+        "by": "@manager",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "reason": "Llegó frío" }
+      },
+      {
+        "at": "2026-12-21T20:01:20Z",
+        "by": "@manager",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "card",
+          "amount": 40
+        }
+      },
+      {
+        "at": "2026-12-21T20:02:00Z",
+        "by": "@manager",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day2",
+          "countedCash": 500,
+          "countedCard": -40,
+          "countedTransfer": 0,
+          "leftForNext": 500
+        }
+      }
+    ],
+    "then": {
+      "day": null,
+      "lastDay": { "id": "@day2", "leftForNext": 500 }
+    }
   }
 ]

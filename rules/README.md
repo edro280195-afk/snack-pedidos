@@ -10,6 +10,8 @@ archivos comprueban que los dos lleguen al mismo resultado: cada caso corre en a
 | `cash.json`        | La fórmula del corte, con la cuenta hecha a mano                        |
 | `commands.json`    | Los 19 comandos: qué permiso piden y desde qué pantallas                |
 | `rejections.json`  | El texto de cada motivo de rechazo                                      |
+| `options.json`     | Cómo se lee cada opción: "Chile" en Quitar es "Sin chile"               |
+| `prices.json`      | El precio de un producto con sus opciones                               |
 | `drawings.json`    | Los dibujos para lo que no tiene foto                                   |
 
 ## Cómo se lee un escenario

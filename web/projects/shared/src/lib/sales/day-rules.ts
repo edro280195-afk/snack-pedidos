@@ -52,7 +52,9 @@ export function closeDay(
   actor: Actor,
 ): Checked<ShopState> {
   const { countedCash, countedCard, countedTransfer, leftForNext } = payload;
-  if (![countedCash, countedCard, countedTransfer, leftForNext].every(isValidAmount)) {
+  // Tarjeta y transferencia sí pueden quedar en negativo: hoy se devolvió lo que se cobró otro día.
+  const amounts = [countedCash, Math.abs(countedCard), Math.abs(countedTransfer), leftForNext];
+  if (!amounts.every(isValidAmount)) {
     return 'amount_invalid';
   }
   if (!countMatches(payload.counts, countedCash)) {

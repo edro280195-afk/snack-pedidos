@@ -16,7 +16,7 @@ import { Icon } from 'shared';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './sheet.css',
   template: `
-    <dialog #dialog [attr.aria-label]="heading()" (cancel)="onCancel($event)">
+    <dialog #dialog [class.wide]="wide()" [attr.aria-label]="heading()" (cancel)="onCancel($event)">
       <header>
         <h2>{{ heading() }}</h2>
         <button type="button" class="button" (click)="closed.emit()">
@@ -29,6 +29,9 @@ import { Icon } from 'shared';
 })
 export class Sheet {
   readonly heading = input.required<string>();
+
+  /** Dos columnas en tableta. */
+  readonly wide = input(false);
   readonly closed = output();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
