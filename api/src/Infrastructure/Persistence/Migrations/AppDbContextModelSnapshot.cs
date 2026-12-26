@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226194417_Commands";
+    public override string LastMigrationId => "20261226213852_CashTransparency";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -742,11 +742,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_device_token_hash");
 
-                b.HasIndex(new[] { "BusinessId" }, "ix_device_only_one_counter")
-                    .IsUnique()
-                    .HasDatabaseName("ix_device_only_one_counter")
-                    .HasFilter("role = 'counter' AND revoked_at IS NULL");
-
                 b.ToTable("device", t =>
                     {
                         t.HasCheckConstraint("ck_device_role", "role IN ('counter', 'kitchen', 'tv', 'admin')");
@@ -895,6 +890,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("BusinessId")
                     .HasColumnType("uuid")
                     .HasColumnName("business_id");
+
+                b.Property<bool>("CanRunSalesDay")
+                    .HasColumnType("boolean")
+                    .HasColumnName("can_run_sales_day");
 
                 b.Property<string>("Color")
                     .HasColumnType("text")
@@ -1080,6 +1079,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<Guid>("DeviceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("device_id");
+
                 b.Property<string>("Kind")
                     .IsRequired()
                     .HasColumnType("text")
@@ -1094,6 +1097,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("sales_day_id");
 
+                b.Property<bool>("SignedIn")
+                    .HasColumnType("boolean")
+                    .HasColumnName("signed_in");
+
                 b.Property<Guid>("StaffMemberId")
                     .HasColumnType("uuid")
                     .HasColumnName("staff_member_id");
@@ -1103,6 +1110,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasAlternateKey("BusinessId", "Id")
                     .HasName("ak_cash_movement_business_id_id");
+
+                b.HasIndex("BusinessId", "DeviceId")
+                    .HasDatabaseName("ix_cash_movement_business_id_device_id");
 
                 b.HasIndex("BusinessId", "SalesDayId")
                     .HasDatabaseName("ix_cash_movement_business_id_sales_day_id");
@@ -1498,6 +1508,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("sales_day_id");
 
+                b.Property<bool>("SignedIn")
+                    .HasColumnType("boolean")
+                    .HasColumnName("signed_in");
+
                 b.Property<Guid>("StaffMemberId")
                     .HasColumnType("uuid")
                     .HasColumnName("staff_member_id");
@@ -1559,6 +1573,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("closed_by");
 
+                b.Property<Guid?>("ClosedDeviceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("closed_device_id");
+
+                b.Property<bool?>("ClosedSignedIn")
+                    .HasColumnType("boolean")
+                    .HasColumnName("closed_signed_in");
+
                 b.Property<decimal?>("CountedCard")
                     .HasPrecision(10, 2)
                     .HasColumnType("numeric(10,2)")
@@ -1614,6 +1636,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("opened_by");
 
+                b.Property<Guid>("OpenedDeviceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("opened_device_id");
+
+                b.Property<bool>("OpenedSignedIn")
+                    .HasColumnType("boolean")
+                    .HasColumnName("opened_signed_in");
+
                 b.Property<decimal>("OpeningCash")
                     .HasPrecision(10, 2)
                     .HasColumnType("numeric(10,2)")
@@ -1632,8 +1662,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("BusinessId", "ClosedBy")
                     .HasDatabaseName("ix_sales_day_business_id_closed_by");
 
+                b.HasIndex("BusinessId", "ClosedDeviceId")
+                    .HasDatabaseName("ix_sales_day_business_id_closed_device_id");
+
                 b.HasIndex("BusinessId", "OpenedBy")
                     .HasDatabaseName("ix_sales_day_business_id_opened_by");
+
+                b.HasIndex("BusinessId", "OpenedDeviceId")
+                    .HasDatabaseName("ix_sales_day_business_id_opened_device_id");
 
                 b.HasIndex("BusinessId", "LabelDate", "Sequence")
                     .IsUnique()
@@ -2685,6 +2721,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_cash_movement_business_business_id");
 
+                b.HasOne("SnackPedidos.Domain.Platform.Device", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "DeviceId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_cash_movement_device_business_id_device_id");
+
                 b.HasOne("SnackPedidos.Domain.Sales.SalesDay", null)
                     .WithMany()
                     .HasForeignKey("BusinessId", "SalesDayId")
@@ -2885,6 +2929,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_sales_day_staff_member_business_id_closed_by");
 
+                b.HasOne("SnackPedidos.Domain.Platform.Device", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "ClosedDeviceId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_sales_day_device_business_id_closed_device_id");
+
                 b.HasOne("SnackPedidos.Domain.Platform.StaffMember", null)
                     .WithMany()
                     .HasForeignKey("BusinessId", "OpenedBy")
@@ -2892,6 +2943,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_sales_day_staff_member_business_id_opened_by");
+
+                b.HasOne("SnackPedidos.Domain.Platform.Device", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "OpenedDeviceId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_sales_day_device_business_id_opened_device_id");
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Schedules.Attendance", b =>

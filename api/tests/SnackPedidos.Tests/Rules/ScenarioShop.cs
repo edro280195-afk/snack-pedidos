@@ -131,7 +131,7 @@ public sealed partial class ScenarioShop
         scope.ServiceProvider.GetRequiredService<CurrentAccess>().Set(
             _access,
             _devices[device],
-            new AccessPerson(Id("@owner"), Guid.Empty, null, "Ana", null, StaffRole.Owner, SignInMethod.Pin, false, false, false));
+            new AccessPerson(Id("@owner"), Guid.Empty, null, "Ana", null, StaffRole.Owner, SignInMethod.Pin, false, false, false, false));
         return await run(scope.ServiceProvider);
     }
 
@@ -158,7 +158,7 @@ public sealed partial class ScenarioShop
         var data = state["business"]!;
         var businessId = Guid.CreateVersion7();
         var slug = ApiHost.Unique("escenario");
-        _access = new AccessBusiness(businessId, "Elotes de ejemplo", slug, false, false, true);
+        _access = new AccessBusiness(businessId, "Elotes de ejemplo", slug, Text(data, "timezone"), false, false, true);
         var business = new Business
         {
             Id = businessId,
@@ -196,6 +196,7 @@ public sealed partial class ScenarioShop
                 Id = Id(Text(person!, "id")),
                 Name = Text(person!, "name"),
                 Role = person!["role"].Deserialize<StaffRole>(ApiHost.Json),
+                CanRunSalesDay = person["permissions"]!.AsArray().Any(permission => permission!.GetValue<string>() == "run_sales_day"),
                 CreatedAt = Opened.AddMinutes(position),
             };
             db.Add(staff);

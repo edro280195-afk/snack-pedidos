@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { APP_NAME } from 'shared';
 import {
+  adminGuard,
   changePasswordGuard,
   insideGuard,
   ownerGuard,
@@ -62,24 +63,39 @@ export const routes: Routes = [
   },
   {
     path: 'administrar',
-    canActivate: [ownerGuard],
+    canActivate: [adminGuard],
     loadComponent: () => import('./admin/admin-layout').then((file) => file.AdminLayout),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'personal' },
+      { path: '', pathMatch: 'full', redirectTo: 'cortes' },
+      {
+        path: 'cortes',
+        title: titled('Cortes'),
+        loadComponent: () =>
+          import('./admin/closings/closings-page').then((file) => file.ClosingsPage),
+      },
+      {
+        path: 'cortes/:id',
+        title: titled('Corte'),
+        loadComponent: () =>
+          import('./admin/closings/closing-page').then((file) => file.ClosingPage),
+      },
       {
         path: 'personal',
         title: titled('Personal'),
+        canActivate: [ownerGuard],
         loadComponent: () => import('./admin/staff/staff-page').then((file) => file.StaffPage),
       },
       {
         path: 'pantallas',
         title: titled('Pantallas'),
+        canActivate: [ownerGuard],
         loadComponent: () =>
           import('./admin/devices/devices-page').then((file) => file.DevicesPage),
       },
       {
         path: 'ajustes',
         title: titled('Ajustes'),
+        canActivate: [ownerGuard],
         loadComponent: () =>
           import('./admin/settings/settings-page').then((file) => file.SettingsPage),
       },

@@ -11,7 +11,12 @@ import { Session } from '../session/session';
 
 export const API = 'https://api.ejemplo.test';
 
-const OWNER_PERMISSIONS: readonly Permission[] = ['sell', 'manage_operation', 'manage_business'];
+const OWNER_PERMISSIONS: readonly Permission[] = [
+  'sell',
+  'manage_operation',
+  'see_reports',
+  'manage_business',
+];
 
 export function person(changes: Partial<MePerson> = {}): MePerson {
   return {
@@ -39,6 +44,15 @@ export const cashier = (changes: Partial<MePerson> = {}): MePerson =>
     ...changes,
   });
 
+export const manager = (changes: Partial<MePerson> = {}): MePerson =>
+  person({
+    id: 'persona-luis',
+    name: 'Luis',
+    role: 'manager',
+    permissions: ['sell', 'manage_operation', 'see_reports'],
+    ...changes,
+  });
+
 export const device = (role: DeviceRole): MeDevice => ({
   id: `equipo-${role}`,
   name: 'Barra',
@@ -49,7 +63,12 @@ export const NOBODY: Me = { business: null, device: null, person: null };
 
 export function me(changes: Partial<Me>): Me {
   return {
-    business: { name: 'Elotes Luna', slug: 'elotes-luna', pinEnabled: true },
+    business: {
+      name: 'Elotes Luna',
+      slug: 'elotes-luna',
+      timezone: 'America/Matamoros',
+      pinEnabled: true,
+    },
     device: null,
     person: null,
     ...changes,

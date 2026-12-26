@@ -17,7 +17,7 @@ import { WelcomeLayout } from '../ui/welcome-layout';
   templateUrl: './sign-in.html',
 })
 export class SignIn {
-  /** Viene en la dirección (?para=administrar) cuando alguien que entró con PIN necesita su contraseña. */
+  /** A dónde iba el dueño que entró con PIN y necesita su contraseña: ?para=/administrar/personal. */
   readonly para = input<string>();
 
   private readonly router = inject(Router);
@@ -48,8 +48,6 @@ export class SignIn {
 
   private async enter(): Promise<void> {
     const start = startPath(this.session.me());
-    await this.router.navigateByUrl(
-      start === '/' && this.para() === 'administrar' ? '/administrar' : start,
-    );
+    await this.router.navigateByUrl(start === '/' ? (this.para() ?? start) : start);
   }
 }

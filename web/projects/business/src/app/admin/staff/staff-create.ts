@@ -45,6 +45,12 @@ import { RolePicker } from './role-picker';
           />
         </label>
         <app-role-picker [(role)]="role" />
+        @if (role() === 'cashier') {
+          <label class="check">
+            <input type="checkbox" name="canRunSalesDay" [(ngModel)]="canRunSalesDay" />
+            Puede abrir caja y hacer el corte
+          </label>
+        }
         <fieldset>
           <legend>¿Cómo va a entrar?</legend>
           <label class="option">
@@ -119,6 +125,7 @@ export class StaffCreate {
   protected readonly action = new Action();
   protected readonly name = signal('');
   protected readonly role = signal<StaffRole>('cashier');
+  protected readonly canRunSalesDay = signal(false);
   protected readonly entry = signal<'pin' | 'user'>('pin');
   protected readonly pin = signal('');
   protected readonly username = linkedSignal(() => suggestUsername(this.name(), this.slug()));
@@ -137,6 +144,7 @@ export class StaffCreate {
           role: this.role(),
           username: this.entry() === 'user' ? this.username() : null,
           pin: this.entry() === 'pin' ? this.pin() : null,
+          canRunSalesDay: this.role() === 'cashier' && this.canRunSalesDay(),
         }),
       );
       this.saved.emit();

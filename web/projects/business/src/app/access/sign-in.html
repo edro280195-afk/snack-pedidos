@@ -22,8 +22,8 @@
       </button>
     </nav>
   } @else {
-    <h1>{{ para() === 'administrar' ? 'Pon tu contraseña' : 'Entra a tu negocio' }}</h1>
-    @if (para() === 'administrar') {
+    <h1>{{ para() ? 'Pon tu contraseña' : 'Entra a tu negocio' }}</h1>
+    @if (para()) {
       <p class="soft">Para administrar no basta el PIN.</p>
     }
 
@@ -60,7 +60,7 @@
       </button>
     </form>
 
-    @if (para() !== 'administrar') {
+    @if (!para()) {
       <p class="soft">¿La olvidaste? Pídele al dueño que la cambie.</p>
     }
 

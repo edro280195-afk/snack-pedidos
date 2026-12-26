@@ -10,6 +10,7 @@ const ANA: StaffListItem = {
   username: 'ana.elotesluna',
   hasPin: true,
   hasTemporaryPassword: false,
+  canRunSalesDay: false,
   isMe: true,
 };
 const BETO: StaffListItem = {
@@ -44,7 +45,13 @@ describe('Personal', () => {
     await app.answer('GET', '/api/auth/me', OWNER);
     await app.answer('GET', '/api/admin/staff', [ANA, BETO, { ...BETO, id: 'caro', name: 'Caro' }]);
 
-    expect(sent).toEqual({ name: 'Caro', role: 'cashier', username: null, pin: '7391' });
+    expect(sent).toEqual({
+      name: 'Caro',
+      role: 'cashier',
+      username: null,
+      pin: '7391',
+      canRunSalesDay: false,
+    });
     expect(app.page.querySelector('dialog')).toBeNull();
     expect(app.text).toContain('Caro');
   });
@@ -81,7 +88,29 @@ describe('Personal', () => {
 
     const sent = await app.answer('PUT', '/api/admin/staff/persona-beto');
 
-    expect(sent).toEqual({ name: 'Beto', role: 'cashier', active: false });
+    expect(sent).toEqual({ name: 'Beto', role: 'cashier', active: false, canRunSalesDay: false });
+  });
+
+  it('abrir caja y hacer el corte se le da a quien trabaja en caja, por su nombre', async () => {
+    const app = await open();
+    await app.click('Beto');
+    app.page.querySelector<HTMLInputElement>('input[name=canRunSalesDay]')?.click();
+    await app.settle();
+    await app.click('Guardar');
+
+    expect(await app.answer('PUT', '/api/admin/staff/persona-beto')).toMatchObject({
+      role: 'cashier',
+      canRunSalesDay: true,
+    });
+  });
+
+  it('a cocina no se le ofrece', async () => {
+    const app = await open();
+    await app.click('Beto');
+    app.page.querySelector<HTMLInputElement>('input[value=kitchen]')?.click();
+    await app.settle();
+
+    expect(app.page.querySelector('input[name=canRunSalesDay]')).toBeNull();
   });
 
   it('nadie se quita su propio acceso ni cambia su puesto', async () => {

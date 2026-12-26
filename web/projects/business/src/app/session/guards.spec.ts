@@ -1,9 +1,13 @@
 import { Me } from '../api/types';
-import { AppHost, cashier, device, me, NOBODY, person } from '../testing/app-host';
+import { AppHost, cashier, device, manager, me, NOBODY, person } from '../testing/app-host';
 
 const temporary = me({ person: person({ mustChangePassword: true }) });
 const ownerWithPin = me({ device: device('counter'), person: person({ signedInWith: 'pin' }) });
 const ownerWithPassword = me({ person: person() });
+const managerWithPin = me({
+  device: device('counter'),
+  person: manager({ signedInWith: 'pin' }),
+});
 const cashierInside = me({ device: device('counter'), person: cashier() });
 const counter = me({ device: device('counter') });
 const tv = me({ device: device('tv') });
@@ -24,8 +28,17 @@ describe('A dónde llega cada quien', () => {
       'el dueño con PIN pone su contraseña para administrar',
       '/administrar/personal',
       ownerWithPin,
-      '/entrar?para=administrar',
+      '/entrar?para=%2Fadministrar%2Fpersonal',
     ],
+    [
+      'al dueño le basta su PIN para ver los cortes',
+      '/administrar',
+      ownerWithPin,
+      '/administrar/cortes',
+    ],
+    ['al encargado también', '/administrar', managerWithPin, '/administrar/cortes'],
+    ['pero el encargado no toca al personal', '/administrar/personal', managerWithPin, '/'],
+    ['caja no ve los cortes', '/administrar/cortes', cashierInside, '/'],
     ['una tele solo es una tele', '/', tv, '/tele'],
     ['ni para entrar', '/entrar', tv, '/tele'],
     ['quien tiene sesión no convierte su equipo en tele', '/tele', ownerWithPassword, '/'],

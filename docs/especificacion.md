@@ -26,7 +26,7 @@ Plataforma para tiendas de snacks: tostitos preparados, elotes, papas, fresas, m
 - docs/bd.txt es secreto: nunca lo muestres, copies ni subas.
 - Es multinegocio: toda tabla, consulta, grupo de tiempo real, archivo, enlace y aviso lleva business_id. Hay pruebas que lo verifican.
 - El negocio activo sale de la credencial, nunca de un dato que mande el cliente.
-- Al vender solo se escribe el nombre del cliente. Todo lo demás se toca; las cantidades usan teclado numérico en pantalla.
+- Al vender solo se escribe el nombre del cliente. Todo lo demás se toca; las cantidades usan teclado numérico en pantalla. Un motivo se escribe solo si se elige "Otro".
 - Todo cambio de pedido o de caja pasa por un comando con commandId. Nunca lo modifiques por otro camino.
 - El día de venta lo marcan la apertura y el corte de caja, nunca el reloj.
 - Dinero en decimal, nunca en double. Fechas en UTC.
@@ -55,7 +55,7 @@ Plataforma para tiendas de snacks: tostitos preparados, elotes, papas, fresas, m
 
 | # | Regla | Cómo se comprueba |
 |---|---|---|
-| R1 | **Al vender solo se escribe el nombre del cliente.** Lo demás son fotos, botones y teclado numérico en pantalla. | Mostrador tiene un único campo de texto. Cocina, Tele y Cliente no tienen ninguno. |
+| R1 | **Al vender solo se escribe el nombre del cliente.** Lo demás son fotos, botones y teclado numérico en pantalla. | Mostrador tiene un único campo de texto. Cocina, Tele y Cliente no tienen ninguno. La única excepción es el motivo "Otro" (sección 4.8). |
 | R2 | El nombre es opcional. | Botón "Sin nombre"; el pedido se identifica por su número. |
 | R3 | Capturar es tan rápido como la libreta. | Tres productos pagados en efectivo: 20 segundos o menos y 10 toques o menos, sin contar el nombre. |
 | R4 | Editar o agregar nunca desordena el pedido. | El cambio aparece en la misma tarjeta, resaltado, y el total se ajusta solo. |
@@ -147,7 +147,7 @@ Una misma persona puede pertenecer a varios negocios con un solo usuario. Al ent
 - Vender nunca vuelve a pedir PIN. Solo se pide al iniciar, al tocar "Cambiar persona" y para lo delicado: corte, sacar dinero y devoluciones.
 - Si el negocio no activa el PIN, en esos momentos se pide la contraseña.
 - Cinco fallas bloquean 15 minutos a esa persona en ese equipo.
-- El PIN no abre Administración: ahí se pide la contraseña.
+- Con PIN se consultan los cortes. Para personal, pantallas y ajustes se pide la contraseña.
 
 ### 3.5 Permisos
 
@@ -157,13 +157,17 @@ Una misma persona puede pertenecer a varios negocios con un solo usuario. Al ent
 | Marcar hecho y responder solicitudes | Sí | Sí | Sí | Sí |
 | Editar o cancelar un pedido | Sí | Sí | Sí | No |
 | Devolver dinero | Sí | Sí | Según ajuste | No |
-| Abrir caja y hacer corte | Sí | Sí | Sí | No |
+| Abrir caja y hacer corte | Sí | Sí | Si se le da permiso | No |
 | Ver la diferencia del corte | Sí | Sí | Según ajuste | No |
 | Sacar o meter dinero | Sí | Sí | Sí, con motivo | No |
 | Marcar agotado y contar insumos | Sí | Sí | Sí | Sí |
 | Menú, fotos, insumos, proveedores y horarios | Sí | Sí | No | No |
-| Reportes | Sí | Sí | No | No |
+| Cortes guardados y reportes | Sí | Sí | No | No |
 | Personas, equipos, ajustes y plan | Sí | No | No | No |
+
+"Según ajuste" vale para todo el negocio. **Abrir caja y hacer corte se da por persona**, en Personal: quien trabaja en caja no lo tiene hasta que el dueño lo marca.
+
+Todo movimiento de dinero guarda quién lo hizo, desde qué tableta y si esa persona había entrado con su PIN o contraseña.
 
 El servidor revisa el permiso en cada operación. Esconder un botón no cuenta como protección.
 
@@ -206,11 +210,13 @@ Siempre visible en Mostrador: nombre del negocio, persona en turno, "Cambiar per
 
 ### 4.3 Abrir caja
 
-Es lo primero que aparece cuando no hay un día abierto. No se puede vender sin abrir.
+Es lo primero que aparece cuando no hay un día abierto. No se puede vender sin abrir. La abre el dueño, el encargado o alguien de caja con ese permiso, y tiene que haber entrado en esa tableta: queda guardado quién puso la caja chica. A los demás les dice "Falta abrir caja. Pídelo a Ana o Luis".
 
 1. "¿Con cuánto abres?" Si en el corte anterior se dejó dinero, lo propone: "Dejaste $500 en caja. ¿Está completo?" con **"Sí, $500"** y "Contar".
 2. "Contar" abre el contador: se tocan billetes y monedas, y el total se suma solo.
 3. "Abrir caja". A partir de ahí el primer pedido es el 1.
+
+**Los mostradores que hagan falta.** Todos venden en el mismo día y comparten una sola caja: basta con abrirla en uno.
 
 ### 4.4 Tomar pedido (Mostrador), tableta horizontal
 
@@ -247,15 +253,19 @@ Se abre el mismo pedido en la pantalla de tomar pedido, con el aviso "Editando e
 | Situación | Qué se puede |
 |---|---|
 | Producto sin hacer | Cambiar opciones, duplicar o quitar |
-| Producto hecho | Solo quitar, con motivo. Cuenta como merma. |
+| Producto hecho | Solo quitar, con motivo: "Salió mal", "Ya no lo quiso" u "Otro". Cuenta como merma. |
 | Pedido listo | Agregar. Regresa a cocina. |
 | Pedido entregado | Deshacer la entrega durante 60 segundos. Después, "Devolver" un producto, con permiso para devolver dinero. |
 
 Al guardar se muestra la diferencia antes de confirmar: "Cobra $25 más" o "Devuelve $20". Todo cambio queda en el historial del pedido: quién, qué y a qué hora.
 
+Cancelar todo el pedido también pide motivo: "Ya no lo quiso", "Tardó mucho", "Se hizo por error" u "Otro".
+
 ### 4.8 Dinero y corte
 
-**Durante el día:** "Sacar dinero" y "Meter dinero", con motivo de botón: "Pago a proveedor", "Hielo o insumos", "Retiro del dueño", "Cambio", "Otro".
+**Durante el día:** "Sacar dinero" y "Meter dinero", con motivo de botón: "Pago a proveedor", "Hielo o insumos", "Retiro del dueño", "Cambio" u "Otro".
+
+**"Otro" está en todas las listas de motivos.** Al tocarlo se abre un campo para escribirlo con sus palabras, hasta 200 letras. Se guarda tal cual y así aparece en el corte.
 
 **Hacer corte:**
 
@@ -263,9 +273,18 @@ Al guardar se muestra la diferencia antes de confirmar: "Cobra $25 más" o "Devu
 2. **Cuenta el efectivo** tocando billetes y monedas. Todavía no se muestra lo esperado, para que el conteo sea honesto.
 3. Captura el total de la terminal y confirma las transferencias.
 4. Muestra el resultado: "Cuadra exacto", "Sobran $20" o "Faltan $35", por cada forma de pago. Se puede volver a contar una vez.
-5. Si hay diferencia, pide un motivo de botón: "Di mal el cambio", "Faltó registrar un gasto", "No sé".
+5. Si hay diferencia, pide un motivo de botón: "Di mal el cambio", "Faltó registrar un gasto", "No sé" u "Otro".
 6. "¿Cuánto dejas para mañana?" Será la caja chica propuesta al abrir.
 7. "Cerrar el día". Muestra el resumen y termina la jornada.
+
+**Todo corte queda guardado para siempre** en Administración → Cortes, por mes. Ahí se ve:
+
+- Quién abrió, con cuánto, quién cerró, a qué hora y desde qué tableta.
+- Lo esperado y lo contado por forma de pago, el motivo si no cuadró y lo que se dejó en caja.
+- Cuánto cobró cada persona y cada tableta.
+- Cada cobro, con lo que se recibió y el cambio; cada devolución, y cada entrada o salida de dinero con su motivo.
+
+Nadie puede borrar ni cambiar un corte: lo impide la propia base de datos. El día abierto también se consulta, pero sin adelantar lo esperado, para que el conteo siga siendo honesto. Lo que se hizo sin internet y no se pudo confirmar dice "Sin confirmar".
 
 Si el día lleva más de 20 horas abierto, pregunta una vez: "¿Sigue siendo el mismo día?" con "Sí, seguir" y "Hacer corte". **Nunca corta solo.**
 
@@ -276,7 +295,7 @@ Si el día lleva más de 20 horas abierto, pregunta una vez: "¿Sigue siendo el 
 - Las opciones van en su propio renglón, en letra grande. Lo que se **quita** ("Sin chile") lleva icono y texto, porque es donde más se equivocan.
 - Al marcar el último, el pedido pasa a listo, sale de la lista y aparece "Deshacer".
 - Lo agregado dice "Agregado"; lo editado dice "Cambió" con el antes y el después; lo cancelado aparece tachado con "Cancelado" hasta que se toca "Enterado".
-- Arriba de todo, las solicitudes de clientes: "45 Mariana quiere agregar: Elote en vaso, Chico", con "Aceptar" y "No se puede". Rechazar pide motivo de botón: "Ya está empacado", "Se acabó", "Ya vamos a cerrar".
+- Arriba de todo, las solicitudes de clientes: "45 Mariana quiere agregar: Elote en vaso, Chico", con "Aceptar" y "No se puede". Rechazar pide motivo de botón: "Ya está empacado", "Se acabó", "Ya vamos a cerrar" u "Otro".
 - Filtros por categoría para que cada quien vea su parte. El filtro se recuerda en ese equipo.
 - A partir de `late_minutes` (15 por omisión) el tiempo se pone rojo y dice "Tarde".
 - Sonidos distintos para pedido nuevo, cambio y solicitud. El volumen se ajusta con botones.
@@ -329,14 +348,15 @@ Funciona en tableta, computadora y celular. Requiere internet.
 - Su nombre es la fecha local en que se abrió. Si se abren dos en la misma fecha, el segundo dice "26 dic (2)".
 - Todo pedido, pago y movimiento pertenece al día abierto en ese momento, sin importar la hora.
 - No se cierra con pedidos abiertos o listos, saldos pendientes ni transferencias por revisar.
-- Un día cerrado no se modifica. Una corrección posterior se registra en el día abierto, con referencia al pedido original.
+- Abrir y cerrar con internet exige que esa persona haya entrado en esa tableta. Sin internet se acepta y queda "Sin confirmar".
+- Un día cerrado no se modifica ni se borra. Una corrección posterior se registra en el día abierto, con referencia al pedido original.
 
 ### Número de pedido
 
 - Empieza en 1 con cada apertura.
-- Lo asigna la tableta de mostrador, para vender sin internet. La versión 1 permite **un solo mostrador activo** por negocio.
+- Lo asigna la tableta de mostrador, para vender sin internet. Puede haber **los mostradores que quieran** y todos siguen la misma cuenta.
 - El servidor exige que no se repita en el día. Si choca, asigna el siguiente y regresa el corregido.
-- Vincular otro Mostrador mientras hay uno se rechaza: primero se desvincula el anterior en Pantallas.
+- Sin internet y con más de un mostrador, el número lleva la letra de la tableta: "B12". Así dos clientes nunca oyen el mismo (sección 13).
 
 ### Dinero
 
@@ -609,7 +629,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 |---|---|
 | `app_user` | `username` único, `password_hash`, `must_change_password`, `password_changed_at`, `is_platform_admin`, `failed_attempts`, `locked_until`. Sin `business_id`. |
 | `business` | `name`, `slug` único, `logo_key`, `timezone`, `late_minutes`, `show_names_on_tv`, `allow_customer_addons`, `pin_enabled`, `cashier_can_refund`, `cashier_sees_difference`, `revision bigint`, `catalog_revision bigint`, `plan_status`, `trial_started_at`, `trial_ends_at`, `paid_until`, `vapid_public_key`, `vapid_private_key_encrypted`, `onboarding_step` |
-| `staff_member` | `user_id` opcional, `name`, `photo_key`, `color`, `role`, `pin_hash`, `active` |
+| `staff_member` | `user_id` opcional, `name`, `photo_key`, `color`, `role`, `pin_hash`, `can_run_sales_day`, `active` |
 | `user_session` | `user_id`, `staff_member_id`, `device_id`, `method` (contraseña o PIN), `token_hash`, `expires_at`, `revoked_at` |
 | `pin_attempt` | `staff_member_id`, `device_id`, `failed_attempts`, `locked_until` |
 | `password_reset` | `user_id`, `token_hash`, `expires_at`, `used_at`. Sin `business_id`. |
@@ -631,13 +651,13 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 
 | Tabla | Campos propios |
 |---|---|
-| `sales_day` | `label_date`, `sequence`, `opened_at`, `opened_by`, `opening_cash`, `closed_at`, `closed_by`, `expected_cash`, `counted_cash`, `expected_card`, `counted_card`, `expected_transfer`, `counted_transfer`, `difference_reason`, `left_for_next`, `is_practice` |
+| `sales_day` | `label_date`, `sequence`, `opened_at`, `opened_by`, `opened_device_id`, `opened_signed_in`, `opening_cash`, `closed_at`, `closed_by`, `closed_device_id`, `closed_signed_in`, `expected_cash`, `counted_cash`, `expected_card`, `counted_card`, `expected_transfer`, `counted_transfer`, `difference_reason`, `left_for_next`, `is_practice` |
 | `cash_count` | `sales_day_id`, `kind` (`opening`, `closing`), `attempt`, `denomination`, `quantity` |
-| `cash_movement` | `sales_day_id`, `kind` (`in`, `out`), `reason`, `amount`, `staff_member_id`, `created_at` |
+| `cash_movement` | `sales_day_id`, `kind` (`in`, `out`), `reason`, `amount`, `staff_member_id`, `device_id`, `signed_in`, `created_at` |
 | `customer_order` | `sales_day_id`, `folio int`, `customer_name`, `status`, `public_token`, `balance`, `revision bigint`, `created_by`, `cancel_reason`, `created_at`, `first_done_at`, `ready_at`, `delivered_at`, `cancelled_at`, `is_practice` |
 | `order_item` | `order_id`, `sort_order`, `product_id`, `category_id`, `product_name`, `photo_id`, `unit_price`, `source` (`counter`, `customer`), `added_later`, `changed_at`, `previous_summary`, `request_state` (`none`, `pending`, `accepted`, `rejected`), `reject_reason`, `created_at`, `done_at`, `done_changed_at`, `cancelled_at`, `cancel_reason`, `cancel_seen_at` |
 | `order_item_option` | `order_item_id`, `option_item_id`, `sort_order`, `name`, `kind`, `price_delta` |
-| `payment` | `order_id`, `sales_day_id`, `kind` (`payment`, `refund`), `method` (`cash`, `card`, `transfer`), `amount`, `tendered`, `change_given`, `verified_at`, `voided_at`, `staff_member_id`, `device_id`, `created_at` |
+| `payment` | `order_id`, `sales_day_id`, `kind` (`payment`, `refund`), `method` (`cash`, `card`, `transfer`), `amount`, `tendered`, `change_given`, `verified_at`, `voided_at`, `staff_member_id`, `device_id`, `signed_in`, `created_at` |
 | `order_event` | `order_id`, `type`, `summary`, `staff_member_id`, `device_id`, `created_at` |
 
 ### Insumos
@@ -682,7 +702,8 @@ Detalles que importan:
 - Únicos: `(business_id, sales_day_id, folio)`, `(business_id, label_date, sequence)`, `(business_id, public_token)` y `(business_id, command_id)`. Que el comando sea único **por negocio** evita que uno reciba el resultado de otro.
 - Un índice único parcial garantiza un solo `sales_day` abierto por negocio.
 - `customer_order.balance` lo escribe la misma función que decide el estado. Sirve para encontrar qué pedidos deben algo sin sumar sus pagos.
-- Un negocio tiene un solo `device` activo con papel de mostrador; lo exige un índice.
+- `signed_in` dice si esa persona tenía su sesión abierta en ese equipo a esa hora.
+- El rol de la app no puede borrar días, conteos, movimientos, pagos ni historial, y un disparador impide cambiar un día cerrado.
 - `customer_order.revision` y `business.catalog_revision` permiten responder "qué cambió desde la revisión N".
 - Índices: `(business_id, status, created_at)` y `(business_id, revision)` en pedidos, `(business_id, order_id)` en productos y pagos, `(status, send_after)` en avisos.
 - Menú, personas, insumos y proveedores no se borran; se desactivan.
@@ -707,8 +728,8 @@ Todo cambio de pedido o de caja viaja así:
 
 | Tipo | Contenido | Se rechaza si |
 |---|---|---|
-| `day.open` | `salesDayId`, `openingCash`, `counts[]`, `offline` | Ya hay un día abierto, o el plan está suspendido y se abre con internet |
-| `day.close` | `salesDayId`, `countedCash`, `countedCard`, `countedTransfer`, `leftForNext`, `differenceReason`, `counts[]` | Hay pedidos sin cerrar, saldos o transferencias por revisar, o hay diferencia sin motivo |
+| `day.open` | `salesDayId`, `openingCash`, `counts[]`, `offline` | Ya hay un día abierto, la persona no entró en esa tableta, o el plan está suspendido. Lo segundo y lo tercero, solo con internet |
+| `day.close` | `salesDayId`, `countedCash`, `countedCard`, `countedTransfer`, `leftForNext`, `differenceReason`, `counts[]`, `offline` | Hay pedidos sin cerrar, saldos o transferencias por revisar, hay diferencia sin motivo, o la persona no entró en esa tableta y hay internet |
 | `cash.move` | `movementId`, `kind`, `reason`, `amount` | No hay día abierto o el monto no es mayor que cero |
 | `order.create` | `orderId`, `salesDayId`, `folio`, `publicToken`, `customerName`, `items[]`, `payments[]` | No hay productos o no hay día abierto |
 | `order.addItems` | `orderId`, `items[]`, `payments[]` | Está entregado o cancelado |
@@ -742,7 +763,7 @@ Reglas de aplicación:
 - El equipo corrige `occurredAt` con la diferencia entre su reloj y el del servidor, medida en cada `ping`. Una hora futura se guarda como la de ahora.
 - Los movimientos de insumos, avisos e historial salen del comando, en la misma transacción. Ninguna pantalla los envía por separado.
 - **Desde dónde.** El mostrador puede mandar todos. Cocina, solo `item.setDone`, `item.ackCancel`, `request.resolve`, `product.setAvailable` y `attendance.mark`. Administración, los dos últimos. La tele, ninguno.
-- **Quién.** Basta la credencial del equipo para mandar el lote; el permiso de `staffMemberId` se revisa en cada comando. Lo que pasa de tomar pedidos, cobrar o preparar (como devolver dinero) exige además que esa persona tuviera su sesión abierta en ese equipo a esa hora. Registrar la entrada o la salida también. Por eso las sesiones terminadas se conservan 7 días.
+- **Quién.** Basta la credencial del equipo para mandar el lote; el permiso de `staffMemberId` se revisa en cada comando. Lo que pasa de tomar pedidos, cobrar o preparar (como abrir caja, hacer el corte o devolver dinero) exige además que esa persona tuviera su sesión abierta en ese equipo a esa hora. Registrar la entrada o la salida también. Por eso las sesiones terminadas se conservan 7 días.
 - Lo que alguien hizo antes de perder el acceso se acepta aunque llegue después.
 
 ### Endpoints
@@ -768,6 +789,8 @@ Reglas de aplicación:
 | `POST /api/admin/stock-alerts/{id}/resolve` | Confirmar, contar o posponer |
 | `/api/admin/staff`, `/shifts`, `/attendance`, `/hours` | Personal y horarios |
 | `/api/admin/devices` | Ver, aprobar y desvincular pantallas |
+| `GET /api/admin/closings?month=2026-12` | Cortes de un mes, el día abierto y los meses vecinos que sí tienen cortes |
+| `GET /api/admin/closings/{id}` | Un corte completo: quién, cuánto, cuándo y desde qué tableta |
 | `GET`, `PUT /api/admin/settings` | Ajustes |
 | `GET /api/admin/reports/{tipo}?from=&to=` | Reportes |
 | `GET /api/public/{negocio}/orders/{token}` | Estado, productos, lugar en la fila y menú disponible |
@@ -815,6 +838,13 @@ Si un equipo pide `changes` desde una revisión que no existe, por ejemplo tras 
 
 Cuando el mostrador pierde la conexión muestra: "Sin internet. Cocina no recibe pedidos." con el botón **"Ver cocina aquí"**. La misma tableta alterna entre Mostrador y Cocina con sus datos locales.
 
+### Varios mostradores
+
+- Sin internet no se ven entre sí. Cada pedido nuevo lleva la letra de su tableta ("B12") y la conserva hasta que se entrega.
+- Si dos abrieron caja sin internet, vale la primera que se sincroniza. Las ventas de la otra se unen a ese día y su caja chica entra como dinero que entró, con motivo "Caja chica de Mostrador 2".
+- El corte sin internet solo se permite si es el único mostrador. Con internet, avisa si otro lleva rato sin conexión: "Mostrador 2 tiene ventas sin enviar".
+- Una venta que llega cuando su día ya se cortó entra al día abierto, marcada con su fecha.
+
 Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "Todo al corriente".
 
 ### Implementación
@@ -860,7 +890,7 @@ Por día de venta, semana, mes y toda la prueba.
 | Pedidos y venta | Pedidos no cancelados, y suma de sus productos que cuentan |
 | **Vendido en agregados** | Productos con `added_later` que cuentan, en cantidad y dinero |
 | Cobros por método | Pagos menos devoluciones |
-| Cortes | Esperado, contado, diferencia, motivo y quién lo hizo |
+| Cortes | Esperado, contado, diferencia, motivo, quién abrió y quién cerró |
 | Entradas y salidas | Por motivo |
 | Tiempo de espera típico | Mediana de `ready_at − created_at` |
 | Hora más cargada | Hora local con más pedidos creados |
@@ -878,7 +908,7 @@ Lo hecho en práctica no se incluye. Se puede descargar en CSV.
 ## 16. Contratación, prueba y plataforma
 
 - **Práctica:** un negocio nuevo empieza aquí. Todo se marca `is_practice` y una franja visible dice "Práctica".
-- **"Empezar prueba"** borra lo hecho en práctica (menú, fotos, insumos y personal se conservan) y arranca 15 días. Así no se gastan días en instalar ni en enseñar.
+- **"Empezar prueba"** arranca 15 días. Lo hecho en práctica no se borra: sus cortes quedan guardados con la palabra "Práctica" y no entran en los reportes. Así no se gastan días en instalar ni en enseñar.
 - **Un solo plan** con todo incluido. El precio es configuración (`Plan__MonthlyPriceMxn`, valor inicial 299).
 - Estados: `practice` → `trial` → `active` → `past_due` → `suspended`.
 - Tres días antes del vencimiento aparece un aviso, solo para el dueño.
@@ -1143,8 +1173,9 @@ Con Playwright: mostrador, cocina, tele y cliente abiertos a la vez, y **siempre
 13. Un insumo llega al mínimo; avisa, se cuenta y se corrige. Ningún producto se marca agotado solo.
 14. El negocio A usa el enlace, el equipo, la foto y el cliente del negocio B: todo se rechaza.
 15. El mismo celular sigue un pedido en cada negocio; cada aviso llega con el nombre y enlace correctos.
-16. Una persona de cocina intenta hacer un corte llamando directo a la API: se rechaza.
-17. Con 40 pedidos abiertos, Cocina responde a cada toque en menos de 100 ms.
+16. Una persona de cocina intenta hacer un corte llamando directo a la API: se rechaza. Lo mismo alguien de caja sin ese permiso.
+17. Tres mostradores venden a la vez en el mismo día: los números no se repiten y el corte dice cuánto cobró cada quien.
+18. Con 40 pedidos abiertos, Cocina responde a cada toque en menos de 100 ms.
 
 ---
 

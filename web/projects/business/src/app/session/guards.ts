@@ -7,14 +7,14 @@ import { startPath } from './start-path';
 /** Deja pasar si se cumple la condición; si no, lleva a donde le toca a esa persona. */
 function allowWhen(
   condition: (me: Me) => boolean,
-  otherwise: (me: Me) => string = startPath,
+  otherwise: (me: Me, wanted: string) => string = startPath,
 ): CanActivateFn {
-  return async () => {
+  return async (_, state) => {
     const session = inject(Session);
     const router = inject(Router);
     await session.whenLoaded();
     const me = session.me();
-    return condition(me) || router.parseUrl(otherwise(me));
+    return condition(me) || router.parseUrl(otherwise(me, state.url));
   };
 }
 
@@ -35,7 +35,12 @@ export const whoGuard = allowWhen(
 );
 export const tvGuard = allowWhen((me) => !me.person && (!me.device || me.device.role === 'tv'));
 
+/** Menú y cortes: el dueño y el encargado. Lo demás de Administración lo cuida `ownerGuard`. */
+export const adminGuard = allowWhen(
+  (me) => isInside(me) && me.person?.permissions.includes('see_reports') === true,
+);
+
 export const ownerGuard = allowWhen(
   (me) => isOwner(me) && me.person?.signedInWith === 'password',
-  (me) => (isOwner(me) ? '/entrar?para=administrar' : startPath(me)),
+  (me, wanted) => (isOwner(me) ? `/entrar?para=${encodeURIComponent(wanted)}` : startPath(me)),
 );

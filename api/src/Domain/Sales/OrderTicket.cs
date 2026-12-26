@@ -592,6 +592,7 @@ public sealed class OrderTicket(CustomerOrder order, IEnumerable<TicketItem> ite
             VerifiedAt = pending ? null : actor.At,
             StaffMemberId = actor.StaffMemberId,
             DeviceId = actor.DeviceId,
+            SignedIn = actor.SignedIn,
             CreatedAt = actor.At,
         });
     }

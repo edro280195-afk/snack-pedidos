@@ -46,7 +46,7 @@
     "invalid_payload": "No se entendió el cambio. Actualiza la app",
     "unknown_command": "Esta versión no conoce ese cambio. Actualiza la app",
     "could_not_save": "No se pudo guardar. Vuelve a hacerlo",
-    "sign_in_required": "Entra con tu PIN para registrar tu hora",
+    "sign_in_required": "Entra con tu PIN en esta tableta",
     "requests_off": "Pide lo que falte en el mostrador",
     "request_too_late": "Tu pedido ya está listo. Pide lo que falte en el mostrador",
     "too_many_requests": "Espera a que respondan lo que ya pediste"

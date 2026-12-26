@@ -95,6 +95,7 @@ public sealed class StateReader(AppDbContext db, CurrentAccess access, TimeProvi
                 staff.Name,
                 staff.Color,
                 staff.Role,
+                staff.CanRunSalesDay,
                 HasPin = staff.PinHash != null,
                 CheckedInAt = db.Set<Attendance>()
                     .Where(attendance => attendance.StaffMemberId == staff.Id && attendance.CheckOutAt == null)
@@ -109,7 +110,8 @@ public sealed class StateReader(AppDbContext db, CurrentAccess access, TimeProvi
                 person.Color,
                 person.Role,
                 person.HasPin,
-                RolePermissions.For(person.Role, business.CashierCanRefund, business.CashierSeesDifference),
+                RolePermissions.For(
+                    person.Role, new CashierGrants(business.CashierCanRefund, business.CashierSeesDifference, person.CanRunSalesDay)),
                 person.CheckedInAt)),
         ];
     }

@@ -11,7 +11,7 @@ public static class Rejections
     public static readonly Rejection NotAllowed = new("not_allowed", "No tienes permiso");
     public static readonly Rejection WrongDevice = new("wrong_device", "Eso se hace desde otra pantalla");
     public static readonly Rejection PersonNotFound = new("person_not_found", "Esa persona ya no tiene acceso");
-    public static readonly Rejection SignInRequired = new("sign_in_required", "Entra con tu PIN para registrar tu hora");
+    public static readonly Rejection SignInRequired = new("sign_in_required", "Entra con tu PIN en esta tableta");
     public static readonly Rejection ReasonMissing = new("reason_missing", "Falta el motivo");
     public static readonly Rejection AmountInvalid = new("amount_invalid", "Revisa la cantidad");
 

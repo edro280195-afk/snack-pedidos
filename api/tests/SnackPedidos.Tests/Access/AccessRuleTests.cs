@@ -52,7 +52,7 @@ public sealed class AccessRuleTests
     [InlineData(Permission.Prepare, true, true, true, true)]
     [InlineData(Permission.EditOrders, true, true, true, false)]
     [InlineData(Permission.Refund, true, true, false, false)]
-    [InlineData(Permission.RunSalesDay, true, true, true, false)]
+    [InlineData(Permission.RunSalesDay, true, true, false, false)]
     [InlineData(Permission.SeeDifference, true, true, false, false)]
     [InlineData(Permission.MoveCash, true, true, true, false)]
     [InlineData(Permission.CountSupplies, true, true, true, true)]
@@ -64,15 +64,24 @@ public sealed class AccessRuleTests
         bool[] expected = [owner, manager, cashier, kitchen];
         StaffRole[] roles = [StaffRole.Owner, StaffRole.Manager, StaffRole.Cashier, StaffRole.Kitchen];
 
-        Assert.Equal(expected, roles.Select(role => RolePermissions.Allows(role, permission, false, false)));
+        Assert.Equal(expected, roles.Select(role => RolePermissions.Allows(role, permission, CashierGrants.None)));
     }
 
     [Fact]
-    public void Los_ajustes_solo_amplian_a_caja()
+    public void Cada_permiso_extra_amplia_solo_lo_suyo_y_solo_a_caja()
     {
-        Assert.True(RolePermissions.Allows(StaffRole.Cashier, Permission.Refund, cashierCanRefund: true, cashierSeesDifference: false));
-        Assert.True(RolePermissions.Allows(StaffRole.Cashier, Permission.SeeDifference, cashierCanRefund: false, cashierSeesDifference: true));
-        Assert.False(RolePermissions.Allows(StaffRole.Kitchen, Permission.Refund, cashierCanRefund: true, cashierSeesDifference: true));
+        (Permission Permission, CashierGrants Grants)[] extras =
+        [
+            (Permission.Refund, CashierGrants.None with { CanRefund = true }),
+            (Permission.SeeDifference, CashierGrants.None with { SeesDifference = true }),
+            (Permission.RunSalesDay, CashierGrants.None with { RunsSalesDay = true }),
+        ];
+        var usual = RolePermissions.For(StaffRole.Cashier, CashierGrants.None);
+        foreach (var (permission, grants) in extras)
+        {
+            Assert.Equal(usual.Append(permission).Order(), RolePermissions.For(StaffRole.Cashier, grants).Order());
+            Assert.Equal([Permission.Prepare, Permission.CountSupplies], RolePermissions.For(StaffRole.Kitchen, grants));
+        }
     }
 
     [Fact]

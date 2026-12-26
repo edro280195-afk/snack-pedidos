@@ -13,12 +13,13 @@ public sealed record AccessPerson(
     SignInMethod Method,
     bool HasUser,
     bool HasPin,
-    bool MustChangePassword);
+    bool MustChangePassword,
+    bool CanRunSalesDay);
 
 public sealed record AccessDevice(Guid Id, string Name, DeviceRole Role);
 
 public sealed record AccessBusiness(
-    Guid Id, string Name, string Slug, bool PinEnabled, bool CashierCanRefund, bool CashierSeesDifference);
+    Guid Id, string Name, string Slug, string Timezone, bool PinEnabled, bool CashierCanRefund, bool CashierSeesDifference);
 
 /// <summary>Quién llama, desde qué equipo y de qué negocio. Todo sale de las credenciales, nunca de lo que mande el cliente.</summary>
 public sealed class CurrentAccess
@@ -42,5 +43,6 @@ public sealed class CurrentAccess
 
     public bool Can(Permission permission) =>
         Person is { } person && Business is { } business
-        && RolePermissions.Allows(person.Role, permission, business.CashierCanRefund, business.CashierSeesDifference);
+        && RolePermissions.Allows(
+            person.Role, permission, new CashierGrants(business.CashierCanRefund, business.CashierSeesDifference, person.CanRunSalesDay));
 }

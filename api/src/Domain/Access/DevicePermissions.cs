@@ -10,8 +10,10 @@ public static class DevicePermissions
 {
     public static bool Allows(DeviceRole device, Permission permission) => device switch
     {
-        DeviceRole.Counter => RolePermissions.Allows(StaffRole.Cashier, permission, cashierCanRefund: false, cashierSeesDifference: false),
-        DeviceRole.Kitchen => RolePermissions.Allows(StaffRole.Kitchen, permission, cashierCanRefund: false, cashierSeesDifference: false),
+        // Abrir y cerrar caja piden la confirmación en su propio comando, porque sin internet se aceptan y quedan marcados.
+        DeviceRole.Counter => permission == Permission.RunSalesDay
+            || RolePermissions.Allows(StaffRole.Cashier, permission, CashierGrants.None),
+        DeviceRole.Kitchen => RolePermissions.Allows(StaffRole.Kitchen, permission, CashierGrants.None),
         _ => false,
     };
 }

@@ -28,6 +28,7 @@ export class Home {
   protected readonly session = inject(Session);
   protected readonly action = new Action();
   protected readonly isOwner = computed(() => this.session.can('manage_business'));
+  protected readonly administers = computed(() => this.session.can('see_reports'));
 
   private readonly isPhone = window.innerWidth < SMALLEST_TABLET;
 

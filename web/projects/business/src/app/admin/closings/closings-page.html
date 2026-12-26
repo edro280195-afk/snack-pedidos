@@ -1,0 +1,78 @@
+<header>
+  <h1>Cortes</h1>
+</header>
+
+@if (closings.error()) {
+  <p>No pudimos cargar tus cortes.</p>
+  <button type="button" class="button" (click)="closings.reload()">Reintentar</button>
+} @else if (page(); as month) {
+  @if (month.open; as day) {
+    <a class="row open-day" [routerLink]="[day.id]">
+      <span class="main">
+        <strong>Abierto ahora: {{ day.day }}</strong>
+        <span>{{ day.opened }}</span>
+      </span>
+      <span class="money">
+        <strong>{{ day.collected }}</strong>
+        cobrado
+      </span>
+    </a>
+  }
+
+  @if (month.name) {
+    <nav class="months" aria-label="Meses">
+      <h2 aria-live="polite">{{ month.name }}</h2>
+      <button
+        type="button"
+        class="button"
+        [disabled]="!month.previousMonth"
+        (click)="goTo(month.previousMonth!)"
+      >
+        <al-icon name="back" [size]="20" />
+        {{ month.previousMonth ? monthName(month.previousMonth) : 'Anterior' }}
+      </button>
+      <button
+        type="button"
+        class="button"
+        [disabled]="!month.nextMonth"
+        (click)="goTo(month.nextMonth!)"
+      >
+        {{ month.nextMonth ? monthName(month.nextMonth) : 'Siguiente' }}
+        <al-icon name="next" [size]="20" />
+      </button>
+    </nav>
+
+    <ul class="list">
+      @for (day of month.rows; track day.id) {
+        <li>
+          <a class="row" [routerLink]="[day.id]">
+            <span class="main">
+              <strong>{{ day.day }}</strong>
+              <span class="soft">{{ day.opened }} · {{ day.closed }}</span>
+            </span>
+            <span class="tags">
+              @if (day.isPractice) {
+                <span class="tag">Práctica</span>
+              }
+              @if (day.difference; as difference) {
+                <span class="tag" [class]="difference.kind">{{ difference.text }}</span>
+              }
+            </span>
+            <span class="money">
+              <strong>{{ day.collected }}</strong>
+              cobrado
+            </span>
+          </a>
+        </li>
+      } @empty {
+        <li>No hay cortes en este mes.</li>
+      }
+    </ul>
+  } @else {
+    <p class="empty">
+      Aún no hay cortes. Cuando cierres tu primer día, aquí queda guardado para siempre.
+    </p>
+  }
+} @else {
+  <p role="status">Cargando…</p>
+}

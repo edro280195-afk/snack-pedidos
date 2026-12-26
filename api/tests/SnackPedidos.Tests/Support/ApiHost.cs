@@ -146,9 +146,10 @@ public sealed class ApiHost : IAsyncDisposable
         return (created.Id, username, password);
     }
 
-    public static async Task<Guid> HireWithPinAsync(HttpClient owner, StaffRole role, string pin = Pin, string name = "Caro") =>
+    public static async Task<Guid> HireWithPinAsync(
+        HttpClient owner, StaffRole role, string pin = Pin, string name = "Caro", bool runsSalesDay = false) =>
         (await ReadAsync<StaffCreated>(
-            owner.PostAsJsonAsync("/api/admin/staff", new CreateStaffRequest(name, role, null, pin), Json, Token))).Id;
+            owner.PostAsJsonAsync("/api/admin/staff", new CreateStaffRequest(name, role, null, pin, runsSalesDay), Json, Token))).Id;
 
     public static Task<HttpResponseMessage> EnterPinAsync(HttpClient tablet, Guid staffId, string pin = Pin) =>
         tablet.PostAsJsonAsync("/api/auth/pin", new PinSignInRequest(staffId, pin), Token);

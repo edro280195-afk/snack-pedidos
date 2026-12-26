@@ -27,7 +27,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
 
     /// <summary>Lo que se conoce del negocio B: justo lo que un curioso podría conseguir.</summary>
     private sealed record Foreign(
-        TestShop Shop, Guid CashierId, string CashierUsername, Guid DeviceId, Guid PendingPairingId, string UsedCode);
+        TestShop Shop, Guid CashierId, string CashierUsername, Guid DeviceId, Guid PendingPairingId, string UsedCode, Guid DayId);
 
     private sealed record Case(string Path, object? Body, bool MustFail, string Query = "", string Method = "GET");
 
@@ -90,6 +90,9 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["PUT /api/admin/staff/{id:guid}/pin"] = b => Rejected($"/api/admin/staff/{b.CashierId}/pin", new PinRequest("7351")),
         ["DELETE /api/admin/staff/{id:guid}/pin"] = b => Rejected($"/api/admin/staff/{b.CashierId}/pin"),
         ["POST /api/admin/staff/{id:guid}/sign-out"] = b => Rejected($"/api/admin/staff/{b.CashierId}/sign-out"),
+
+        ["GET /api/admin/closings/"] = _ => Harmless("/api/admin/closings"),
+        ["GET /api/admin/closings/{id:guid}"] = b => Rejected($"/api/admin/closings/{b.DayId}"),
 
         ["GET /api/admin/settings/"] = _ => Harmless("/api/admin/settings"),
         ["PUT /api/admin/settings/"] = _ => Harmless("/api/admin/settings", new BusinessSettings("Tienda A", true, false, false)),
@@ -253,8 +256,9 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
 
     private async Task<Foreign> CreateForeignAsync()
     {
-        var shop = await api.CreateShopAsync($"{Mark} tienda");
-        using var owner = await api.SignInAsync(shop);
+        using var store = await TestStore.CreateAsync(api, name: $"{Mark} tienda");
+        await store.SellAsync(paid: 50);
+        var (shop, owner) = (store.Shop, store.Owner);
         var (cashierId, username, _) = await api.HireAsync(owner, StaffRole.Cashier, ApiHost.Pin, $"{Mark} caja");
         await ApiHost.HireWithPinAsync(owner, StaffRole.Kitchen, name: $"{Mark} cocina");
 
@@ -262,12 +266,13 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         var pairing = await ApiHost.ReadAsync<PairingStarted>(tv.PostAsync("/api/device/pairing", null, Token));
         await ApiHost.ExpectAsync(
             HttpStatusCode.NoContent, owner.PostAsJsonAsync("/api/admin/devices/approve", new ApprovePairingRequest(pairing.Code), Token));
-        var device = Assert.Single(await ApiHost.ReadAsync<List<DeviceListItem>>(owner.GetAsync("/api/admin/devices", Token)));
+        var devices = await ApiHost.ReadAsync<List<DeviceListItem>>(owner.GetAsync("/api/admin/devices", Token));
+        var device = Assert.Single(devices, entry => entry.Role == DeviceRole.Tv);
         await ApiHost.ExpectAsync(
             HttpStatusCode.NoContent, owner.PutAsJsonAsync($"/api/admin/devices/{device.Id}", new RenameDeviceRequest($"{Mark} tele"), Token));
 
         // La tele nunca recoge su credencial: así queda una aprobación pendiente que alguien podría querer robar.
-        return new Foreign(shop, cashierId, username, device.Id, pairing.Id, pairing.Code);
+        return new Foreign(shop, cashierId, username, device.Id, pairing.Id, pairing.Code, store.DayId);
     }
 
     private async Task<HttpClient> LinkedOwnerAsync(HttpClient choosing, TestShop shop)

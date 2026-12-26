@@ -79,12 +79,36 @@
         "hasPin": false,
         "permissions": ["prepare", "count_supplies"],
         "checkedInAt": null
+      },
+      {
+        "id": "@helper",
+        "name": "Beto",
+        "color": null,
+        "role": "cashier",
+        "hasPin": false,
+        "permissions": [
+          "sell",
+          "prepare",
+          "edit_orders",
+          "see_difference",
+          "move_cash",
+          "count_supplies"
+        ],
+        "checkedInAt": null
       }
     ],
     "catalog": {
       "categories": [
-        { "id": "@snacks", "name": "Antojos", "artKey": "elote-en-vaso" },
-        { "id": "@drinks", "name": "Bebidas", "artKey": "chamoyada" }
+        {
+          "id": "@snacks",
+          "name": "Antojos",
+          "artKey": "elote-en-vaso"
+        },
+        {
+          "id": "@drinks",
+          "name": "Bebidas",
+          "artKey": "chamoyada"
+        }
       ],
       "products": [
         {
@@ -184,7 +208,10 @@
       {
         "at": "20:00:00",
         "type": "day.open",
-        "payload": { "salesDayId": "@day", "openingCash": 500 }
+        "payload": {
+          "salesDayId": "@day",
+          "openingCash": 500
+        }
       }
     ],
     "order": [
@@ -233,21 +260,31 @@
         "by": "@cook",
         "from": "kitchen",
         "type": "item.setDone",
-        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i1",
+          "done": true
+        }
       },
       {
         "at": "20:06:00",
         "by": "@cook",
         "from": "kitchen",
         "type": "item.setDone",
-        "payload": { "orderId": "@o1", "itemId": "@i2", "done": true }
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i2",
+          "done": true
+        }
       }
     ],
     "delivered": [
       {
         "at": "20:07:00",
         "type": "order.deliver",
-        "payload": { "orderId": "@o1" }
+        "payload": {
+          "orderId": "@o1"
+        }
       }
     ]
   }

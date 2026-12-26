@@ -26,7 +26,7 @@ public sealed class CommandScope(
 
     public long Revision => revision;
 
-    public Actor Actor => new(person.Id, device.Id, at);
+    public Guid DeviceId => device.Id;
 
     public Guid? OrderId { get; private set; }
 
@@ -40,8 +40,13 @@ public sealed class CommandScope(
     /// esa hora: así nadie devuelve dinero a nombre de otro con solo mandar su identificador.
     /// </summary>
     public async Task<bool> AllowsAsync(Permission permission, CancellationToken cancellationToken) =>
-        RolePermissions.Allows(person.Role, permission, business.CashierCanRefund, business.CashierSeesDifference)
+        RolePermissions.Allows(
+            person.Role, permission, new CashierGrants(business.CashierCanRefund, business.CashierSeesDifference, person.CanRunSalesDay))
         && (DevicePermissions.Allows(device.Role, permission) || await WasSignedInAsync(cancellationToken));
+
+    /// <summary>Quien responde por un cobro o por un movimiento de caja, con la constancia de si entró en este equipo.</summary>
+    public async Task<Actor> GetActorAsync(CancellationToken cancellationToken) =>
+        new(person.Id, device.Id, await WasSignedInAsync(cancellationToken), at);
 
     public async Task<bool> WasSignedInAsync(CancellationToken cancellationToken)
     {

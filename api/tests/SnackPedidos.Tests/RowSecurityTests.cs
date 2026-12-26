@@ -191,8 +191,8 @@ public sealed class RowSecurityTests(DatabaseFixture database)
         var error = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(
             connection,
             """
-            INSERT INTO sales_day (id, business_id, label_date, sequence, opened_at, opened_by, opening_cash, is_practice)
-            SELECT gen_random_uuid(), business_id, label_date, sequence + 1, now(), opened_by, 0, false FROM sales_day WHERE id = @id
+            INSERT INTO sales_day (id, business_id, label_date, sequence, opened_at, opened_by, opened_device_id, opening_cash, is_practice)
+            SELECT gen_random_uuid(), business_id, label_date, sequence + 1, now(), opened_by, opened_device_id, 0, false FROM sales_day WHERE id = @id
             """,
             database.ShopA.SalesDayId));
 

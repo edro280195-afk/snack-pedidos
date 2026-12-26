@@ -45,9 +45,10 @@ internal static partial class OrderCommands
             ? await dayOrders.MaxAsync(order => order.Folio, cancellationToken) + 1
             : payload.Folio;
 
+        var actor = await scope.GetActorAsync(cancellationToken);
         var ticket = OrderTicket.Start(
-            new NewOrder(payload.OrderId, day.Id, folio, payload.PublicToken, customerName, day.IsPractice), scope.Actor);
-        if (ticket.AddItems(items, payments, day.Id, scope.Actor) is { } problem)
+            new NewOrder(payload.OrderId, day.Id, folio, payload.PublicToken, customerName, day.IsPractice), actor);
+        if (ticket.AddItems(items, payments, day.Id, actor) is { } problem)
         {
             return problem;
         }
@@ -69,10 +70,11 @@ internal static partial class OrderCommands
             return Rejections.DayNotOpen;
         }
 
+        var actor = await scope.GetActorAsync(cancellationToken);
         var (items, rejection) = await MenuLookup.ReadItemsAsync(scope.Db, payload.Items, cancellationToken);
         return rejection ?? await scope.ChangeOrderAsync(
             payload.OrderId,
-            ticket => ticket.AddItems(items, payments, day.Id, scope.Actor),
+            ticket => ticket.AddItems(items, payments, day.Id, actor),
             ticket => $"Agregó {string.Join(", ", ticket.Items.TakeLast(items.Count).Select(CommandText.Name))}{DescribePayments(payments)}",
             cancellationToken);
     }
@@ -177,10 +179,11 @@ internal static partial class OrderCommands
             return Rejections.DayNotOpen;
         }
 
+        var actor = await scope.GetActorAsync(cancellationToken);
         var payment = new NewPayment(payload.PaymentId, payload.Method, payload.Amount, payload.Tendered, payload.Verified);
         return await scope.ChangeOrderAsync(
             payload.OrderId,
-            ticket => ticket.AddPayment(payload.Kind, payment, day.Id, scope.Actor),
+            ticket => ticket.AddPayment(payload.Kind, payment, day.Id, actor),
             _ => $"{(payload.Kind == PaymentKind.Payment ? "Cobró" : "Devolvió")} {Describe(payment)}",
             cancellationToken);
     }

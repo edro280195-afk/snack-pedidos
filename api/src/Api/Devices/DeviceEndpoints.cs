@@ -42,11 +42,7 @@ public static class DeviceEndpoints
         }
 
         var person = access.RequiredPerson;
-        if (await devices.LinkAsync(request.Role, access.Device?.Id, cancellationToken) is not var (deviceId, token))
-        {
-            return Problems.Conflict("counter_already_linked", "Ya tienes un Mostrador. Desvincúlalo en Pantallas para usar esta tableta");
-        }
-
+        var (deviceId, token) = await devices.LinkAsync(request.Role, access.Device?.Id, cancellationToken);
         AccessCookies.SetDevice(http.Response, token);
 
         // La tableta del mostrador pasa por muchas manos: la sesión del dueño no se queda abierta ahí.
@@ -73,7 +69,6 @@ public static class DeviceEndpoints
             return Results.Ok(Array.Empty<DevicePerson>());
         }
 
-        var business = access.Business!;
         var needed = device.Role switch
         {
             DeviceRole.Counter => Permission.Sell,
@@ -83,7 +78,7 @@ public static class DeviceEndpoints
         StaffRole[] roles =
         [
             .. Enum.GetValues<StaffRole>()
-                .Where(role => RolePermissions.Allows(role, needed, business.CashierCanRefund, business.CashierSeesDifference)),
+                .Where(role => RolePermissions.Allows(role, needed, CashierGrants.None)),
         ];
         var people = await db.InTransactionAsync(
             token => db.Set<StaffMember>()

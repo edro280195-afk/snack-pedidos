@@ -45,7 +45,7 @@
   }
 
   <nav aria-label="Más opciones">
-    @if (isOwner()) {
+    @if (administers()) {
       <a class="button" [class.button-primary]="!next()" routerLink="/administrar"
         ><al-icon name="sliders" [size]="22" /> Administrar</a
       >

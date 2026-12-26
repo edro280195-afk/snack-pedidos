@@ -209,6 +209,22 @@
           "hasPin": false,
           "permissions": ["prepare", "count_supplies"],
           "checkedInAt": "20:09:00"
+        },
+        {
+          "id": "@helper",
+          "name": "Beto",
+          "color": null,
+          "role": "cashier",
+          "hasPin": false,
+          "permissions": [
+            "sell",
+            "prepare",
+            "edit_orders",
+            "see_difference",
+            "move_cash",
+            "count_supplies"
+          ],
+          "checkedInAt": null
         }
       ],
       "catalog": {

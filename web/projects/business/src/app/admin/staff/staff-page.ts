@@ -41,6 +41,9 @@ import { StaffEdit } from './staff-edit';
                 @if (!person.active) {
                   <span class="tag">Sin acceso</span>
                 } @else {
+                  @if (person.canRunSalesDay) {
+                    <span class="tag">Abre y corta</span>
+                  }
                   @if (person.hasTemporaryPassword) {
                     <span class="tag attention">Aún no entra</span>
                   }

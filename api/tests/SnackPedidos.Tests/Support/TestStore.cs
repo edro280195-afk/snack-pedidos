@@ -75,7 +75,7 @@ public sealed class TestTablet(ApiHost api, HttpClient http, CookieContainer coo
     public void Dispose() => http.Dispose();
 }
 
-/// <summary>Negocio listo para vender: menú, mostrador, dueña y una cajera que ya puso su PIN.</summary>
+/// <summary>Negocio listo para vender: menú, mostrador, dueña y una cajera que ya puso su PIN y puede abrir caja.</summary>
 public sealed class TestStore : IDisposable
 {
     private readonly ApiHost _api;
@@ -103,7 +103,7 @@ public sealed class TestStore : IDisposable
     {
         var shop = await api.CreateShopAsync(name);
         var owner = await api.SignInAsync(shop);
-        var cashier = await ApiHost.HireWithPinAsync(owner, StaffRole.Cashier);
+        var cashier = await ApiHost.HireWithPinAsync(owner, StaffRole.Cashier, runsSalesDay: true);
         var store = new TestStore(api, shop, owner, await LinkAsync(api, shop, DeviceRole.Counter))
         {
             CashierId = cashier,
@@ -129,6 +129,14 @@ public sealed class TestStore : IDisposable
     }
 
     public Task<TestTablet> LinkAsync(DeviceRole role) => LinkAsync(_api, Shop, role);
+
+    /// <summary>Otra tableta con alguien ya adentro.</summary>
+    public async Task<TestTablet> LinkAsync(DeviceRole role, Guid staffId)
+    {
+        var tablet = await LinkAsync(role);
+        await ApiHost.ExpectAsync(HttpStatusCode.NoContent, ApiHost.EnterPinAsync(tablet.Http, staffId));
+        return tablet;
+    }
 
     public async Task EditAsync(Func<AppDbContext, Task> change)
     {

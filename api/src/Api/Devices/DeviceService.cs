@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
@@ -13,46 +12,16 @@ public sealed class DeviceService(
 {
     public const int MaxNameLength = 30;
 
-    /// <returns>Nulo si se pidió un mostrador y el negocio ya tiene otro.</returns>
-    public async Task<(Guid DeviceId, string Token)?> LinkAsync(DeviceRole role, Guid? replacedDeviceId, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var linked = await LinkInTransactionAsync(role, replacedDeviceId, cancellationToken);
-            if (linked is not null && replacedDeviceId is { } replaced)
-            {
-                connections.Drop(replaced);
-            }
-
-            return linked;
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { ConstraintName: "ix_device_only_one_counter" })
-        {
-            // Dos tabletas se vincularon al mismo tiempo: la base dejó pasar solo a la primera.
-            return null;
-        }
-    }
-
-    public async Task<bool> RevokeAsync(Guid deviceId, CancellationToken cancellationToken)
-    {
-        var revoked = await db.InTransactionAsync(token => RevokeInTransactionAsync(deviceId, token), cancellationToken);
-        connections.Drop(deviceId);
-        return revoked;
-    }
-
-    private async Task<(Guid DeviceId, string Token)?> LinkInTransactionAsync(
-        DeviceRole role, Guid? replacedDeviceId, CancellationToken cancellationToken)
+    /// <summary>Un negocio vincula las pantallas que necesite, también varios mostradores.</summary>
+    public async Task<(Guid DeviceId, string Token)> LinkAsync(DeviceRole role, Guid? replacedDeviceId, CancellationToken cancellationToken)
     {
         var businessId = db.CurrentBusinessId ?? throw new InvalidOperationException("No hay un negocio activo.");
         var secret = credentials.Issue(CredentialKind.Device, businessId);
-        var deviceId = await db.InTransactionAsync<Guid?>(
+        var deviceId = await db.InTransactionAsync(
             async token =>
             {
-                if (role == DeviceRole.Counter && await db.Set<Device>().AnyAsync(
-                    device => device.Role == DeviceRole.Counter && device.RevokedAt == null && device.Id != replacedDeviceId, token))
-                {
-                    return null;
-                }
+                // Una por una, para que dos tabletas vinculadas a la vez no se llamen igual: el corte dice desde cuál se cobró.
+                await db.Database.ExecuteSqlAsync($"SELECT 1 FROM business WHERE id = {businessId} FOR UPDATE", token);
 
                 // La misma tableta con otro uso no debe aparecer dos veces en la lista.
                 if (replacedDeviceId is { } replaced)
@@ -72,7 +41,19 @@ public sealed class DeviceService(
                 return device.Id;
             },
             cancellationToken);
-        return deviceId is { } id ? (id, secret.Token) : null;
+        if (replacedDeviceId is { } previous)
+        {
+            connections.Drop(previous);
+        }
+
+        return (deviceId, secret.Token);
+    }
+
+    public async Task<bool> RevokeAsync(Guid deviceId, CancellationToken cancellationToken)
+    {
+        var revoked = await db.InTransactionAsync(token => RevokeInTransactionAsync(deviceId, token), cancellationToken);
+        connections.Drop(deviceId);
+        return revoked;
     }
 
     public Task<int> EndSessionAsync(Guid sessionId, CancellationToken cancellationToken)

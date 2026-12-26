@@ -7,7 +7,9 @@ namespace SnackPedidos.Api.Commands;
 internal static class CommandText
 {
     public const int MaxCustomerName = 40;
-    public const int MaxReason = 80;
+
+    /// <summary>Alcanza para explicar lo que sea cuando se elige "Otro".</summary>
+    public const int MaxReason = 200;
 
     /// <summary>Quita espacios de sobra; vacío es nulo. Regresa falso si es demasiado largo o trae caracteres raros.</summary>
     public static bool TryClean(string? text, int maxLength, out string? clean)

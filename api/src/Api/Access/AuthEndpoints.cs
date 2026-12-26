@@ -24,7 +24,7 @@ public sealed record BusinessOption(Guid Id, string Name);
 /// <summary>Si trae negocios, falta elegir uno.</summary>
 public sealed record LoginResponse(IReadOnlyList<BusinessOption> Businesses);
 
-public sealed record MeBusiness(string Name, string Slug, bool PinEnabled);
+public sealed record MeBusiness(string Name, string Slug, string Timezone, bool PinEnabled);
 
 public sealed record MeDevice(Guid Id, string Name, DeviceRole Role);
 
@@ -69,7 +69,7 @@ public static class AuthEndpoints
         }
 
         return new MeResponse(
-            access.Business is { } business ? new MeBusiness(business.Name, business.Slug, business.PinEnabled) : null,
+            access.Business is { } business ? new MeBusiness(business.Name, business.Slug, business.Timezone, business.PinEnabled) : null,
             access.Device is { } device ? new MeDevice(device.Id, device.Name, device.Role) : null,
             access.Person is { } person
                 ? new MePerson(

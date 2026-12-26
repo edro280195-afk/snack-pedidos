@@ -1,6 +1,7 @@
 export type { DeviceRole, Permission, StaffRole } from './lib/access/roles';
 export { APP_NAME } from './lib/app-name';
 export { Brand } from './lib/brand/brand';
+export { formatMoney, formatTime, monthName, weekdayName } from './lib/format/format';
 export { Icon } from './lib/icon/icon';
 export type { IconName } from './lib/icon/icons';
 export { applyCommand } from './lib/sales/apply-command';

@@ -4,15 +4,16 @@ namespace SnackPedidos.Domain.Access;
 
 public static class RolePermissions
 {
-    public static bool Allows(StaffRole role, Permission permission, bool cashierCanRefund, bool cashierSeesDifference) =>
+    public static bool Allows(StaffRole role, Permission permission, CashierGrants grants) =>
         role switch
         {
             StaffRole.Owner => true,
             StaffRole.Manager => permission != Permission.ManageBusiness,
             StaffRole.Cashier => permission switch
             {
-                Permission.Refund => cashierCanRefund,
-                Permission.SeeDifference => cashierSeesDifference,
+                Permission.Refund => grants.CanRefund,
+                Permission.SeeDifference => grants.SeesDifference,
+                Permission.RunSalesDay => grants.RunsSalesDay,
                 Permission.ManageOperation or Permission.SeeReports or Permission.ManageBusiness => false,
                 _ => true,
             },
@@ -20,6 +21,6 @@ public static class RolePermissions
             _ => false,
         };
 
-    public static Permission[] For(StaffRole role, bool cashierCanRefund, bool cashierSeesDifference) =>
-        [.. Enum.GetValues<Permission>().Where(permission => Allows(role, permission, cashierCanRefund, cashierSeesDifference))];
+    public static Permission[] For(StaffRole role, CashierGrants grants) =>
+        [.. Enum.GetValues<Permission>().Where(permission => Allows(role, permission, grants))];
 }

@@ -39,6 +39,7 @@ export class StaffEdit {
   protected readonly name = linkedSignal(() => this.person().name);
   protected readonly role = linkedSignal(() => this.person().role);
   protected readonly active = linkedSignal(() => this.person().active);
+  protected readonly canRunSalesDay = linkedSignal(() => this.person().canRunSalesDay);
   protected readonly username = linkedSignal(() =>
     suggestUsername(this.person().name, this.slug()),
   );
@@ -51,7 +52,12 @@ export class StaffEdit {
 
   protected save(): Promise<void> {
     return this.finish('Guardado', () =>
-      this.http.put(this.url(), { name: this.name(), role: this.role(), active: this.active() }),
+      this.http.put(this.url(), {
+        name: this.name(),
+        role: this.role(),
+        active: this.active(),
+        canRunSalesDay: this.role() === 'cashier' && this.canRunSalesDay(),
+      }),
     );
   }
 

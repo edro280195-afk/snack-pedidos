@@ -33,6 +33,7 @@ public sealed record CommandBatchResult(DateTimeOffset ServerTime, long Revision
 
 public sealed record CashCountLine(decimal Denomination, int Quantity, int Attempt = 1);
 
+/// <param name="Offline">Se hizo sin internet: no se exige confirmar la entrada de la persona, y queda marcado.</param>
 public sealed record DayOpenPayload(
     Guid SalesDayId, decimal OpeningCash, IReadOnlyList<CashCountLine>? Counts = null, bool Offline = false);
 
@@ -43,7 +44,8 @@ public sealed record DayClosePayload(
     decimal CountedTransfer,
     decimal LeftForNext,
     string? DifferenceReason = null,
-    IReadOnlyList<CashCountLine>? Counts = null);
+    IReadOnlyList<CashCountLine>? Counts = null,
+    bool Offline = false);
 
 public sealed record CashMovePayload(Guid MovementId, CashMovementKind Kind, string Reason, decimal Amount);
 

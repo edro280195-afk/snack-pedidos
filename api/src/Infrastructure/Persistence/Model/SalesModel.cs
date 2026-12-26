@@ -13,6 +13,8 @@ internal static class SalesModel
         {
             day.BelongsTo<StaffMember>(nameof(SalesDay.OpenedBy));
             day.BelongsTo<StaffMember>(nameof(SalesDay.ClosedBy));
+            day.BelongsTo<Device>(nameof(SalesDay.OpenedDeviceId));
+            day.BelongsTo<Device>(nameof(SalesDay.ClosedDeviceId));
             day.HasIndex(entity => new { entity.BusinessId, entity.LabelDate, entity.Sequence }).IsUnique();
 
             // Un negocio tiene como máximo un día abierto.
@@ -34,6 +36,7 @@ internal static class SalesModel
         {
             movement.BelongsTo<SalesDay>(nameof(CashMovement.SalesDayId));
             movement.BelongsTo<StaffMember>(nameof(CashMovement.StaffMemberId));
+            movement.BelongsTo<Device>(nameof(CashMovement.DeviceId));
             movement.ToTable(table => table.HasCheckConstraint("ck_cash_movement_amount_positive", "amount > 0"));
         });
 

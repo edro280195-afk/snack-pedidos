@@ -1,0 +1,252 @@
+<a class="link back" routerLink="/administrar/cortes" [queryParams]="{ mes: day()?.month }">
+  <al-icon name="back" [size]="20" /> Cortes
+</a>
+
+@if (problem(); as message) {
+  <p role="alert">{{ message }}</p>
+  <button type="button" class="button" (click)="closing.reload()">Reintentar</button>
+} @else if (day(); as current) {
+  <header>
+    <h1>{{ current.title }}</h1>
+    @if (current.isPractice) {
+      <span class="tag">Práctica</span>
+    }
+    @if (!current.closed) {
+      <span class="tag attention">Sigue abierto</span>
+    }
+  </header>
+
+  <section class="moments" aria-label="Quién abrió y quién cerró">
+    <article>
+      <h2>Abrió {{ current.opened.person }}</h2>
+      <p>{{ where(current.opened) }}</p>
+      <p>
+        Caja chica: <strong>{{ money(current.openingCash) }}</strong>
+      </p>
+      @if (!current.opened.signedIn) {
+        <span class="tag attention">Sin confirmar</span>
+      }
+    </article>
+    @if (current.closed; as closed) {
+      <article>
+        <h2>Cerró {{ closed.person }}</h2>
+        <p>{{ where(closed) }}</p>
+        <p>
+          Dejó en caja: <strong>{{ money(current.result!.leftForNext) }}</strong>
+        </p>
+        @if (!closed.signedIn) {
+          <span class="tag attention">Sin confirmar</span>
+        }
+      </article>
+    }
+  </section>
+
+  @if (current.unconfirmed > 0) {
+    <p class="soft">
+      "Sin confirmar": se hizo sin internet y no pudimos revisar que esa persona hubiera entrado con
+      su PIN.
+    </p>
+  }
+
+  <section>
+    <h2>¿Cuadró?</h2>
+    @if (current.result; as result) {
+      <div class="scroll result">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Forma de pago</th>
+              <th scope="col" class="number">Debía haber</th>
+              <th scope="col" class="number">Contaron</th>
+              <th scope="col">Resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of current.methods; track line.method) {
+              <tr>
+                <th scope="row">{{ line.name }}</th>
+                <td class="number">{{ money(line.expected) }}</td>
+                <td class="number">{{ money(line.counted) }}</td>
+                <td>
+                  <span class="tag" [class]="line.difference.kind">{{ line.difference.text }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (result.differenceReason) {
+        <p>
+          Motivo: <strong>{{ result.differenceReason }}</strong>
+        </p>
+      }
+    } @else {
+      <p>Lo esperado se ve al hacer el corte, para que el conteo sea honesto.</p>
+    }
+  </section>
+
+  <section>
+    <h2>Quién cobró</h2>
+    @if (current.payments.length === 0) {
+      <p>No hubo cobros.</p>
+    } @else {
+      @for (group of current.groups; track group.name) {
+        <div class="scroll">
+          <table>
+            <caption>
+              {{
+                group.name
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ group.heading }}</th>
+                <th scope="col" class="number">Cobros</th>
+                <th scope="col" class="number">Efectivo</th>
+                <th scope="col" class="number">Tarjeta</th>
+                <th scope="col" class="number">Transferencia</th>
+                <th scope="col" class="number">Devolvió</th>
+                <th scope="col" class="number">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of group.lines; track line.id) {
+                <tr>
+                  <th scope="row">{{ line.name }}</th>
+                  <td class="number">{{ line.payments }}</td>
+                  <td class="number">{{ money(line.cash) }}</td>
+                  <td class="number">{{ money(line.card) }}</td>
+                  <td class="number">{{ money(line.transfer) }}</td>
+                  <td class="number">{{ money(line.refunded) }}</td>
+                  <td class="number">
+                    <strong>{{ money(total(line)) }}</strong>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </section>
+
+  @if (current.movements.length > 0) {
+    <section>
+      <h2>Dinero que entró y salió</h2>
+      <ul class="list">
+        @for (movement of current.movements; track movement.id) {
+          <li class="row">
+            <div>
+              <strong>{{ movement.reason }}</strong>
+              <span class="soft">
+                {{ movement.person }} · {{ time(movement.createdAt) }} · {{ movement.device }}
+              </span>
+            </div>
+            @if (!movement.signedIn) {
+              <span class="tag attention">Sin confirmar</span>
+            }
+            <span class="money">
+              <strong>{{ money(movement.amount) }}</strong>
+              {{ movement.kind === 'in' ? 'entró' : 'salió' }}
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (current.counts.length > 0) {
+    <section>
+      <h2>Cómo contaron el efectivo</h2>
+      <div class="counts">
+        @for (count of current.counts; track count.kind + count.attempt) {
+          <article>
+            <h3>
+              {{ count.kind === 'opening' ? 'Al abrir' : 'Al cerrar'
+              }}{{ count.attempt > 1 ? ', segundo conteo' : '' }}
+            </h3>
+            <ul>
+              @for (line of count.lines; track line.denomination) {
+                <li>
+                  <span>{{ line.quantity }} de {{ money(line.denomination) }}</span>
+                  <span>{{ money(line.quantity * line.denomination) }}</span>
+                </li>
+              }
+            </ul>
+            <p>
+              <strong>{{ money(count.total) }}</strong>
+            </p>
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  @if (current.payments.length > 0) {
+    <section>
+      <h2>Todos los cobros</h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Hora</th>
+              <th scope="col">Pedido</th>
+              <th scope="col" class="number">Cantidad</th>
+              <th scope="col">Forma de pago</th>
+              <th scope="col">Cobró</th>
+              <th scope="col">Tableta</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (payment of current.payments; track payment.id) {
+              <tr [class.void]="payment.voidedAt">
+                <td>{{ time(payment.createdAt) }}</td>
+                <td>
+                  {{ payment.order }}
+                  @if (payment.from) {
+                    <small>del {{ payment.from }}</small>
+                  }
+                </td>
+                <td class="number">
+                  {{ money(payment.kind === 'refund' ? -payment.amount : payment.amount) }}
+                  @if (payment.changeGiven) {
+                    <small>
+                      Pagó con {{ money(payment.tendered!) }}, cambio
+                      {{ money(payment.changeGiven) }}
+                    </small>
+                  }
+                </td>
+                <td>
+                  {{ payment.method }}
+                  @if (payment.voidedAt) {
+                    <span class="tag short">No cayó</span>
+                  } @else if (payment.kind === 'refund') {
+                    <span class="tag">Devolución</span>
+                  }
+                </td>
+                <td>
+                  {{ payment.person }}
+                  @if (!payment.signedIn) {
+                    <span class="tag attention">Sin confirmar</span>
+                  }
+                </td>
+                <td>{{ payment.device }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="2">Total cobrado</th>
+              <td class="number">
+                <strong>{{ money(current.total) }}</strong>
+              </td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  }
+} @else {
+  <p role="status">Cargando…</p>
+}

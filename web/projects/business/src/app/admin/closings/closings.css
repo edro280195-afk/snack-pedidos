@@ -1,0 +1,204 @@
+a.row {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.row:active {
+  background: var(--agua-suave);
+}
+
+.main > span {
+  display: block;
+}
+
+.open-day {
+  margin-bottom: 28px;
+  background: var(--agua);
+  box-shadow: none;
+}
+
+.money {
+  flex: none;
+  min-width: 96px;
+  margin-left: auto;
+  text-align: right;
+}
+
+.money strong {
+  font-size: 24px;
+}
+
+.exact {
+  background: var(--limon);
+}
+
+.over {
+  background: var(--elote);
+}
+
+.short {
+  background: var(--rojo);
+  color: var(--blanco);
+}
+
+.months {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.months h2 {
+  flex: 1 1 200px;
+  font-size: 28px;
+}
+
+.empty {
+  max-width: 34em;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tinta);
+}
+
+section {
+  margin-top: 36px;
+}
+
+section > h2 {
+  margin-bottom: 14px;
+  font-size: 26px;
+}
+
+.moments,
+.counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.moments {
+  margin: 0 0 14px;
+}
+
+article {
+  padding: 18px 20px;
+  border-radius: var(--radius-l);
+  background: var(--blanco);
+  box-shadow: inset 0 0 0 2px var(--linea);
+}
+
+article h2,
+article h3 {
+  margin-bottom: 8px;
+  font-size: 22px;
+}
+
+article ul {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+article li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+}
+
+article li + li {
+  border-top: 1px solid var(--linea);
+}
+
+.counts p {
+  font-size: 22px;
+  text-align: right;
+}
+
+/* En celular la tabla se recorre de lado sin mover la página. */
+.scroll {
+  overflow-x: auto;
+  margin-bottom: 16px;
+  border-radius: var(--radius-l);
+  background: var(--blanco);
+  box-shadow: inset 0 0 0 2px var(--linea);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+caption {
+  padding: 14px 18px 4px;
+  font-size: 19px;
+  font-weight: 800;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 12px 18px;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+thead th {
+  color: var(--gris);
+  font-weight: 600;
+}
+
+tbody tr,
+tfoot tr {
+  border-top: 1px solid var(--linea);
+}
+
+tfoot .number {
+  font-size: 20px;
+}
+
+.number {
+  text-align: right;
+}
+
+td small {
+  display: block;
+  color: var(--gris);
+  font-size: 16px;
+}
+
+.void .number {
+  text-decoration: line-through;
+}
+
+@media (max-width: 599px) {
+  a.row .main {
+    flex-basis: 100%;
+  }
+
+  .tags {
+    flex: 1;
+    padding-left: 0;
+  }
+
+  /* El resultado es lo que más importa: cabe sin recorrer la tabla. */
+  .result th,
+  .result td {
+    padding: 12px 4px;
+    white-space: normal;
+  }
+
+  .result th:first-child {
+    padding-left: 12px;
+  }
+
+  .result .tag {
+    padding: 2px 7px;
+  }
+}

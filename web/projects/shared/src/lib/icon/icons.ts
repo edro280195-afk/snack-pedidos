@@ -40,6 +40,7 @@ export const ICONS = {
     'M4 7h8M18 7h2M12 7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M4 17h2M12 17h8M6 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
   exit: 'M10 4H5v16h5M15 8l4 4-4 4M9 12h10',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  next: 'M9 5l7 7-7 7',
   back: 'M15 5l-7 7 7 7',
   undo: 'M9 5l-6 6 6 6M3 11h12a6 6 0 010 12',
 } as const;

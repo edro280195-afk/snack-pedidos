@@ -23,5 +23,9 @@ public sealed class Payment : BusinessEntity
 
     public Guid StaffMemberId { get; set; }
     public Guid DeviceId { get; set; }
+
+    /// <summary>La persona había entrado con su PIN o contraseña en esa tableta.</summary>
+    public bool SignedIn { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }

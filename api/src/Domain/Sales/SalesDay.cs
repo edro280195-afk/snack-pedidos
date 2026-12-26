@@ -9,9 +9,18 @@ public sealed class SalesDay : BusinessEntity
     public int Sequence { get; set; } = 1;
     public DateTimeOffset OpenedAt { get; set; }
     public Guid OpenedBy { get; set; }
+
+    /// <summary>Tableta desde donde se abrió.</summary>
+    public Guid OpenedDeviceId { get; set; }
+
+    /// <summary>Quien abrió había entrado con su PIN o contraseña en esa tableta. Falso si se abrió sin internet.</summary>
+    public bool OpenedSignedIn { get; set; }
+
     public decimal OpeningCash { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
     public Guid? ClosedBy { get; set; }
+    public Guid? ClosedDeviceId { get; set; }
+    public bool? ClosedSignedIn { get; set; }
     public decimal? ExpectedCash { get; set; }
     public decimal? CountedCash { get; set; }
     public decimal? ExpectedCard { get; set; }

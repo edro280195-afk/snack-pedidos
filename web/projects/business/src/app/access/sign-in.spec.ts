@@ -63,9 +63,9 @@ describe('Entrar', () => {
     await app.answer('POST', '/api/auth/login', { businesses: [] });
   });
 
-  it('quien venía a administrar llega a administrar', async () => {
+  it('quien venía a administrar llega a donde iba', async () => {
     const app = await AppHost.open(
-      '/administrar',
+      '/administrar/pantallas',
       me({ device: device('counter'), person: person({ signedInWith: 'pin' }) }),
     );
     expect(app.text).toContain('Para administrar no basta el PIN.');
@@ -73,7 +73,7 @@ describe('Entrar', () => {
     await app.answer('POST', '/api/auth/login', { businesses: [] });
     await app.answer('GET', '/api/auth/me', me({ device: device('counter'), person: person() }));
 
-    expect(app.path).toBe('/administrar/personal');
+    expect(app.path).toBe('/administrar/pantallas');
   });
 
   it('la contraseña temporal no se pide dos veces', async () => {

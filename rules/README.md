@@ -16,7 +16,8 @@ archivos comprueban que los dos lleguen al mismo resultado: cada caso corre en a
 - `setup`: puntos de partida de `shop.json`, en orden. `day` abre caja con $500; `order` crea el pedido 1 de Ana con un
   elote de $55 (`@i1`) y unas papas de $40 (`@i2`); `paid` lo cobra; `done` marca los dos hechos.
 - `steps`: quién (`by`, por omisión la cajera), desde dónde (`from`, por omisión el mostrador), a qué hora (`at`, hora UTC
-  del 20 de diciembre de 2026) y qué. `expect` es `applied` si no se indica; cualquier otro valor es el código del rechazo.
+  del 20 de diciembre de 2026) y qué. La cajera (`@cashier`) puede abrir y cortar; `@helper` trabaja en caja sin ese
+  permiso. `expect` es `applied` si no se indica; cualquier otro valor es el código del rechazo.
 - `then`: solo lo que importa del caso. En las listas sí debe coincidir la cantidad.
 - Lo que empieza con `@` es un identificador; cada lado lo convierte al suyo.
 - `only: "server"` marca lo que la tableta no puede saber sin internet.

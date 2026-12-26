@@ -76,12 +76,14 @@ public sealed class DatabaseFixture : IAsyncLifetime
         context.Add(new StaffMember { Id = shop.StaffId, Name = "Dueño", Role = StaffRole.Owner, CreatedAt = now });
         context.Add(new Category { Id = shop.CategoryId, Name = "Elotes", ArtKey = "elote" });
         context.Add(new Product { Id = shop.ProductId, CategoryId = shop.CategoryId, Name = "Elote en vaso", BasePrice = 55 });
+        context.Add(new Device { Id = shop.DeviceId, Name = "Mostrador", Role = DeviceRole.Counter, TokenHash = shop.Slug, CreatedAt = now });
         context.Add(new SalesDay
         {
             Id = shop.SalesDayId,
             LabelDate = new DateOnly(2027, 1, 1),
             OpenedAt = now,
             OpenedBy = shop.StaffId,
+            OpenedDeviceId = shop.DeviceId,
             OpeningCash = 500,
         });
         await context.SaveChangesAsync();
@@ -94,5 +96,6 @@ public sealed record Shop(string Slug)
     public Guid StaffId { get; } = Guid.CreateVersion7();
     public Guid CategoryId { get; } = Guid.CreateVersion7();
     public Guid ProductId { get; } = Guid.CreateVersion7();
+    public Guid DeviceId { get; } = Guid.CreateVersion7();
     public Guid SalesDayId { get; } = Guid.CreateVersion7();
 }

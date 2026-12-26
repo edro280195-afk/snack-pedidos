@@ -12,11 +12,11 @@ describe('Vincular esta tableta', () => {
     expect(app.path).toBe('/quien');
   });
 
-  it('si ya hay un Mostrador, dice qué hacer y no sale de aquí', async () => {
+  it('si no se pudo, dice por qué y no sale de aquí', async () => {
     const app = await AppHost.open('/vincular', me({ person: person() }));
     await app.click('Mostrador');
-    const message = 'Ya tienes un Mostrador. Desvincúlalo en Pantallas para usar esta tableta';
-    await app.reject('POST', '/api/device/link', 409, 'counter_already_linked', message);
+    const message = 'No tienes permiso para hacer esto';
+    await app.reject('POST', '/api/device/link', 403, 'not_allowed', message);
 
     expect(app.text).toContain(message);
     expect(app.path).toBe('/vincular');
@@ -28,6 +28,6 @@ describe('Vincular esta tableta', () => {
     await app.answer('POST', '/api/device/link', { id: 'equipo-admin' });
     await app.answer('GET', '/api/auth/me', me({ device: device('admin'), person: person() }));
 
-    expect(app.path).toBe('/administrar/personal');
+    expect(app.path).toBe('/administrar/cortes');
   });
 });

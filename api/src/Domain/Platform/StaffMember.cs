@@ -11,6 +11,10 @@ public sealed class StaffMember : BusinessEntity
     public string? Color { get; set; }
     public StaffRole Role { get; set; }
     public string? PinHash { get; set; }
+
+    /// <summary>Solo cuenta para quien trabaja en caja: el dueño y el encargado siempre pueden.</summary>
+    public bool CanRunSalesDay { get; set; }
+
     public bool Active { get; set; } = true;
     public DateTimeOffset CreatedAt { get; set; }
 }

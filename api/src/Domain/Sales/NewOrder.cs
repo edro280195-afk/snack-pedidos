@@ -3,7 +3,8 @@ using SnackPedidos.Domain.Catalog;
 namespace SnackPedidos.Domain.Sales;
 
 /// <summary>Quién hizo el cambio, desde qué equipo y a qué hora.</summary>
-public sealed record Actor(Guid StaffMemberId, Guid DeviceId, DateTimeOffset At);
+/// <param name="SignedIn">El servidor confirmó que esa persona había entrado en ese equipo.</param>
+public sealed record Actor(Guid StaffMemberId, Guid DeviceId, bool SignedIn, DateTimeOffset At);
 
 public sealed record NewOrder(Guid Id, Guid SalesDayId, int Folio, string PublicToken, string? CustomerName, bool IsPractice);
 

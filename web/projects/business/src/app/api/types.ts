@@ -6,6 +6,7 @@ export type { DeviceRole, Permission, StaffRole };
 export interface MeBusiness {
   readonly name: string;
   readonly slug: string;
+  readonly timezone: string;
   readonly pinEnabled: boolean;
 }
 
@@ -61,6 +62,8 @@ export interface StaffListItem {
   readonly username: string | null;
   readonly hasPin: boolean;
   readonly hasTemporaryPassword: boolean;
+  /** Solo dice algo de quien trabaja en caja: el dueño y el encargado siempre pueden. */
+  readonly canRunSalesDay: boolean;
   readonly isMe: boolean;
 }
 
@@ -77,4 +80,108 @@ export interface BusinessSettings {
   readonly pinEnabled: boolean;
   readonly cashierCanRefund: boolean;
   readonly cashierSeesDifference: boolean;
+}
+
+export type PaymentMethod = 'cash' | 'card' | 'transfer';
+
+/** Cortes de un mes. Los meses vecinos son los más cercanos que sí tienen algo. */
+export interface ClosingMonth {
+  readonly open: ClosingSummary | null;
+  readonly month: string | null;
+  readonly previousMonth: string | null;
+  readonly nextMonth: string | null;
+  readonly closings: readonly ClosingSummary[];
+}
+
+export interface ClosingSummary {
+  readonly id: string;
+  readonly labelDate: string;
+  readonly sequence: number;
+  readonly isPractice: boolean;
+  readonly openedAt: string;
+  readonly openedBy: string;
+  readonly closedAt: string | null;
+  readonly closedBy: string | null;
+  readonly collected: number;
+  readonly difference: number | null;
+}
+
+export interface ClosingMoment {
+  readonly at: string;
+  readonly person: string;
+  readonly device: string;
+  readonly signedIn: boolean;
+}
+
+export interface ClosingDetail {
+  readonly id: string;
+  readonly labelDate: string;
+  readonly sequence: number;
+  readonly isPractice: boolean;
+  readonly opened: ClosingMoment;
+  readonly openingCash: number;
+  readonly closed: ClosingMoment | null;
+  readonly result: ClosingResult | null;
+  readonly counts: readonly ClosingCount[];
+  readonly movements: readonly ClosingMovement[];
+  readonly byPerson: readonly CollectedBy[];
+  readonly byDevice: readonly CollectedBy[];
+  readonly payments: readonly ClosingPayment[];
+}
+
+export interface ClosingResult {
+  readonly methods: readonly ClosingMethod[];
+  readonly differenceReason: string | null;
+  readonly leftForNext: number;
+}
+
+export interface ClosingMethod {
+  readonly method: PaymentMethod;
+  readonly expected: number;
+  readonly counted: number;
+}
+
+export interface ClosingCount {
+  readonly kind: 'opening' | 'closing';
+  readonly attempt: number;
+  readonly total: number;
+  readonly lines: readonly { readonly denomination: number; readonly quantity: number }[];
+}
+
+export interface ClosingMovement {
+  readonly id: string;
+  readonly kind: 'in' | 'out';
+  readonly reason: string;
+  readonly amount: number;
+  readonly person: string;
+  readonly device: string;
+  readonly signedIn: boolean;
+  readonly createdAt: string;
+}
+
+export interface CollectedBy {
+  readonly id: string;
+  readonly name: string;
+  readonly payments: number;
+  readonly cash: number;
+  readonly card: number;
+  readonly transfer: number;
+  readonly refunded: number;
+}
+
+export interface ClosingPayment {
+  readonly id: string;
+  readonly folio: number;
+  readonly orderDate: string | null;
+  readonly customerName: string | null;
+  readonly kind: 'payment' | 'refund';
+  readonly method: PaymentMethod;
+  readonly amount: number;
+  readonly tendered: number | null;
+  readonly changeGiven: number | null;
+  readonly person: string;
+  readonly device: string;
+  readonly signedIn: boolean;
+  readonly voidedAt: string | null;
+  readonly createdAt: string;
 }

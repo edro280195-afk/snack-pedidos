@@ -33,6 +33,7 @@ builder.Services.AddScoped<CurrentAccess>();
 builder.Services.AddScoped<PinService>();
 builder.Services.AddScoped<DeviceService>();
 builder.Services.AddScoped<StaffService>();
+builder.Services.AddScoped<ClosingReader>();
 builder.Services.AddSingleton<PairingService>();
 builder.Services.AddSingleton<SessionService>();
 builder.Services.AddScoped<CommandProcessor>();
@@ -81,6 +82,7 @@ app.MapSync();
 app.MapDeviceAdministration();
 app.MapStaff();
 app.MapSettings();
+app.MapClosings();
 
 // Sin esto, una dirección que no existe pediría iniciar sesión.
 app.MapFallback("{*path}", () => Results.NotFound()).AllowAnonymous();

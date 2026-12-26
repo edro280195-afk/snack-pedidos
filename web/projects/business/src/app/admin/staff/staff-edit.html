@@ -43,6 +43,12 @@
     </label>
     @if (!person().isMe) {
       <app-role-picker [(role)]="role" />
+      @if (role() === 'cashier') {
+        <label class="check">
+          <input type="checkbox" name="canRunSalesDay" [(ngModel)]="canRunSalesDay" />
+          Puede abrir caja y hacer el corte
+        </label>
+      }
       <label class="check">
         <input type="checkbox" name="active" [(ngModel)]="active" />
         Puede entrar a la app

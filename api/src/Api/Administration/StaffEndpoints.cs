@@ -15,11 +15,13 @@ public sealed record StaffListItem(
     string? Username,
     bool HasPin,
     bool HasTemporaryPassword,
+    bool CanRunSalesDay,
     bool IsMe);
 
-public sealed record CreateStaffRequest(string Name, StaffRole Role, string? Username, string? Pin);
+/// <param name="CanRunSalesDay">Abrir caja y hacer corte. Solo se guarda para quien trabaja en caja.</param>
+public sealed record CreateStaffRequest(string Name, StaffRole Role, string? Username, string? Pin, bool CanRunSalesDay = false);
 
-public sealed record UpdateStaffRequest(string Name, StaffRole Role, bool Active);
+public sealed record UpdateStaffRequest(string Name, StaffRole Role, bool Active, bool CanRunSalesDay = false);
 
 public sealed record GiveUserRequest(string Username);
 

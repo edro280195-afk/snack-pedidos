@@ -31,6 +31,13 @@ internal static class DayCommands
             return Rejections.DayAlreadyOpen;
         }
 
+        // Sin internet no hay cómo confirmarlo: se acepta, porque todas las ventas del día dependen de esto, y queda marcado.
+        var actor = await scope.GetActorAsync(cancellationToken);
+        if (!actor.SignedIn && !payload.Offline)
+        {
+            return Rejections.SignInRequired;
+        }
+
         // Si la tableta abrió sin internet ya está vendiendo: ese día se respeta hasta su corte.
         if (scope.Business.PlanStatus == PlanStatus.Suspended && !payload.Offline)
         {
@@ -48,7 +55,9 @@ internal static class DayCommands
             LabelDate = labelDate,
             Sequence = (lastSequence ?? 0) + 1,
             OpenedAt = scope.At,
-            OpenedBy = scope.Person.Id,
+            OpenedBy = actor.StaffMemberId,
+            OpenedDeviceId = actor.DeviceId,
+            OpenedSignedIn = actor.SignedIn,
             OpeningCash = payload.OpeningCash,
             IsPractice = scope.Business.PlanStatus == PlanStatus.Practice,
         });
@@ -84,6 +93,12 @@ internal static class DayCommands
             return Rejections.DayClosed;
         }
 
+        var actor = await scope.GetActorAsync(cancellationToken);
+        if (!actor.SignedIn && !payload.Offline)
+        {
+            return Rejections.SignInRequired;
+        }
+
         if (await FindBlockerAsync(scope, cancellationToken) is { } blocker)
         {
             return blocker;
@@ -106,7 +121,9 @@ internal static class DayCommands
         }
 
         day.ClosedAt = scope.At > day.OpenedAt ? scope.At : day.OpenedAt;
-        day.ClosedBy = scope.Person.Id;
+        day.ClosedBy = actor.StaffMemberId;
+        day.ClosedDeviceId = actor.DeviceId;
+        day.ClosedSignedIn = actor.SignedIn;
         day.ExpectedCash = expected.Cash;
         day.CountedCash = counted.Cash;
         day.ExpectedCard = expected.Card;
@@ -141,6 +158,7 @@ internal static class DayCommands
             return Rejections.DayNotOpen;
         }
 
+        var actor = await scope.GetActorAsync(cancellationToken);
         scope.Db.Add(new CashMovement
         {
             Id = payload.MovementId,
@@ -148,7 +166,9 @@ internal static class DayCommands
             Kind = payload.Kind,
             Reason = reason,
             Amount = payload.Amount,
-            StaffMemberId = scope.Person.Id,
+            StaffMemberId = actor.StaffMemberId,
+            DeviceId = actor.DeviceId,
+            SignedIn = actor.SignedIn,
             CreatedAt = scope.At,
         });
         return null;

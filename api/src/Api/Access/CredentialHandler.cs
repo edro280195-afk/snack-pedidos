@@ -90,7 +90,13 @@ public sealed class CredentialHandler(
 
         var business = await db.Set<Business>()
             .Select(entity => new AccessBusiness(
-                entity.Id, entity.Name, entity.Slug, entity.PinEnabled, entity.CashierCanRefund, entity.CashierSeesDifference))
+                entity.Id,
+                entity.Name,
+                entity.Slug,
+                entity.Timezone,
+                entity.PinEnabled,
+                entity.CashierCanRefund,
+                entity.CashierSeesDifference))
             .SingleAsync(cancellationToken);
         return (business, device, person);
     }
@@ -161,6 +167,7 @@ public sealed class CredentialHandler(
             row.Session.Method,
             row.Staff.UserId is not null,
             row.Staff.PinHash is not null,
-            row.MustChangePassword);
+            row.MustChangePassword,
+            row.Staff.CanRunSalesDay);
     }
 }

@@ -55,6 +55,7 @@ public sealed class StaffService(
                     user == null ? null : user.Username,
                     staff.PinHash != null,
                     user != null && user.MustChangePassword,
+                    staff.CanRunSalesDay,
                     staff.Id == me)).ToListAsync(token),
             cancellationToken);
     }
@@ -108,6 +109,7 @@ public sealed class StaffService(
                         Color = StaffColors.ForPosition(count),
                         Role = request.Role,
                         PinHash = pinHash,
+                        CanRunSalesDay = request.CanRunSalesDay && request.Role == StaffRole.Cashier,
                         CreatedAt = now,
                     });
                     await db.SaveChangesAsync(token);
@@ -159,6 +161,7 @@ public sealed class StaffService(
                 person.Name = request.Name.Trim();
                 person.Role = request.Role;
                 person.Active = request.Active;
+                person.CanRunSalesDay = request.CanRunSalesDay && request.Role == StaffRole.Cashier;
                 await db.SaveChangesAsync(token);
                 if (!request.Active)
                 {

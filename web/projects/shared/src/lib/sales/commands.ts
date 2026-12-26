@@ -48,6 +48,8 @@ export interface CommandPayloads {
     readonly leftForNext: number;
     readonly differenceReason?: string | null;
     readonly counts?: readonly CashCountLine[];
+    /** Se cerró sin internet: el servidor lo acepta y lo marca como no confirmado. */
+    readonly offline?: boolean;
   };
   readonly 'cash.move': {
     readonly movementId: string;
