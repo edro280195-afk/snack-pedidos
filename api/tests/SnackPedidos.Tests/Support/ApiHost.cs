@@ -1,0 +1,180 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using SnackPedidos.Api.Access;
+using SnackPedidos.Api.Administration;
+using SnackPedidos.Api.Devices;
+using SnackPedidos.Domain.Platform;
+using SnackPedidos.Infrastructure.Access;
+using SnackPedidos.Infrastructure.Persistence;
+using SnackPedidos.Infrastructure.Platform;
+
+namespace SnackPedidos.Tests.Support;
+
+public sealed record TestShop(Guid BusinessId, string Slug, string Owner, string Password);
+
+/// <summary>La API completa contra PostgreSQL real. Cada prueba abre sus propios negocios.</summary>
+public sealed class ApiHost : IAsyncDisposable
+{
+    public const string AppOrigin = "https://negocio.ejemplo.test";
+    public const string Pin = "4826";
+    private const string IpHeader = "X-Prueba-Ip";
+
+    // Cada prueba entra muchas veces. La cuenta real se comprueba aparte, en CredentialTests.
+    private const int FewIterations = 1_000;
+    private static int _lastNumber;
+
+    private readonly WebApplicationFactory<Program> _factory;
+    private readonly ServiceProvider _platform;
+
+    public ApiHost(DatabaseFixture database)
+    {
+        var keys = NewKeys();
+        var hasher = new SecretHasher(keys, FewIterations);
+        _factory = Create(database.AppConnection, keys).WithWebHostBuilder(host =>
+            host.ConfigureTestServices(services => services
+                .Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock))
+                .Replace(ServiceDescriptor.Singleton(hasher))));
+
+        // Igual que los comandos de administración: conexión de migraciones y las mismas llaves.
+        _platform = new ServiceCollection()
+            .AddSingleton<TimeProvider>(Clock)
+            .AddPersistence(database.AdminConnection)
+            .AddAccess(keys)
+            .Replace(ServiceDescriptor.Singleton(hasher))
+            .AddSingleton<BusinessService>()
+            .BuildServiceProvider();
+    }
+
+    public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower) },
+    };
+
+    public TestClock Clock { get; } = new();
+
+    public IServiceProvider Services => _factory.Services;
+
+    public BusinessService Platform => _platform.GetRequiredService<BusinessService>();
+
+    public T PlatformService<T>()
+        where T : notnull => _platform.GetRequiredService<T>();
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public static WebApplicationFactory<Program> Create(string connection, AccessKeys? keys = null)
+    {
+        var used = keys ?? NewKeys();
+        return new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
+        {
+            host.UseEnvironment("Testing");
+            host.UseSetting("ConnectionStrings:App", connection);
+            host.UseSetting("App:AllowedOrigins", AppOrigin);
+            host.UseSetting("App:ClientIpHeader", IpHeader);
+            host.UseSetting(AccessKeys.SigningName, Convert.ToBase64String(used.Signing));
+            host.UseSetting(AccessKeys.PepperName, Convert.ToBase64String(used.Pepper));
+            host.UseSetting(AccessKeys.EncryptionName, Convert.ToBase64String(used.Encryption));
+        });
+    }
+
+    public static string Unique(string prefix) => $"{prefix}-{Interlocked.Increment(ref _lastNumber).ToString(CultureInfo.InvariantCulture)}";
+
+    /// <summary>Un navegador nuevo, con sus propias cookies y su propia dirección.</summary>
+    public HttpClient OpenBrowser()
+    {
+        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://api.ejemplo.test") });
+        client.DefaultRequestHeaders.Add(IpHeader, Unique("ip"));
+        client.DefaultRequestHeaders.Add("Origin", AppOrigin);
+        return client;
+    }
+
+    /// <summary>Negocio nuevo cuyo dueño ya cambió la contraseña temporal.</summary>
+    public async Task<TestShop> CreateShopAsync(string name = "Elotes de prueba")
+    {
+        var slug = Unique("tienda");
+        var owner = Unique("duena");
+        var created = await Platform.CreateAsync(new NewBusiness(name, slug, "America/Matamoros", owner, "Ana"), Token);
+        var shop = new TestShop(created.BusinessId, slug, owner, Unique("Mazorca-dulce"));
+        await ReplaceTemporaryPasswordAsync(owner, created.TemporaryPassword!, shop.Password);
+        return shop;
+    }
+
+    public async Task ReplaceTemporaryPasswordAsync(string username, string temporary, string password)
+    {
+        using var browser = await SignInAsync(username, temporary);
+        await ExpectAsync(HttpStatusCode.NoContent, browser.PostAsJsonAsync("/api/auth/change-password", new ChangePasswordRequest(temporary, password), Token));
+    }
+
+    public Task<HttpClient> SignInAsync(TestShop shop) => SignInAsync(shop.Owner, shop.Password);
+
+    public async Task<HttpClient> SignInAsync(string username, string password, HttpClient? browser = null)
+    {
+        browser ??= OpenBrowser();
+        await ExpectAsync(HttpStatusCode.OK, browser.PostAsJsonAsync("/api/auth/login", new LoginRequest(username, password), Token));
+        return browser;
+    }
+
+    /// <summary>Tableta vinculada al negocio, todavía sin nadie adentro.</summary>
+    public async Task<HttpClient> LinkTabletAsync(TestShop shop, DeviceRole role = DeviceRole.Counter)
+    {
+        var tablet = await SignInAsync(shop);
+        await ExpectAsync(HttpStatusCode.NoContent, tablet.PostAsJsonAsync("/api/device/link", new LinkDeviceRequest(role), Json, Token));
+        return tablet;
+    }
+
+    /// <summary>Persona con usuario propio y contraseña definitiva.</summary>
+    public async Task<(Guid Id, string Username, string Password)> HireAsync(HttpClient owner, StaffRole role, string? pin = null, string name = "Beto")
+    {
+        var username = Unique("persona");
+        var created = await ReadAsync<StaffCreated>(
+            owner.PostAsJsonAsync("/api/admin/staff", new CreateStaffRequest(name, role, username, pin), Json, Token));
+        var password = Unique("Papas-con-queso");
+        await ReplaceTemporaryPasswordAsync(username, created.TemporaryPassword!, password);
+        return (created.Id, username, password);
+    }
+
+    public static async Task<Guid> HireWithPinAsync(HttpClient owner, StaffRole role, string pin = Pin, string name = "Caro") =>
+        (await ReadAsync<StaffCreated>(
+            owner.PostAsJsonAsync("/api/admin/staff", new CreateStaffRequest(name, role, null, pin), Json, Token))).Id;
+
+    public static Task<HttpResponseMessage> EnterPinAsync(HttpClient tablet, Guid staffId, string pin = Pin) =>
+        tablet.PostAsJsonAsync("/api/auth/pin", new PinSignInRequest(staffId, pin), Token);
+
+    public static Task<MeResponse> MeAsync(HttpClient browser) => ReadAsync<MeResponse>(browser.GetAsync("/api/auth/me", Token));
+
+    public static async Task<T> ReadAsync<T>(Task<HttpResponseMessage> request)
+    {
+        using var response = await request;
+        var text = await response.Content.ReadAsStringAsync(Token);
+        Assert.True(response.IsSuccessStatusCode, $"{(int)response.StatusCode}: {text}");
+        return JsonSerializer.Deserialize<T>(text, Json)!;
+    }
+
+    /// <summary>Revisa el resultado y, si es un error, regresa su código.</summary>
+    public static async Task<string?> ExpectAsync(HttpStatusCode expected, Task<HttpResponseMessage> request)
+    {
+        using var response = await request;
+        var text = await response.Content.ReadAsStringAsync(Token);
+        Assert.True(expected == response.StatusCode, $"Se esperaba {(int)expected} y llegó {(int)response.StatusCode}: {text}");
+        return response.IsSuccessStatusCode || text.Length == 0
+            ? null
+            : JsonDocument.Parse(text).RootElement.TryGetProperty("code", out var code) ? code.GetString() : null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _platform.DisposeAsync();
+        await _factory.DisposeAsync();
+    }
+
+    private static AccessKeys NewKeys() =>
+        new(RandomNumberGenerator.GetBytes(32), RandomNumberGenerator.GetBytes(32), RandomNumberGenerator.GetBytes(32));
+}

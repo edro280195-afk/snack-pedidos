@@ -13,6 +13,16 @@
   --noche: #101a33;
   --gris: #4f5b73;
   --blanco: #fff;
+  --velo: rgb(16 26 51 / 60%); /* Detrás de una hoja abierta. */
+  --sombra: rgb(16 26 51 / 24%);
+
+  /* Reconocer a cada persona. El nombre del color lo reparte la API. */
+  --persona-elote: #ffc833;
+  --persona-agua: #85ced1;
+  --persona-durazno: #f7b4a3;
+  --persona-limon: #b9dc45;
+  --persona-uva: #cdb6e8;
+  --persona-cielo: #9fd3e6;
 
   --font-display: 'Lilita One', 'Arial Black', sans-serif;
   --font-text: 'Figtree', system-ui, sans-serif;

@@ -18,3 +18,12 @@ services:
         sync: false
       - key: App__AllowedOrigins
         sync: false
+      - key: Auth__SigningKey
+        sync: false
+      - key: Auth__TokenPepper
+        sync: false
+      - key: Secrets__EncryptionKey
+        sync: false
+      # Dirección real del visitante, para los límites por origen.
+      - key: App__ClientIpHeader
+        value: CF-Connecting-IP

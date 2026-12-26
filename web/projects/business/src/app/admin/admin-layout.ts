@@ -1,0 +1,42 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Icon, IconName } from 'shared';
+import { Session } from '../session/session';
+
+interface Section {
+  readonly path: string;
+  readonly name: string;
+  readonly icon: IconName;
+}
+
+@Component({
+  selector: 'app-admin-layout',
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, Icon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './admin-layout.css',
+  template: `
+    <nav aria-label="Administrar">
+      <p>{{ session.business()?.name }}</p>
+      @for (section of sections; track section.path) {
+        <a
+          [routerLink]="section.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: section.path === '/' }"
+          ariaCurrentWhenActive="page"
+        >
+          <al-icon [name]="section.icon" [size]="26" /> {{ section.name }}
+        </a>
+      }
+    </nav>
+    <main><router-outlet /></main>
+  `,
+})
+export class AdminLayout {
+  protected readonly session = inject(Session);
+  protected readonly sections: readonly Section[] = [
+    { path: '/administrar/personal', name: 'Personal', icon: 'people' },
+    { path: '/administrar/pantallas', name: 'Pantallas', icon: 'tablet' },
+    { path: '/administrar/ajustes', name: 'Ajustes', icon: 'sliders' },
+    { path: '/', name: 'Inicio', icon: 'back' },
+  ];
+}

@@ -1,0 +1,40 @@
+import { Me } from '../api/types';
+import { AppHost, cashier, device, me, NOBODY, person } from '../testing/app-host';
+
+const temporary = me({ person: person({ mustChangePassword: true }) });
+const ownerWithPin = me({ device: device('counter'), person: person({ signedInWith: 'pin' }) });
+const ownerWithPassword = me({ person: person() });
+const cashierInside = me({ device: device('counter'), person: cashier() });
+const counter = me({ device: device('counter') });
+const tv = me({ device: device('tv') });
+
+describe('A dónde llega cada quien', () => {
+  const cases: readonly (readonly [string, string, Me, string])[] = [
+    ['sin sesión, el inicio lleva a entrar', '/', NOBODY, '/entrar'],
+    ['sin sesión no se administra', '/administrar/personal', NOBODY, '/entrar'],
+    ['con contraseña temporal solo se puede crear otra', '/', temporary, '/cambiar-contrasena'],
+    ['ni siquiera por administrar', '/administrar/ajustes', temporary, '/cambiar-contrasena'],
+    ['quien ya entró no vuelve a entrar', '/entrar', ownerWithPassword, '/'],
+    ['quien ya cambió su contraseña no la repite', '/cambiar-contrasena', ownerWithPassword, '/'],
+    ['una tableta en reposo pregunta quién eres', '/', counter, '/quien'],
+    ['en una tableta también se entra con usuario', '/entrar', counter, '/entrar'],
+    ['caja no administra', '/administrar/personal', cashierInside, '/'],
+    ['caja no vincula equipos', '/vincular', cashierInside, '/'],
+    [
+      'el dueño con PIN pone su contraseña para administrar',
+      '/administrar/personal',
+      ownerWithPin,
+      '/entrar?para=administrar',
+    ],
+    ['una tele solo es una tele', '/', tv, '/tele'],
+    ['ni para entrar', '/entrar', tv, '/tele'],
+    ['quien tiene sesión no convierte su equipo en tele', '/tele', ownerWithPassword, '/'],
+    ['una dirección que no existe lleva al inicio', '/no-existe', NOBODY, '/entrar'],
+  ];
+
+  it.each(cases)('%s', async (_, path, current, expected) => {
+    const app = await AppHost.open(path, current);
+
+    expect(app.path).toBe(expected);
+  });
+});

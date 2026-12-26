@@ -1,57 +1,42 @@
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { APP_NAME } from 'shared';
-import { API_URL } from '../api-base-url';
-import { Home } from './home';
+import { AppHost, cashier, device, me, person } from '../testing/app-host';
 
-describe('Home', () => {
-  let fixture: ComponentFixture<Home>;
-  let http: HttpTestingController;
-
-  const text = () => (fixture.nativeElement as HTMLElement).textContent;
-  const button = () => (fixture.nativeElement as HTMLElement).querySelector('button');
-  const request = () => http.expectOne('https://api.ejemplo.test/health');
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [
-        provideHttpClientTesting(),
-        { provide: API_URL, useValue: 'https://api.ejemplo.test' },
-      ],
-    });
-    http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(Home);
-    fixture.detectChanges();
-  });
+describe('Inicio', () => {
+  const width = window.innerWidth;
 
   afterEach(() => {
-    http.verify();
+    window.innerWidth = width;
   });
 
-  it('muestra el nombre y avisa que está conectando', () => {
-    expect(text()).toContain(APP_NAME);
-    expect(text()).toContain('Conectando…');
-    request();
+  it('guía al dueño por lo que falta, un paso a la vez', async () => {
+    const app = await AppHost.open('/', me({ person: person({ hasPin: false }) }));
+
+    expect(app.page.querySelector('.next')?.textContent).toContain('Crea tu PIN');
+    expect(app.text).toContain('Vincula esta tableta');
   });
 
-  it('dice Conectado cuando la API responde', async () => {
-    request().flush({ status: 'ok' });
-    await fixture.whenStable();
+  it('en su celular no le propone vincularlo', async () => {
+    window.innerWidth = 375;
+    const app = await AppHost.open('/', me({ person: person({ hasPin: false }) }));
 
-    expect(text()).toContain('Conectado');
-    expect(button()).toBeNull();
+    expect(app.text).toContain('Crea tu PIN');
+    expect(app.text).not.toContain('Vincula esta tableta');
   });
 
-  it('sin conexión dice qué hacer y permite reintentar', async () => {
-    request().error(new ProgressEvent('error'));
-    await fixture.whenStable();
-    expect(text()).toContain('Revisa tu internet e intenta de nuevo.');
+  it('con todo listo, administrar es lo principal', async () => {
+    const app = await AppHost.open('/', me({ device: device('admin'), person: person() }));
 
-    button()?.click();
-    fixture.detectChanges();
-    request().flush({ status: 'ok' });
-    await fixture.whenStable();
+    expect(app.text).not.toContain('Para empezar');
+    expect(app.control('Administrar').classList).toContain('button-primary');
+  });
 
-    expect(text()).toContain('Conectado');
+  it('caja no ve administrar y puede cambiar de persona', async () => {
+    const app = await AppHost.open('/', me({ device: device('counter'), person: cashier() }));
+    expect(app.text).not.toContain('Administrar');
+
+    await app.click('Cambiar persona');
+    await app.answer('POST', '/api/auth/logout');
+    await app.answer('GET', '/api/auth/me', me({ device: device('counter') }));
+
+    expect(app.path).toBe('/quien');
   });
 });

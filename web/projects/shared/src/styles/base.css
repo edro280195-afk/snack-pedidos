@@ -55,6 +55,7 @@ button {
   background: var(--agua-suave);
   color: var(--tinta);
   font-weight: 700;
+  text-decoration: none;
   transition: transform var(--motion);
 }
 

@@ -1,0 +1,112 @@
+<header>
+  <h1>Pantallas</h1>
+</header>
+
+@if (devices.error()) {
+  <p>No pudimos cargar tus pantallas.</p>
+  <button type="button" class="button" (click)="devices.reload()">Reintentar</button>
+} @else {
+  <ul class="list" [attr.aria-busy]="devices.isLoading()">
+    @for (row of rows(); track row.device.id) {
+      <li class="row">
+        <al-icon [name]="row.text.icon" [size]="34" />
+        <div>
+          <strong>{{ row.device.name }}</strong>
+          <span class="soft">{{ row.text.name }} · {{ row.signal }}</span>
+        </div>
+        @if (row.device.isThisDevice) {
+          <span class="tag">Esta pantalla</span>
+        }
+        <button type="button" class="button" (click)="edit(row.device)">Editar</button>
+      </li>
+    } @empty {
+      <li>{{ devices.isLoading() ? 'Cargando…' : 'Aún no hay pantallas.' }}</li>
+    }
+  </ul>
+  <p class="soft hint">
+    ¿Una tableta? Ábrela, entra con tu usuario y toca <strong>Vincula esta tableta</strong>.
+  </p>
+}
+
+<button type="button" class="button button-primary main-action" (click)="addTv()">
+  <al-icon name="tv" [size]="22" /> Agregar tele
+</button>
+
+@if (addingTv()) {
+  <app-sheet heading="Agregar tele" (closed)="close()">
+    <form (ngSubmit)="approve()">
+      <p>En la tele abre esta misma página y toca <strong>Usar como tele</strong>.</p>
+      <label class="field">
+        Código de la tele
+        <input
+          class="input"
+          name="code"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="7"
+          placeholder="000 000"
+          required
+          [(ngModel)]="code"
+        />
+      </label>
+      <app-problem-note [message]="action.problem()" />
+      <button
+        type="submit"
+        class="button button-primary"
+        [disabled]="action.busy() || code().length < 6"
+      >
+        Vincular
+      </button>
+    </form>
+  </app-sheet>
+}
+
+@if (editing(); as device) {
+  <app-sheet [heading]="device.name" (closed)="close()">
+    @if (confirming()) {
+      <div class="stack">
+        <p>
+          {{ device.name }} dejará de funcionar y saldrá quien esté adentro. Para usarla otra vez
+          hay que vincularla de nuevo.
+        </p>
+        <app-problem-note [message]="action.problem()" />
+        <div class="actions">
+          <button type="button" class="button" (click)="confirming.set(false)">No, dejarla</button>
+          <button
+            type="button"
+            class="button danger"
+            [disabled]="action.busy()"
+            (click)="unlink(device)"
+          >
+            Sí, desvincular
+          </button>
+        </div>
+      </div>
+    } @else {
+      <form (ngSubmit)="rename(device)">
+        <label class="field">
+          Nombre
+          <input
+            class="input"
+            name="name"
+            autocomplete="off"
+            maxlength="30"
+            required
+            [(ngModel)]="name"
+          />
+        </label>
+        <app-problem-note [message]="action.problem()" />
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="action.busy() || name().trim().length < 2"
+        >
+          Guardar
+        </button>
+        <button type="button" class="button danger" (click)="confirming.set(true)">
+          Desvincular
+        </button>
+      </form>
+    }
+  </app-sheet>
+}

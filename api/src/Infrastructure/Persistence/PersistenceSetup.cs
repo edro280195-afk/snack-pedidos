@@ -11,7 +11,9 @@ public static class PersistenceSetup
     {
         services.AddScoped<BusinessContext>();
         services.AddScoped<IBusinessContext>(provider => provider.GetRequiredService<BusinessContext>());
-        services.AddDbContext<AppDbContext>(options => Configure(options, connectionString));
+        services.AddDbContext<AppDbContext>(
+            options => Configure(options, connectionString), ServiceLifetime.Scoped, ServiceLifetime.Singleton);
+        services.AddSingleton<BusinessDatabase>();
         services.AddSingleton(new DatabaseProbe(connectionString));
         return services;
     }

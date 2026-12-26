@@ -1,12 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using SnackPedidos.Api.Configuration;
 using SnackPedidos.Api.Health;
 using SnackPedidos.Infrastructure.Persistence;
+using SnackPedidos.Tests.Support;
 
 namespace SnackPedidos.Tests;
 
@@ -17,7 +16,7 @@ public sealed class ApiStartupTests(DatabaseFixture database)
     [Fact]
     public async Task Con_la_base_lista_responde_ok()
     {
-        await using var api = CreateApi(database.AppConnection);
+        await using var api = ApiHost.Create(database.AppConnection);
         using var client = api.CreateClient();
 
         Assert.Equal("ok", (await client.GetFromJsonAsync<HealthResponse>("/health", Token))!.Status);
@@ -27,7 +26,7 @@ public sealed class ApiStartupTests(DatabaseFixture database)
     [Fact]
     public async Task No_arranca_con_el_rol_administrador()
     {
-        await using var api = CreateApi(database.AdminConnection);
+        await using var api = ApiHost.Create(database.AdminConnection);
 
         var error = Assert.Throws<InvalidOperationException>(() => api.CreateClient());
 
@@ -43,7 +42,7 @@ public sealed class ApiStartupTests(DatabaseFixture database)
             await create.ExecuteNonQueryAsync(Token);
         }
 
-        await using var api = CreateApi(new NpgsqlConnectionStringBuilder(database.AppConnection) { Database = "sin_migrar" }.ConnectionString);
+        await using var api = ApiHost.Create(new NpgsqlConnectionStringBuilder(database.AppConnection) { Database = "sin_migrar" }.ConnectionString);
 
         var error = Assert.Throws<InvalidOperationException>(() => api.CreateClient());
 
@@ -53,7 +52,7 @@ public sealed class ApiStartupTests(DatabaseFixture database)
     [Fact]
     public async Task Si_la_base_se_cae_la_api_sigue_viva_y_lo_dice()
     {
-        await using var api = CreateApi("Host=127.0.0.1;Port=1;Database=x;Username=app_runtime;Password=x");
+        await using var api = ApiHost.Create("Host=127.0.0.1;Port=1;Database=x;Username=app_runtime;Password=x");
         using var client = api.CreateClient();
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health", Token)).StatusCode);
@@ -63,7 +62,7 @@ public sealed class ApiStartupTests(DatabaseFixture database)
     [Fact]
     public async Task Los_errores_llegan_en_espanol()
     {
-        await using var api = CreateApi(database.AppConnection);
+        await using var api = ApiHost.Create(database.AppConnection);
         using var client = api.CreateClient();
 
         var response = await client.GetAsync("/no-existe", Token);
@@ -75,7 +74,7 @@ public sealed class ApiStartupTests(DatabaseFixture database)
     [Fact]
     public async Task Solo_las_apps_permitidas_pueden_llamar_desde_el_navegador()
     {
-        await using var api = CreateApi(database.AppConnection);
+        await using var api = ApiHost.Create(database.AppConnection);
         using var client = api.CreateClient();
 
         Assert.True(await AllowsAsync(client, "https://negocio.ejemplo.test"));
@@ -89,6 +88,9 @@ public sealed class ApiStartupTests(DatabaseFixture database)
 
         Assert.Contains("ConnectionStrings__App", error.Message, StringComparison.Ordinal);
         Assert.Contains("App__AllowedOrigins", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Auth__SigningKey", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Auth__TokenPepper", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Secrets__EncryptionKey", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -106,12 +108,4 @@ public sealed class ApiStartupTests(DatabaseFixture database)
         var response = await client.SendAsync(request, Token);
         return response.Headers.TryGetValues("Access-Control-Allow-Origin", out var values) && values.Contains(origin);
     }
-
-    private static WebApplicationFactory<Program> CreateApi(string connection) =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
-        {
-            host.UseEnvironment("Testing");
-            host.UseSetting("ConnectionStrings:App", connection);
-            host.UseSetting("App:AllowedOrigins", "https://negocio.ejemplo.test");
-        });
 }

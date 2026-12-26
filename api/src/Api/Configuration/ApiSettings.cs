@@ -1,7 +1,9 @@
+using SnackPedidos.Infrastructure.Access;
+
 namespace SnackPedidos.Api.Configuration;
 
 /// <summary>Configuración obligatoria. Si falta algo, la API no arranca y dice exactamente qué.</summary>
-public sealed record ApiSettings(string AppConnection, string[] AllowedOrigins)
+public sealed record ApiSettings(string AppConnection, string[] AllowedOrigins, AccessKeys Keys, string? ClientIpHeader)
 {
     public static ApiSettings Read(IConfiguration configuration)
     {
@@ -25,8 +27,11 @@ public sealed record ApiSettings(string AppConnection, string[] AllowedOrigins)
             problems.Add($"App__AllowedOrigins tiene una dirección no válida: {origin}. Ejemplo: https://negocio.ejemplo.com");
         }
 
+        var keys = AccessKeys.Read(name => configuration[name], problems);
+        var clientIpHeader = configuration["App:ClientIpHeader"] is { Length: > 0 } header ? header : null;
+
         return problems.Count == 0
-            ? new ApiSettings(connection!, origins)
+            ? new ApiSettings(connection!, origins, keys!, clientIpHeader)
             : throw new InvalidOperationException(
                 "La API no puede arrancar:" + Environment.NewLine + string.Join(Environment.NewLine, problems.Select(problem => $"- {problem}")));
     }

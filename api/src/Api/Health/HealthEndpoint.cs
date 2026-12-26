@@ -9,7 +9,7 @@ public static class HealthEndpoint
     public static void MapHealth(this IEndpointRouteBuilder routes)
     {
         // Render consulta esta ruta cada pocos segundos. No toca la base para que Neon pueda descansar.
-        routes.MapGet("/health", () => new HealthResponse("ok"));
+        routes.MapGet("/health", () => new HealthResponse("ok")).AllowAnonymous();
 
         routes.MapGet("/health/database", async (DatabaseStatus database, CancellationToken cancellationToken) =>
         {
@@ -24,6 +24,6 @@ public static class HealthEndpoint
             return Results.Json(
                 new HealthResponse(status),
                 statusCode: state == DatabaseState.Ready ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
-        });
+        }).AllowAnonymous();
     }
 }

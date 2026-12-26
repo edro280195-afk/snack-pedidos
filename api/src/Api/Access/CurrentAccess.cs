@@ -1,0 +1,46 @@
+using SnackPedidos.Domain.Access;
+using SnackPedidos.Domain.Platform;
+
+namespace SnackPedidos.Api.Access;
+
+public sealed record AccessPerson(
+    Guid StaffMemberId,
+    Guid SessionId,
+    Guid? UserId,
+    string Name,
+    string? Color,
+    StaffRole Role,
+    SignInMethod Method,
+    bool HasUser,
+    bool HasPin,
+    bool MustChangePassword);
+
+public sealed record AccessDevice(Guid Id, string Name, DeviceRole Role);
+
+public sealed record AccessBusiness(
+    Guid Id, string Name, string Slug, bool PinEnabled, bool CashierCanRefund, bool CashierSeesDifference);
+
+/// <summary>Quién llama, desde qué equipo y de qué negocio. Todo sale de las credenciales, nunca de lo que mande el cliente.</summary>
+public sealed class CurrentAccess
+{
+    public AccessBusiness? Business { get; private set; }
+    public AccessDevice? Device { get; private set; }
+    public AccessPerson? Person { get; private set; }
+
+    public Guid BusinessId => Business?.Id ?? throw new InvalidOperationException("Esta operación necesita un negocio.");
+
+    public AccessPerson RequiredPerson => Person ?? throw new InvalidOperationException("Esta operación necesita una persona.");
+
+    public AccessDevice RequiredDevice => Device ?? throw new InvalidOperationException("Esta operación necesita un equipo.");
+
+    public void Set(AccessBusiness business, AccessDevice? device, AccessPerson? person)
+    {
+        Business = business;
+        Device = device;
+        Person = person;
+    }
+
+    public bool Can(Permission permission) =>
+        Person is { } person && Business is { } business
+        && RolePermissions.Allows(person.Role, permission, business.CashierCanRefund, business.CashierSeesDifference);
+}

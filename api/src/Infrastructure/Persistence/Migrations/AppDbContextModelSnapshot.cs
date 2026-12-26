@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226174443_InitialModel";
+    public override string LastMigrationId => "20261226185113_Access";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -557,6 +557,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("must_change_password");
 
+                b.Property<DateTimeOffset>("PasswordChangedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("password_changed_at");
+
                 b.Property<string>("PasswordHash")
                     .IsRequired()
                     .HasColumnType("text")
@@ -755,13 +759,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("approved_at");
 
-                b.Property<int>("Attempts")
-                    .HasColumnType("integer")
-                    .HasColumnName("attempts");
-
                 b.Property<Guid?>("BusinessId")
                     .HasColumnType("uuid")
                     .HasColumnName("business_id");
+
+                b.Property<DateTimeOffset?>("ClaimedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("claimed_at");
 
                 b.Property<string>("CodeHash")
                     .IsRequired()
@@ -776,11 +780,18 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("expires_at");
 
+                b.Property<string>("SecretHash")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("secret_hash");
+
                 b.HasKey("Id")
                     .HasName("pk_pairing_request");
 
                 b.HasIndex("CodeHash")
-                    .HasDatabaseName("ix_pairing_request_code_hash");
+                    .IsUnique()
+                    .HasDatabaseName("ix_pairing_request_code_hash")
+                    .HasFilter("approved_at IS NULL");
 
                 b.HasIndex("BusinessId", "DeviceId")
                     .HasDatabaseName("ix_pairing_request_business_id_device_id");
@@ -823,6 +834,46 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_password_reset_user_id");
 
                 b.ToTable("password_reset");
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Platform.PinAttempt", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("BusinessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("business_id");
+
+                b.Property<Guid>("DeviceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("device_id");
+
+                b.Property<int>("FailedAttempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("failed_attempts");
+
+                b.Property<DateTimeOffset?>("LockedUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("locked_until");
+
+                b.Property<Guid>("StaffMemberId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("staff_member_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_pin_attempt");
+
+                b.HasIndex("BusinessId", "StaffMemberId")
+                    .HasDatabaseName("ix_pin_attempt_business_id_staff_member_id");
+
+                b.HasIndex("BusinessId", "DeviceId", "StaffMemberId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_pin_attempt_business_id_device_id_staff_member_id");
+
+                b.ToTable("pin_attempt");
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Platform.StaffMember", b =>
@@ -904,9 +955,18 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<Guid?>("DeviceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("device_id");
+
                 b.Property<DateTimeOffset>("ExpiresAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("expires_at");
+
+                b.Property<string>("Method")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("method");
 
                 b.Property<DateTimeOffset?>("RevokedAt")
                     .HasColumnType("timestamp with time zone")
@@ -935,10 +995,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId")
                     .HasDatabaseName("ix_user_session_user_id");
 
+                b.HasIndex("BusinessId", "DeviceId")
+                    .HasDatabaseName("ix_user_session_business_id_device_id");
+
                 b.HasIndex("BusinessId", "StaffMemberId")
                     .HasDatabaseName("ix_user_session_business_id_staff_member_id");
 
-                b.ToTable("user_session");
+                b.ToTable("user_session", t =>
+                    {
+                        t.HasCheckConstraint("ck_user_session_method", "method IN ('password', 'pin')");
+                    });
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Sales.CashCount", b =>
@@ -2493,6 +2559,32 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_password_reset_app_user_user_id");
             });
 
+        modelBuilder.Entity("SnackPedidos.Domain.Platform.PinAttempt", b =>
+            {
+                b.HasOne("SnackPedidos.Domain.Platform.Business", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_pin_attempt_business_business_id");
+
+                b.HasOne("SnackPedidos.Domain.Platform.Device", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "DeviceId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_pin_attempt_device_business_id_device_id");
+
+                b.HasOne("SnackPedidos.Domain.Platform.StaffMember", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "StaffMemberId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_pin_attempt_staff_member_business_id_staff_member_id");
+            });
+
         modelBuilder.Entity("SnackPedidos.Domain.Platform.StaffMember", b =>
             {
                 b.HasOne("SnackPedidos.Domain.Platform.Business", null)
@@ -2523,6 +2615,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_user_session_app_user_user_id");
+
+                b.HasOne("SnackPedidos.Domain.Platform.Device", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "DeviceId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_user_session_device_business_id_device_id");
 
                 b.HasOne("SnackPedidos.Domain.Platform.StaffMember", null)
                     .WithMany()

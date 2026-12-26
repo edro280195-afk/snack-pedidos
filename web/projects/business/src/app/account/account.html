@@ -1,0 +1,76 @@
+<a routerLink="/" class="button back"><al-icon name="back" [size]="20" /> Volver</a>
+<h1>Mi cuenta</h1>
+
+@if (session.person(); as person) {
+  @if (person.signedInWith === 'password') {
+    <ul>
+      <li>
+        <al-icon name="key" [size]="30" />
+        <div>
+          <strong>PIN</strong>
+          <span>{{
+            person.hasPin ? 'Ya tienes uno' : 'Entra rápido en las tabletas. Es opcional.'
+          }}</span>
+        </div>
+        <button
+          type="button"
+          class="button"
+          [class.button-primary]="!person.hasPin"
+          (click)="show('pin')"
+        >
+          {{ person.hasPin ? 'Cambiar PIN' : 'Crear PIN' }}
+        </button>
+      </li>
+      <li>
+        <al-icon name="user" [size]="30" />
+        <div>
+          <strong>Contraseña</strong>
+          <span>Al cambiarla se cierran tus otras sesiones.</span>
+        </div>
+        <button type="button" class="button" (click)="show('password')">Cambiar</button>
+      </li>
+    </ul>
+  } @else {
+    <p>Entraste con PIN. Para cambiar tu PIN, pídeselo al dueño.</p>
+    @if (person.hasUser) {
+      <p>También puedes hacerlo si entras con tu usuario.</p>
+    }
+  }
+}
+
+@switch (open()) {
+  @case ('pin') {
+    <app-sheet heading="Tu PIN" (closed)="open.set(null)">
+      <app-pin-setup
+        [busy]="pinAction.busy()"
+        [problem]="pinAction.problem()"
+        (chosen)="savePin($event)"
+      />
+    </app-sheet>
+  }
+  @case ('password') {
+    <app-sheet heading="Cambiar contraseña" (closed)="open.set(null)">
+      <form (ngSubmit)="savePassword()">
+        <app-password-field
+          label="Contraseña actual"
+          autocomplete="current-password"
+          [(value)]="current"
+        />
+        <app-password-field
+          label="Contraseña nueva"
+          hint="8 letras, números o signos, o más."
+          autocomplete="new-password"
+          [(value)]="next"
+        />
+        <app-problem-note [message]="passwordAction.problem()" />
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="passwordAction.busy() || !current() || !next()"
+        >
+          Guardar
+        </button>
+      </form>
+    </app-sheet>
+  }
+}

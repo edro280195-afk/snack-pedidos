@@ -1,0 +1,255 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Patterns;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using SnackPedidos.Api.Access;
+using SnackPedidos.Api.Administration;
+using SnackPedidos.Api.Devices;
+using SnackPedidos.Domain.Platform;
+using SnackPedidos.Infrastructure.Platform;
+using SnackPedidos.Tests.Support;
+
+namespace SnackPedidos.Tests.Isolation;
+
+/// <summary>
+/// Recorrido permanente de la sección 3.6: el negocio A llama a todas las rutas con datos del negocio B.
+/// Una ruta nueva sin su caso aquí detiene la integración continua.
+/// </summary>
+public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : IClassFixture<ApiHost>
+{
+    private const string Mark = "MARCA-DE-B";
+
+    /// <summary>Lo que se conoce del negocio B: justo lo que un curioso podría conseguir.</summary>
+    private sealed record Foreign(
+        TestShop Shop, Guid CashierId, string CashierUsername, Guid DeviceId, Guid PendingPairingId, string UsedCode);
+
+    private sealed record Case(string Path, object? Body, bool MustFail);
+
+    /// <summary>Rutas que se pueden llamar sin haber entrado. Agregar una es una decisión, no un descuido.</summary>
+    private static readonly string[] PublicRoutes =
+    [
+        "GET /health",
+        "GET /health/database",
+        "GET /api/auth/me",
+        "POST /api/auth/login",
+        "POST /api/auth/select-business",
+        "POST /api/auth/logout",
+        "POST /api/auth/reset-password",
+        "POST /api/device/pairing",
+        "POST /api/device/pairing/{id:guid}/claim",
+        "* /{*path}",
+    ];
+
+    private static readonly Dictionary<string, Func<Foreign, Case>> Cases = new()
+    {
+        ["GET /health"] = _ => Harmless("/health"),
+        ["GET /health/database"] = _ => Harmless("/health/database"),
+        ["* /{*path}"] = _ => Rejected("/api/no-existe"),
+
+        ["GET /api/auth/me"] = _ => Harmless("/api/auth/me"),
+        ["POST /api/auth/login"] = b => Rejected("/api/auth/login", new LoginRequest(b.Shop.Owner, b.Shop.Password)),
+        ["POST /api/auth/select-business"] = b => Rejected("/api/auth/select-business", new SelectBusinessRequest(b.Shop.BusinessId)),
+        ["POST /api/auth/logout"] = _ => Harmless("/api/auth/logout"),
+        ["POST /api/auth/reset-password"] = b => Rejected("/api/auth/reset-password", new ResetPasswordRequest(b.Shop.BusinessId.ToString("N"), "Mazorca-ajena-1")),
+        ["POST /api/auth/change-password"] = b => Rejected("/api/auth/change-password", new ChangePasswordRequest(b.Shop.Password, "Mazorca-ajena-1")),
+        ["POST /api/auth/pin"] = b => Rejected("/api/auth/pin", new PinSignInRequest(b.CashierId, ApiHost.Pin)),
+        ["PUT /api/auth/my-pin"] = _ => Harmless("/api/auth/my-pin", new PinRequest(ApiHost.Pin)),
+
+        ["POST /api/device/link"] = _ => Harmless("/api/device/link", new LinkDeviceRequest(DeviceRole.Admin)),
+        ["GET /api/device/people"] = _ => Harmless("/api/device/people"),
+        ["POST /api/device/pairing"] = _ => Harmless("/api/device/pairing"),
+        ["POST /api/device/pairing/{id:guid}/claim"] = b =>
+            Rejected($"/api/device/pairing/{b.PendingPairingId}/claim", new PairingClaimRequest(new string('A', 43))),
+
+        ["GET /api/admin/devices/"] = _ => Harmless("/api/admin/devices"),
+        ["POST /api/admin/devices/approve"] = b => Rejected("/api/admin/devices/approve", new ApprovePairingRequest(b.UsedCode)),
+        ["PUT /api/admin/devices/{id:guid}"] = b => Rejected($"/api/admin/devices/{b.DeviceId}", new RenameDeviceRequest("Robada")),
+        ["DELETE /api/admin/devices/{id:guid}"] = b => Rejected($"/api/admin/devices/{b.DeviceId}"),
+
+        ["GET /api/admin/staff/"] = _ => Harmless("/api/admin/staff"),
+        ["POST /api/admin/staff/"] = b => Rejected("/api/admin/staff", new CreateStaffRequest("Intruso", StaffRole.Owner, b.CashierUsername, null)),
+        ["PUT /api/admin/staff/{id:guid}"] = b => Rejected($"/api/admin/staff/{b.CashierId}", new UpdateStaffRequest("Robada", StaffRole.Owner, false)),
+        ["POST /api/admin/staff/{id:guid}/user"] = b => Rejected($"/api/admin/staff/{b.CashierId}/user", new GiveUserRequest("intruso.nuevo")),
+        ["POST /api/admin/staff/{id:guid}/reset-password"] = b => Rejected($"/api/admin/staff/{b.CashierId}/reset-password"),
+        ["PUT /api/admin/staff/{id:guid}/pin"] = b => Rejected($"/api/admin/staff/{b.CashierId}/pin", new PinRequest("7351")),
+        ["DELETE /api/admin/staff/{id:guid}/pin"] = b => Rejected($"/api/admin/staff/{b.CashierId}/pin"),
+        ["POST /api/admin/staff/{id:guid}/sign-out"] = b => Rejected($"/api/admin/staff/{b.CashierId}/sign-out"),
+
+        ["GET /api/admin/settings/"] = _ => Harmless("/api/admin/settings"),
+        ["PUT /api/admin/settings/"] = _ => Harmless("/api/admin/settings", new BusinessSettings("Tienda A", true, false, false)),
+    };
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public void Toda_ruta_tiene_su_caso() => Assert.Equal(Cases.Keys.Order(), Routes().Order());
+
+    [Fact]
+    public async Task Ninguna_ruta_de_A_lee_ni_cambia_datos_de_B()
+    {
+        var foreign = await CreateForeignAsync();
+        var shop = await api.CreateShopAsync("Tienda A");
+
+        // Un segundo negocio de la misma dueña, para tener un pase de "elegir negocio" legítimo.
+        await api.Platform.CreateAsync(new NewBusiness("Tienda A2", ApiHost.Unique("tienda"), "America/Matamoros", shop.Owner, "Ana"), Token);
+        using var choosing = api.OpenBrowser();
+        await ApiHost.ExpectAsync(HttpStatusCode.OK, choosing.PostAsJsonAsync("/api/auth/login", new LoginRequest(shop.Owner, shop.Password), Token));
+
+        using var owner = await LinkedOwnerAsync(choosing, shop);
+        var before = await DumpAsync(foreign.Shop.BusinessId);
+        Assert.Contains(Mark, before, StringComparison.Ordinal);
+
+        // Vincular y salir cambian la sesión de A, así que van al final.
+        var routes = Cases.Keys.OrderBy(route => route is "POST /api/device/link" ? 1 : route is "POST /api/auth/logout" ? 2 : 0);
+        foreach (var route in routes)
+        {
+            var step = Cases[route](foreign);
+            using var fresh = api.OpenBrowser();
+            var browser = route == "POST /api/auth/select-business" ? await ChoosingAsync(fresh, shop) : owner;
+            using var request = Build(route, step, foreign);
+            using var response = await browser.SendAsync(request, Token);
+            var answer = await response.Content.ReadAsStringAsync(Token);
+
+            Assert.True(
+                step.MustFail ? (int)response.StatusCode is >= 400 and < 500 : response.IsSuccessStatusCode,
+                $"{route} respondió {(int)response.StatusCode}: {answer}");
+            Assert.False((int)response.StatusCode == 429, $"{route} no se probó: la detuvo el límite de intentos.");
+            Assert.DoesNotContain(Mark, answer + string.Join(' ', response.Headers), StringComparison.OrdinalIgnoreCase);
+            Assert.True(before == await DumpAsync(foreign.Shop.BusinessId), $"{route} cambió datos del negocio B.");
+        }
+    }
+
+    [Fact]
+    public async Task Sin_entrar_solo_responden_las_rutas_publicas()
+    {
+        var foreign = await CreateForeignAsync();
+        foreach (var route in Cases.Keys.Except(PublicRoutes))
+        {
+            using var stranger = api.OpenBrowser();
+            using var request = Build(route, Cases[route](foreign), foreign);
+            using var response = await stranger.SendAsync(request, Token);
+
+            Assert.True(response.StatusCode == HttpStatusCode.Unauthorized, $"{route} respondió {(int)response.StatusCode} sin haber entrado.");
+        }
+    }
+
+    [Fact]
+    public async Task Una_tele_no_puede_administrar_ni_entrar_como_alguien()
+    {
+        var shop = await api.CreateShopAsync();
+        using var owner = await api.SignInAsync(shop);
+        var cashier = await ApiHost.HireWithPinAsync(owner, StaffRole.Cashier);
+        using var tv = await PairTvAsync(owner);
+
+        Assert.Empty(await ApiHost.ReadAsync<List<DevicePerson>>(tv.GetAsync("/api/device/people", Token)));
+        await ApiHost.ExpectAsync(HttpStatusCode.Unauthorized, tv.GetAsync("/api/admin/staff", Token));
+        Assert.Equal("device_without_people", await ApiHost.ExpectAsync(HttpStatusCode.Forbidden, ApiHost.EnterPinAsync(tv, cashier)));
+    }
+
+    private static Case Harmless(string path, object? body = null) => new(path, body, MustFail: false);
+
+    private static Case Rejected(string path, object? body = null) => new(path, body, MustFail: true);
+
+    /// <summary>Además de los identificadores de B, intenta colar el negocio por todos los lugares donde cabría.</summary>
+    private static HttpRequestMessage Build(string route, Case step, Foreign foreign)
+    {
+        var method = route.Split(' ')[0] is var name && name == "*" ? HttpMethod.Get : new HttpMethod(name);
+        var business = foreign.Shop.BusinessId.ToString();
+        var request = new HttpRequestMessage(method, $"{step.Path}?businessId={business}&business_id={business}");
+        request.Headers.Add("X-Business-Id", business);
+        if (step.Body is not null)
+        {
+            var body = JsonSerializer.SerializeToNode(step.Body, step.Body.GetType(), ApiHost.Json)!.AsObject();
+            body.TryAdd("businessId", JsonValue.Create(business));
+            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+        }
+
+        return request;
+    }
+
+    private IEnumerable<string> Routes() =>
+        api.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .SelectMany(endpoint =>
+                (endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? ["*"])
+                    .Select(method => $"{method} /{endpoint.RoutePattern.RawText!.TrimStart('/')}"));
+
+    private async Task<Foreign> CreateForeignAsync()
+    {
+        var shop = await api.CreateShopAsync($"{Mark} tienda");
+        using var owner = await api.SignInAsync(shop);
+        var (cashierId, username, _) = await api.HireAsync(owner, StaffRole.Cashier, ApiHost.Pin, $"{Mark} caja");
+        await ApiHost.HireWithPinAsync(owner, StaffRole.Kitchen, name: $"{Mark} cocina");
+
+        using var tv = api.OpenBrowser();
+        var pairing = await ApiHost.ReadAsync<PairingStarted>(tv.PostAsync("/api/device/pairing", null, Token));
+        await ApiHost.ExpectAsync(
+            HttpStatusCode.NoContent, owner.PostAsJsonAsync("/api/admin/devices/approve", new ApprovePairingRequest(pairing.Code), Token));
+        var device = Assert.Single(await ApiHost.ReadAsync<List<DeviceListItem>>(owner.GetAsync("/api/admin/devices", Token)));
+        await ApiHost.ExpectAsync(
+            HttpStatusCode.NoContent, owner.PutAsJsonAsync($"/api/admin/devices/{device.Id}", new RenameDeviceRequest($"{Mark} tele"), Token));
+
+        // La tele nunca recoge su credencial: así queda una aprobación pendiente que alguien podría querer robar.
+        return new Foreign(shop, cashierId, username, device.Id, pairing.Id, pairing.Code);
+    }
+
+    private async Task<HttpClient> LinkedOwnerAsync(HttpClient choosing, TestShop shop)
+    {
+        await ApiHost.ExpectAsync(
+            HttpStatusCode.NoContent, choosing.PostAsJsonAsync("/api/auth/select-business", new SelectBusinessRequest(shop.BusinessId), Token));
+        await ApiHost.ExpectAsync(
+            HttpStatusCode.NoContent, choosing.PostAsJsonAsync("/api/device/link", new LinkDeviceRequest(DeviceRole.Admin), ApiHost.Json, Token));
+        await ApiHost.ExpectAsync(HttpStatusCode.NoContent, choosing.PutAsJsonAsync("/api/auth/my-pin", new PinRequest(ApiHost.Pin), Token));
+        return choosing;
+    }
+
+    private static async Task<HttpClient> ChoosingAsync(HttpClient browser, TestShop shop)
+    {
+        await ApiHost.ExpectAsync(HttpStatusCode.OK, browser.PostAsJsonAsync("/api/auth/login", new LoginRequest(shop.Owner, shop.Password), Token));
+        return browser;
+    }
+
+    private async Task<HttpClient> PairTvAsync(HttpClient owner)
+    {
+        var tv = api.OpenBrowser();
+        var pairing = await ApiHost.ReadAsync<PairingStarted>(tv.PostAsync("/api/device/pairing", null, Token));
+        await ApiHost.ExpectAsync(
+            HttpStatusCode.NoContent, owner.PostAsJsonAsync("/api/admin/devices/approve", new ApprovePairingRequest(pairing.Code), Token));
+        Assert.True((await ApiHost.ReadAsync<PairingClaimed>(
+            tv.PostAsJsonAsync($"/api/device/pairing/{pairing.Id}/claim", new PairingClaimRequest(pairing.Secret), Token))).Linked);
+        return tv;
+    }
+
+    /// <summary>Todo lo que la base guarda del negocio, tabla por tabla, más los usuarios de su gente.</summary>
+    private async Task<string> DumpAsync(Guid businessId)
+    {
+        await using var connection = await database.OpenConnectionAsync(database.AdminConnection);
+        var tables = new List<string>();
+        await using (var list = new NpgsqlCommand(
+            "SELECT format('%I', table_name) FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'business_id' ORDER BY 1",
+            connection))
+        await using (var reader = await list.ExecuteReaderAsync(Token))
+        {
+            while (await reader.ReadAsync(Token))
+            {
+                tables.Add(reader.GetString(0));
+            }
+        }
+
+        Assert.True(tables.Count > 30);
+        var parts = tables
+            .Select(table => $"SELECT '{table}' AS origin, t::text AS line FROM {table} t WHERE t.business_id = @business")
+            .Append("SELECT 'business', b::text FROM business b WHERE b.id = @business")
+            .Append("SELECT 'app_user', u::text FROM app_user u JOIN staff_member s ON s.user_id = u.id WHERE s.business_id = @business")
+            .Append("SELECT 'password_reset', r::text FROM password_reset r JOIN staff_member s ON s.user_id = r.user_id WHERE s.business_id = @business");
+        await using var dump = new NpgsqlCommand(
+            $"SELECT string_agg(origin || ' ' || line, E'\\n' ORDER BY origin, line) FROM ({string.Join(" UNION ALL ", parts)}) everything", connection);
+        dump.Parameters.AddWithValue("business", businessId);
+        return (string)(await dump.ExecuteScalarAsync(Token))!;
+    }
+}

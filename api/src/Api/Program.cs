@@ -1,5 +1,13 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using SnackPedidos.Api.Access;
+using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Configuration;
+using SnackPedidos.Api.Devices;
 using SnackPedidos.Api.Health;
+using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,11 +19,40 @@ if (builder.Configuration["PORT"] is { Length: > 0 } port)
     builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 }
 
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 1024 * 1024);
+
 builder.Services.AddPersistence(settings.AppConnection);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<DatabaseStatus>();
 builder.Services.AddHostedService<IsolationGuard>();
+
+builder.Services.AddAccess(settings.Keys);
+builder.Services.AddScoped<CurrentAccess>();
+builder.Services.AddScoped<PinService>();
+builder.Services.AddScoped<DeviceService>();
+builder.Services.AddScoped<StaffService>();
+builder.Services.AddSingleton<PairingService>();
+builder.Services.AddSingleton<SessionService>();
+builder.Services.AddScoped<IAuthorizationHandler, AccessRequirementHandler>();
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, AccessResultHandler>();
+builder.Services.AddAuthentication(CredentialHandler.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, CredentialHandler>(CredentialHandler.SchemeName, null);
+
+// Una ruta nueva que olvide decir quién puede usarla queda cerrada.
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().AddRequirements(AccessRequirement.Default).Build());
+
+// En desarrollo un cuerpo mal formado lanzaría una excepción; así responde igual que en producción.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+
+builder.Services.AddRateLimits(settings.ClientIpHeader);
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = SpanishProblems.Translate);
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
+    options.SerializerOptions.RespectNullableAnnotations = true;
+    options.SerializerOptions.RespectRequiredConstructorParameters = true;
+});
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(settings.AllowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
@@ -23,8 +60,22 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseRequestGuard(settings.AllowedOrigins);
+app.UseRouting();
 app.UseCors();
+app.UseAuthentication();
+app.UseRateLimiter();
+app.UseAuthorization();
+
 app.MapHealth();
+app.MapAuth();
+app.MapDevices();
+app.MapDeviceAdministration();
+app.MapStaff();
+app.MapSettings();
+
+// Sin esto, una dirección que no existe pediría iniciar sesión.
+app.MapFallback("{*path}", () => Results.NotFound()).AllowAnonymous();
 
 app.Run();
 

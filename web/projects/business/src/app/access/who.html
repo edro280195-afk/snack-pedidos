@@ -1,0 +1,41 @@
+<section class="people">
+  <h1>¿Quién eres?</h1>
+  <p class="soft">{{ session.business()?.name }} · {{ session.device()?.name }}</p>
+
+  @if (people.error()) {
+    <p>No pudimos cargar los nombres.</p>
+    <button type="button" class="button" (click)="people.reload()">Reintentar</button>
+  } @else if (people.isLoading()) {
+    <p role="status">Cargando…</p>
+  } @else {
+    <ul>
+      @for (person of withPin(); track person.id) {
+        <li>
+          <button
+            type="button"
+            class="person"
+            [class.selected]="selected()?.id === person.id"
+            [attr.aria-pressed]="selected()?.id === person.id"
+            (click)="select(person)"
+          >
+            <app-person-badge [name]="person.name" [color]="person.color" />
+            {{ person.name }}
+          </button>
+        </li>
+      } @empty {
+        <li class="wide">Aún nadie tiene PIN. Entra con tu usuario.</li>
+      }
+    </ul>
+  }
+</section>
+
+<section class="pin">
+  @if (selected(); as person) {
+    <h2>Hola, {{ person.name }}. Tu PIN</h2>
+    <app-pin-pad [disabled]="action.busy()" (completed)="enter(person, $event)" />
+    <app-problem-note [message]="action.problem()" />
+  } @else if (withPin().length > 0) {
+    <p class="soft big">Toca tu nombre</p>
+  }
+  <a routerLink="/entrar" class="button">Entrar con usuario</a>
+</section>

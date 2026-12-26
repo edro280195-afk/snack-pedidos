@@ -1,0 +1,86 @@
+@if (temporary(); as password) {
+  <app-temporary-password
+    [username]="person().username ?? username()"
+    [password]="password"
+    (done)="finished.emit()"
+  />
+} @else if (view() === 'pin') {
+  <app-pin-setup [busy]="action.busy()" [problem]="action.problem()" (chosen)="savePin($event)" />
+  <button type="button" class="link" (click)="show('data')">Volver</button>
+} @else if (view() === 'user') {
+  <form (ngSubmit)="giveUser()">
+    <label class="field">
+      Usuario
+      <input
+        class="input"
+        name="username"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        maxlength="40"
+        required
+        [(ngModel)]="username"
+      />
+    </label>
+    <app-problem-note [message]="action.problem()" />
+    <button type="submit" class="button button-primary" [disabled]="action.busy() || !username()">
+      Crear usuario
+    </button>
+    <button type="button" class="link" (click)="show('data')">Volver</button>
+  </form>
+} @else {
+  <form class="stack" (ngSubmit)="save()">
+    <label class="field">
+      Nombre
+      <input
+        class="input"
+        name="name"
+        autocomplete="off"
+        maxlength="40"
+        required
+        [(ngModel)]="name"
+      />
+    </label>
+    @if (!person().isMe) {
+      <app-role-picker [(role)]="role" />
+      <label class="check">
+        <input type="checkbox" name="active" [(ngModel)]="active" />
+        Puede entrar a la app
+      </label>
+    }
+    <app-problem-note [message]="action.problem()" />
+    <button
+      type="submit"
+      class="button button-primary"
+      [disabled]="action.busy() || name().trim().length < 2"
+    >
+      Guardar
+    </button>
+  </form>
+
+  <section class="stack" aria-label="Acceso">
+    <p class="soft">
+      {{ person().username ? 'Usuario: ' + person().username : 'Sin usuario: solo entra con PIN.' }}
+    </p>
+    <div class="actions">
+      <button type="button" class="button" (click)="show('pin')">
+        {{ person().hasPin ? 'Cambiar PIN' : 'Dar PIN' }}
+      </button>
+      @if (person().hasPin) {
+        <button type="button" class="button" [disabled]="action.busy()" (click)="removePin()">
+          Quitar PIN
+        </button>
+      }
+      @if (!person().username) {
+        <button type="button" class="button" (click)="show('user')">Dar usuario</button>
+      } @else if (!person().isMe) {
+        <button type="button" class="button" [disabled]="action.busy()" (click)="resetPassword()">
+          Nueva contraseña
+        </button>
+      }
+      <button type="button" class="button" [disabled]="action.busy()" (click)="closeSessions()">
+        {{ person().isMe ? 'Cerrar mis otras sesiones' : 'Cerrar sesiones' }}
+      </button>
+    </div>
+  </section>
+}

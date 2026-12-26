@@ -136,7 +136,8 @@ Una misma persona puede pertenecer a varios negocios con un solo usuario. Al ent
 - Quien solo use el mostrador o la cocina puede tener únicamente PIN, sin usuario.
 - Cinco intentos fallidos bloquean 15 minutos. El mensaje nunca revela si el usuario existe.
 - Contraseña olvidada: el dueño restablece la de su personal; la plataforma restablece la del dueño con un enlace de un solo uso que vence en 1 hora. La versión 1 no envía correos.
-- La sesión dura 30 días en un equipo de confianza y se puede cerrar a distancia.
+- La sesión dura 30 días con "Mantener abierta en este equipo" y 12 horas sin esa opción. En una tableta vinculada dura 18 horas desde el último uso, para cubrir turnos que cruzan la medianoche. Siempre se puede cerrar a distancia.
+- Cambiar la contraseña cierra las demás sesiones de esa persona.
 
 ### 3.4 PIN opcional
 
@@ -146,6 +147,7 @@ Una misma persona puede pertenecer a varios negocios con un solo usuario. Al ent
 - Vender nunca vuelve a pedir PIN. Solo se pide al iniciar, al tocar "Cambiar persona" y para lo delicado: corte, sacar dinero y devoluciones.
 - Si el negocio no activa el PIN, en esos momentos se pide la contraseña.
 - Cinco fallas bloquean 15 minutos a esa persona en ese equipo.
+- El PIN no abre Administración: ahí se pide la contraseña.
 
 ### 3.5 Permisos
 
@@ -175,6 +177,7 @@ Son varias barreras. Si una falla, la siguiente detiene el error.
 | API | Filtro global por `business_id` en EF Core. |
 | Base de datos | Seguridad por fila (RLS) en PostgreSQL. Cada transacción fija el negocio con `set_config('app.business_id', …, true)`. |
 | Rol de conexión | La app usa el rol `app_runtime`, creado por SQL, que no es dueño de las tablas y **no tiene `BYPASSRLS`**. El rol administrador que entrega Neon sí se salta RLS, por eso solo se usa en migraciones. |
+| Consultas sin negocio | Solo dos, como funciones de la base que reciben datos exactos y regresan lo mínimo: en qué negocios trabaja quien acaba de poner su contraseña, y la tele que recoge su credencial. Una prueba falla si aparece otra. |
 | Relaciones | Llaves foráneas compuestas `(business_id, id)`. La base rechaza ligar un producto de un negocio con un pedido de otro. |
 | Tiempo real | El servidor asigna el grupo a partir de la credencial. El equipo no puede pedir unirse a otro. |
 | Enlace del cliente | `/{negocio}/p/{token}`. Se validan los dos juntos: un token correcto con otro negocio responde "No encontramos este pedido". |
@@ -194,7 +197,8 @@ La app del negocio es una sola. Según el equipo y la persona, abre lo que le to
 ### 4.1 Vincular una pantalla
 
 - **Tableta:** el dueño entra con su usuario y contraseña, y elige "¿Qué será esta tableta?": Mostrador, Cocina o Administración. El equipo guarda su propia credencial y no la vuelve a pedir.
-- **Tele:** muestra un código de 6 dígitos que vence en 10 minutos. El dueño lo captura en Administración → Pantallas. No se escribe nada con el control remoto.
+- **Tele:** muestra un código de 6 dígitos que vence en 10 minutos. El dueño lo captura en Administración → Pantallas. No se escribe nada con el control remoto. El código no basta para recoger la credencial: la tele además presenta un secreto que solo ella recibió.
+- Una tele solo puede ser tele: no recibe la lista del personal ni acepta PIN.
 
 ### 4.2 Barra superior del negocio
 
@@ -597,13 +601,14 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 
 | Tabla | Campos propios |
 |---|---|
-| `app_user` | `username` único, `password_hash`, `must_change_password`, `is_platform_admin`, `failed_attempts`, `locked_until`. Sin `business_id`. |
+| `app_user` | `username` único, `password_hash`, `must_change_password`, `password_changed_at`, `is_platform_admin`, `failed_attempts`, `locked_until`. Sin `business_id`. |
 | `business` | `name`, `slug` único, `logo_key`, `timezone`, `late_minutes`, `show_names_on_tv`, `allow_customer_addons`, `pin_enabled`, `cashier_can_refund`, `cashier_sees_difference`, `revision bigint`, `catalog_revision bigint`, `plan_status`, `trial_started_at`, `trial_ends_at`, `paid_until`, `vapid_public_key`, `vapid_private_key_encrypted`, `onboarding_step` |
 | `staff_member` | `user_id` opcional, `name`, `photo_key`, `color`, `role`, `pin_hash`, `active` |
-| `user_session` | `user_id`, `staff_member_id`, `token_hash`, `expires_at`, `revoked_at` |
+| `user_session` | `user_id`, `staff_member_id`, `device_id`, `method` (contraseña o PIN), `token_hash`, `expires_at`, `revoked_at` |
+| `pin_attempt` | `staff_member_id`, `device_id`, `failed_attempts`, `locked_until` |
 | `password_reset` | `user_id`, `token_hash`, `expires_at`, `used_at`. Sin `business_id`. |
 | `device` | `name`, `role`, `token_hash`, `last_seen_at`, `revoked_at` |
-| `pairing_request` | `code_hash`, `expires_at`, `approved_at`, `device_id`, `attempts`. Su `business_id` es nulo hasta que se aprueba. |
+| `pairing_request` | `code_hash`, `secret_hash`, `expires_at`, `approved_at`, `claimed_at`, `device_id`. Su `business_id` es nulo hasta que se aprueba. |
 
 ### Menú
 
@@ -732,11 +737,14 @@ Reglas de aplicación:
 
 | Método y ruta | Uso |
 |---|---|
-| `POST /api/auth/login`, `/refresh`, `/logout`, `/change-password` | Entrada con usuario y contraseña |
+| `GET /api/auth/me` | Negocio, equipo, persona y permisos de quien está usando la app |
+| `POST /api/auth/login`, `/logout`, `/change-password`, `/reset-password` | Entrada con usuario y contraseña |
 | `POST /api/auth/select-business` | Elegir negocio, si la persona tiene varios |
 | `POST /api/auth/pin` | Entrada con PIN desde un equipo vinculado |
+| `PUT /api/auth/my-pin` | Crear o cambiar el PIN propio |
 | `POST /api/device/link` | Vincula la tableta con la sesión del dueño |
-| `POST /api/device/pairing`, `GET /api/device/pairing/{id}` | Código para la tele; entrega la credencial una sola vez |
+| `POST /api/device/pairing`, `POST /api/device/pairing/{id}/claim` | Código para la tele; entrega la credencial una sola vez, a quien presente el secreto |
+| `GET /api/device/people` | Nombres para "¿Quién eres?" |
 | `GET /api/device/ping` | Hora del servidor, revisión y última señal de cocina |
 | `GET /api/device/snapshot` | Negocio, menú, personas, día abierto y sus pedidos |
 | `GET /api/device/changes?since={revision}` | Lo que cambió desde esa revisión |
@@ -806,9 +814,10 @@ Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "
 - En navegador, la sesión viaja en cookie `HttpOnly`, `Secure` y `SameSite=Lax`. En la app instalada se guarda en el almacén seguro de Android.
 - Desactivar una persona o un equipo corta su conexión de inmediato.
 - `public_token`: 128 bits aleatorios, nunca derivado del número. Deja de responder 12 horas después de cerrar el pedido.
-- Límites por IP en rutas públicas: 60 lecturas y 10 solicitudes por minuto. Los códigos de vinculación admiten 5 intentos.
+- Límites por IP en rutas públicas: 60 lecturas y 10 solicitudes por minuto. Cada negocio puede capturar 5 códigos de tele cada 10 minutos.
 - La página del cliente nunca recibe datos de otros pedidos, solo la cantidad que va antes.
-- CORS cerrado a los dominios propios y al origen de Capacitor.
+- CORS cerrado a los dominios propios y al origen de Capacitor. Además, la API rechaza cualquier cambio que venga de otra página.
+- Una ruta nueva que no diga quién puede usarla queda cerrada.
 - Los enlaces de subida de fotos valen para un solo archivo, con tipo y tamaño fijos.
 - Las llaves de avisos de cada negocio se guardan cifradas.
 - Los nombres de clientes se borran a los 90 días, y los visitantes y suscripciones sin uso también. Una tarea diaria lo hace.
@@ -862,12 +871,13 @@ Comandos de `api/src/Admin`, para el primer arranque y emergencias:
 
 ```text
 platform create-admin --username <usuario>
-business create --name "Elotes Luna" --slug elotes-luna --timezone America/Matamoros --owner <usuario> --template snack
+business create --name "Elotes Luna" --slug elotes-luna --timezone America/Matamoros --owner <usuario> --owner-name "Ana"
 business status --slug elotes-luna
+business reset-owner --slug elotes-luna --owner <usuario> --app https://negocio.ejemplo.com
 plan pay --slug elotes-luna --until 2027-02-28
 ```
 
-Las contraseñas temporales se generan solas y se muestran una sola vez.
+Las contraseñas temporales se generan solas y se muestran una sola vez. En la Fase 3 `business create` acepta también `--template snack`, que llena el menú inicial.
 
 ---
 
@@ -1064,6 +1074,7 @@ ConnectionStrings__App            conexión agrupada de Neon, rol app_runtime
 ConnectionStrings__Migrations     conexión directa de Neon, rol administrador. Solo en la computadora que migra, nunca en Render
 App__CustomerBaseUrl              dirección de la página del cliente
 App__AllowedOrigins               orígenes permitidos
+App__ClientIpHeader               encabezado con la dirección real del visitante; en Render, CF-Connecting-IP
 Auth__TokenPepper                 secreto para las huellas de credenciales
 Auth__SigningKey                  firma de sesiones
 Secrets__EncryptionKey            cifra las llaves de avisos de cada negocio

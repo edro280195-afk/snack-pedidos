@@ -1,0 +1,170 @@
+import { StaffListItem } from '../api/types';
+import { AppHost, device, me, person } from '../testing/app-host';
+
+const ANA: StaffListItem = {
+  id: 'persona-ana',
+  name: 'Ana',
+  color: 'elote',
+  role: 'owner',
+  active: true,
+  username: 'ana.elotesluna',
+  hasPin: true,
+  hasTemporaryPassword: false,
+  isMe: true,
+};
+const BETO: StaffListItem = {
+  ...ANA,
+  id: 'persona-beto',
+  name: 'Beto',
+  role: 'cashier',
+  username: null,
+  isMe: false,
+};
+const OWNER = me({ device: device('admin'), person: person() });
+
+describe('Personal', () => {
+  async function open(): Promise<AppHost> {
+    const app = await AppHost.open('/administrar/personal', OWNER);
+    await app.answer('GET', '/api/admin/staff', [ANA, BETO]);
+    return app;
+  }
+
+  it('agrega a alguien con PIN y actualiza la lista', async () => {
+    const app = await open();
+    await app.click('Agregar persona');
+    await app.write('Nombre', 'Caro');
+    await app.write('PIN de 4 números', '7391');
+    app.page.querySelector<HTMLFormElement>('dialog form')?.requestSubmit();
+    await app.settle();
+
+    const sent = await app.answer('POST', '/api/admin/staff', {
+      id: 'caro',
+      temporaryPassword: null,
+    });
+    await app.answer('GET', '/api/auth/me', OWNER);
+    await app.answer('GET', '/api/admin/staff', [ANA, BETO, { ...BETO, id: 'caro', name: 'Caro' }]);
+
+    expect(sent).toEqual({ name: 'Caro', role: 'cashier', username: null, pin: '7391' });
+    expect(app.page.querySelector('dialog')).toBeNull();
+    expect(app.text).toContain('Caro');
+  });
+
+  it('con usuario, lo sugiere y muestra la contraseña temporal una sola vez', async () => {
+    const app = await open();
+    await app.click('Agregar persona');
+    await app.write('Nombre', 'Lupita Peña');
+    const radios = app.page.querySelectorAll<HTMLInputElement>('input[name=entry]');
+    radios[1].click();
+    await app.settle();
+    app.page.querySelector<HTMLFormElement>('dialog form')?.requestSubmit();
+    await app.settle();
+
+    const sent = await app.answer('POST', '/api/admin/staff', {
+      id: 'lupita',
+      temporaryPassword: 'abcde-fghij',
+    });
+    await app.answer('GET', '/api/auth/me', OWNER);
+    await app.answer('GET', '/api/admin/staff', [ANA, BETO]);
+
+    expect(sent).toMatchObject({ username: 'lupita.elotesluna', pin: null });
+    expect(app.text).toContain('abcde-fghij');
+    await app.click('Ya la tengo');
+    expect(app.text).not.toContain('abcde-fghij');
+  });
+
+  it('a alguien se le quita el acceso sin borrarlo', async () => {
+    const app = await open();
+    await app.click('Beto');
+    app.page.querySelector<HTMLInputElement>('input[name=active]')?.click();
+    await app.settle();
+    await app.click('Guardar');
+
+    const sent = await app.answer('PUT', '/api/admin/staff/persona-beto');
+
+    expect(sent).toEqual({ name: 'Beto', role: 'cashier', active: false });
+  });
+
+  it('nadie se quita su propio acceso ni cambia su puesto', async () => {
+    const app = await open();
+    await app.click('Ana (tú)');
+
+    expect(app.page.querySelector('input[name=active]')).toBeNull();
+    expect(app.page.querySelector('input[name=role]')).toBeNull();
+  });
+});
+
+describe('Pantallas', () => {
+  const COUNTER = {
+    id: 'mostrador',
+    name: 'Mostrador',
+    role: 'counter',
+    lastSeenAt: null,
+    isThisDevice: false,
+  };
+
+  async function open(isThisDevice = false): Promise<AppHost> {
+    const app = await AppHost.open('/administrar/pantallas', OWNER);
+    await app.answer('GET', '/api/admin/devices', [{ ...COUNTER, isThisDevice }]);
+    return app;
+  }
+
+  it('vincula una tele con su código', async () => {
+    const app = await open();
+    await app.click('Agregar tele');
+    await app.write('Código de la tele', '358 651');
+    await app.click('Vincular');
+
+    const sent = await app.answer('POST', '/api/admin/devices/approve');
+    await app.answer('GET', '/api/admin/devices', [COUNTER]);
+
+    expect(sent).toEqual({ code: '358 651' });
+    expect(app.page.querySelector('dialog')).toBeNull();
+  });
+
+  it('pide confirmar antes de desvincular', async () => {
+    const app = await open();
+    await app.click('Editar');
+    await app.click('Desvincular');
+    expect(app.text).toContain('dejará de funcionar');
+
+    await app.click('Sí, desvincular');
+    await app.answer('DELETE', '/api/admin/devices/mostrador');
+    await app.answer('GET', '/api/admin/devices', []);
+
+    expect(app.text).toContain('Aún no hay pantallas.');
+  });
+
+  it('al desvincular esta misma pantalla, sale', async () => {
+    const app = await open(true);
+    await app.click('Editar');
+    await app.click('Desvincular');
+    await app.click('Sí, desvincular');
+    await app.answer('DELETE', '/api/admin/devices/mostrador');
+    await app.answer('GET', '/api/auth/me', { business: null, device: null, person: null });
+
+    expect(app.path).toBe('/entrar');
+  });
+});
+
+describe('Ajustes', () => {
+  it('guarda solo cuando hay cambios', async () => {
+    const settings = {
+      name: 'Elotes Luna',
+      pinEnabled: true,
+      cashierCanRefund: false,
+      cashierSeesDifference: true,
+    };
+    const app = await AppHost.open('/administrar/ajustes', OWNER);
+    await app.answer('GET', '/api/admin/settings', settings);
+    expect(app.control('Guardar').hasAttribute('disabled')).toBe(true);
+
+    app.page.querySelector<HTMLInputElement>('input[name=cashierCanRefund]')?.click();
+    await app.settle();
+    await app.click('Guardar');
+    const sent = await app.answer('PUT', '/api/admin/settings');
+    await app.answer('GET', '/api/auth/me', OWNER);
+
+    expect(sent).toEqual({ ...settings, cashierCanRefund: true });
+    expect(app.control('Guardar').hasAttribute('disabled')).toBe(true);
+  });
+});

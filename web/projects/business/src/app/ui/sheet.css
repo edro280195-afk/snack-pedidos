@@ -1,0 +1,38 @@
+dialog {
+  width: min(560px, 100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: var(--radius-l);
+  background: var(--blanco);
+  color: var(--tinta);
+}
+
+dialog::backdrop {
+  background: var(--velo);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+h2 {
+  font-size: 30px;
+}
+
+@media (max-width: 599px) {
+  dialog {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: calc(100dvh - 24px);
+    margin: auto 0 0;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
+  }
+}

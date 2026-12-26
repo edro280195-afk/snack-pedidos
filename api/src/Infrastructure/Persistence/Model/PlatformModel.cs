@@ -33,6 +33,7 @@ internal static class PlatformModel
         {
             session.HasOne<AppUser>().WithMany().HasForeignKey(entity => entity.UserId).OnDelete(DeleteBehavior.Restrict);
             session.BelongsTo<StaffMember>(nameof(UserSession.StaffMemberId));
+            session.BelongsTo<Device>(nameof(UserSession.DeviceId));
             session.HasIndex(entity => entity.TokenHash).IsUnique();
         });
 
@@ -48,7 +49,15 @@ internal static class PlatformModel
         {
             pairing.HasOne<Business>().WithMany().HasForeignKey(entity => entity.BusinessId).OnDelete(DeleteBehavior.Restrict);
             pairing.BelongsTo<Device>(nameof(PairingRequest.DeviceId));
-            pairing.HasIndex(entity => entity.CodeHash);
+            // Dos teles no pueden mostrar el mismo código al mismo tiempo.
+            pairing.HasIndex(entity => entity.CodeHash).IsUnique().HasFilter("approved_at IS NULL");
+        });
+
+        modelBuilder.Entity<PinAttempt>(attempt =>
+        {
+            attempt.BelongsTo<Device>(nameof(PinAttempt.DeviceId));
+            attempt.BelongsTo<StaffMember>(nameof(PinAttempt.StaffMemberId));
+            attempt.HasIndex(entity => new { entity.BusinessId, entity.DeviceId, entity.StaffMemberId }).IsUnique();
         });
     }
 }

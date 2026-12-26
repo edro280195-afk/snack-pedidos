@@ -1,5 +1,7 @@
+using System.Security.Cryptography;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
+using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
 
 namespace SnackPedidos.Admin;
@@ -18,6 +20,7 @@ internal static class DatabaseCommands
         var secrets = LocalSecrets.Load();
         var (migrations, app) = NeonConnection.Parse(File.ReadAllText(file), secrets[NeonAppPasswordKey]);
         secrets[NeonAppPasswordKey] = new NpgsqlConnectionStringBuilder(app).Password;
+        UseKeysOf("Neon", secrets);
         Save(secrets, migrations, app);
         Console.WriteLine("Listo. La conexión de Neon quedó en los secretos locales. Sigue: database prepare");
     }
@@ -27,7 +30,8 @@ internal static class DatabaseCommands
         // Contraseñas solo para la base de Docker en esta computadora. Deben coincidir con compose.yaml.
         var migrations = new NpgsqlConnectionStringBuilder
         {
-            Host = "localhost",
+            // Con "localhost" Windows prueba primero IPv6, donde Docker no escucha, y cada conexión nueva tarda 2 segundos.
+            Host = "127.0.0.1",
             Port = 5433,
             Database = "antojo_listo",
             Username = "postgres",
@@ -38,7 +42,9 @@ internal static class DatabaseCommands
             Username = RowSecurity.RuntimeRole,
             Password = "solo_local_app",
         };
-        Save(LocalSecrets.Load(), migrations.ConnectionString, app.ConnectionString);
+        var secrets = LocalSecrets.Load();
+        UseKeysOf("Local", secrets);
+        Save(secrets, migrations.ConnectionString, app.ConnectionString);
         Console.WriteLine("Listo. Se usará la base local de Docker. Sigue: database prepare");
     }
 
@@ -71,6 +77,24 @@ internal static class DatabaseCommands
         configuration.GetConnectionString(name) is { Length: > 0 } value
             ? value
             : throw new InvalidOperationException($"falta ConnectionStrings:{name}. Ejecuta: database configure");
+
+    /// <summary>
+    /// Cada base tiene sus llaves y se crean una sola vez. Cambiarlas cerraría todas las sesiones, invalidaría
+    /// los PIN y dejaría ilegibles las llaves de avisos ya guardadas.
+    /// </summary>
+    private static void UseKeysOf(string database, LocalSecrets secrets)
+    {
+        foreach (var name in new[] { AccessKeys.SigningName, AccessKeys.PepperName, AccessKeys.EncryptionName })
+        {
+            var stored = $"{database}:{name}";
+            if (string.IsNullOrEmpty(secrets[stored]))
+            {
+                secrets[stored] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+            }
+
+            secrets[name] = secrets[stored];
+        }
+    }
 
     private static void Save(LocalSecrets secrets, string migrations, string app)
     {

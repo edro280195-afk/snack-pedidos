@@ -1,26 +1,55 @@
 <header>
   <al-brand />
+  <span class="place">
+    {{ session.business()?.name }}
+    @if (session.device(); as device) {
+      · {{ device.name }}
+    }
+  </span>
+  <button type="button" class="button" [disabled]="action.busy()" (click)="leave()">
+    <al-icon name="exit" [size]="22" />
+    {{ session.device() ? 'Cambiar persona' : 'Salir' }}
+  </button>
 </header>
 
 <main>
-  <h1>Toca, cobra y prepara</h1>
-
-  <div class="status" role="status">
-    @switch (connection()) {
-      @case ('checking') {
-        <p class="tag">Conectando…</p>
-      }
-      @case ('online') {
-        <p class="tag online"><al-icon name="check" [size]="20" /> Conectado</p>
-      }
-      @case ('offline') {
-        <p class="tag offline"><al-icon name="wifi" [size]="20" /> Sin conexión</p>
-        <p>Revisa tu internet e intenta de nuevo.</p>
-      }
-    }
-  </div>
-
-  @if (connection() === 'offline') {
-    <button type="button" class="button button-primary" (click)="retry()">Reintentar</button>
+  @if (session.person(); as person) {
+    <div class="hello">
+      <app-person-badge [name]="person.name" [color]="person.color" [size]="84" />
+      <h1>Hola, {{ person.name }}</h1>
+    </div>
   }
+  <app-problem-note [message]="action.problem()" />
+
+  @if (next()) {
+    <section aria-labelledby="para-empezar">
+      <h2 id="para-empezar">Para empezar</h2>
+      <ul>
+        @for (step of steps(); track step.path) {
+          <li>
+            <a [routerLink]="step.path" [class.next]="step === next()">
+              <al-icon
+                [name]="step.done ? 'check' : step.icon"
+                [size]="32"
+                [class.done]="step.done"
+              />
+              <span>
+                <strong>{{ step.title }}</strong>
+                <small>{{ step.done ? 'Listo' : step.detail }}</small>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <nav aria-label="Más opciones">
+    @if (isOwner()) {
+      <a class="button" [class.button-primary]="!next()" routerLink="/administrar"
+        ><al-icon name="sliders" [size]="22" /> Administrar</a
+      >
+    }
+    <a class="button" routerLink="/mi-cuenta"><al-icon name="user" [size]="22" /> Mi cuenta</a>
+  </nav>
 </main>

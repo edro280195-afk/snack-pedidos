@@ -48,9 +48,17 @@ pnpm start:customer
 
 | App | Dirección |
 |---|---|
-| Negocio | http://localhost:4200 (debe decir "Conectado") |
+| Negocio | http://localhost:4200 (debe decir "Entra a tu negocio") |
 | Cliente | http://localhost:4201 |
 | Estado de la base | http://localhost:5080/health/database |
+
+**4. Un negocio para entrar**, desde `api`. Muestra una contraseña temporal una sola vez:
+
+```powershell
+dotnet run --project src/Admin -- business create --name "Elotes Luna" --slug elotes-luna --timezone America/Matamoros --owner ana.elotesluna --owner-name "Ana"
+```
+
+Entra en http://localhost:4200 con ese usuario. Para probar la tele abre http://localhost:4200/tele en otro navegador o en una ventana privada.
 
 ## Antes de cada commit
 
@@ -76,16 +84,36 @@ Los comandos se ejecutan desde `api`:
 | Revisar | `dotnet run --project src/Admin -- database check` |
 | Crear una migración | `dotnet tool restore` y `dotnet dotnet-ef migrations add Nombre --project src/Infrastructure --startup-project src/Infrastructure --output-dir Persistence/Migrations` |
 
+Cada base tiene sus propias llaves (`Auth__SigningKey`, `Auth__TokenPepper` y `Secrets__EncryptionKey`). `database configure` las crea la primera vez y después las conserva. **Si se pierden las de Neon**, todos tienen que volver a entrar, los PIN dejan de servir y no se pueden leer las llaves de avisos: guárdalas en tu administrador de contraseñas.
+
 **Toda tabla nueva de un negocio** hereda de `BusinessEntity` y se protege en su migración con `RowSecurity.ProtectBusinessTables`. Si se olvida, las pruebas fallan.
 
 `docs/bd.txt` y los secretos nunca se suben. Las conexiones viven en los secretos de usuario de .NET, fuera del repositorio.
 
+## Los negocios
+
+También desde `api`, con `dotnet run --project src/Admin --` y el comando. Actúan sobre la base configurada en ese momento.
+
+| Quiero | Comando |
+|---|---|
+| Crear un negocio con su dueño | `business create --name "…" --slug … --timezone America/Matamoros --owner … --owner-name "…"` |
+| Ver su plan, dueños y pantallas | `business status --slug …` |
+| Dar un enlace al dueño que olvidó su contraseña | `business reset-owner --slug … --owner … --app https://negocio.ejemplo.com` |
+| Registrar un pago | `plan pay --slug … --until 2027-02-28` |
+| Crear una cuenta de plataforma | `platform create-admin --username …` |
+
+**Toda ruta nueva de la API** necesita su caso en `IsolationTourTests`, que la llama desde un negocio con datos de otro. Si falta, las pruebas fallan.
+
 ## Publicar
 
-**API en Render.** Crea un *Blueprint* con este repositorio; lee [render.yaml](render.yaml) y pide dos valores:
+**API en Render.** Crea un *Blueprint* con este repositorio; lee [render.yaml](render.yaml) y pide cinco valores:
 
-- `ConnectionStrings__App`: la muestra `dotnet user-secrets list --project src/Api`. Ejecútalo solo en tu terminal, porque enseña contraseñas.
+- `ConnectionStrings__App`, `Auth__SigningKey`, `Auth__TokenPepper` y `Secrets__EncryptionKey`: con Neon configurado, los muestra `dotnet user-secrets list --project src/Api`. Ejecútalo solo en tu terminal, porque enseña secretos. Las llaves deben ser las mismas con las que se crearon los negocios.
 - `App__AllowedOrigins`: la dirección de la app del negocio, sin diagonal al final.
+
+**La app y la API deben colgar del mismo dominio**, por ejemplo `negocio.ejemplo.com` y `api.ejemplo.com`. Con las direcciones gratuitas `vercel.app` y `onrender.com` el navegador no manda la sesión y nadie puede entrar.
+
+En la primera publicación comprueba que Render entregue el encabezado `CF-Connecting-IP`. Si no llega, los límites por origen cuentan a todos los visitantes como uno solo. El bloqueo por usuario y por PIN no depende de esto.
 
 Antes de publicar una versión con migraciones, ejecuta `database prepare` contra Neon. Si falta, la versión nueva no arranca y sigue funcionando la anterior.
 
