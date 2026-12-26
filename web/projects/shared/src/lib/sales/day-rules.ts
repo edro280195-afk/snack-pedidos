@@ -1,0 +1,171 @@
+import { expectedTotals, sameTotals } from './cash-rules';
+import { CashCountLine, CommandPayloads } from './commands';
+import { localDate } from './day-label';
+import { isPositiveAmount, isValidAmount, sumMoney } from './money';
+import { Actor } from './order-rules';
+import { isLive } from './queue-rules';
+import { Checked } from './rejections';
+import { ShopState } from './state';
+
+/** Abrir caja, mover dinero y hacer corte. */
+export function openDay(
+  state: ShopState,
+  payload: CommandPayloads['day.open'],
+  actor: Actor,
+): Checked<ShopState> {
+  if (!isValidAmount(payload.openingCash)) {
+    return 'amount_invalid';
+  }
+  if (!countMatches(payload.counts, payload.openingCash)) {
+    return 'count_mismatch';
+  }
+  if (state.day !== null) {
+    return 'day_already_open';
+  }
+  // Si abrió sin internet ya está vendiendo: ese día se respeta hasta su corte.
+  if (state.business.planStatus === 'suspended' && payload.offline !== true) {
+    return 'plan_suspended';
+  }
+
+  const labelDate = localDate(actor.at, state.business.timezone);
+  const last = state.lastDay;
+  return {
+    ...state,
+    day: {
+      id: payload.salesDayId,
+      labelDate,
+      sequence: last?.labelDate === labelDate ? last.sequence + 1 : 1,
+      openedAt: actor.at,
+      openedBy: actor.staffMemberId,
+      isPractice: state.business.planStatus === 'practice',
+      openingCash: payload.openingCash,
+      movements: [],
+    },
+  };
+}
+
+export function closeDay(
+  state: ShopState,
+  payload: CommandPayloads['day.close'],
+  reason: string | null,
+  seesDifference: boolean,
+  actor: Actor,
+): Checked<ShopState> {
+  const { countedCash, countedCard, countedTransfer, leftForNext } = payload;
+  if (![countedCash, countedCard, countedTransfer, leftForNext].every(isValidAmount)) {
+    return 'amount_invalid';
+  }
+  if (!countMatches(payload.counts, countedCash)) {
+    return 'count_mismatch';
+  }
+  const day = state.day;
+  if (day === null) {
+    return 'day_not_open';
+  }
+  if (day.id !== payload.salesDayId) {
+    return 'day_closed';
+  }
+  const blocker = findCloseBlocker(state);
+  if (blocker !== null) {
+    return blocker;
+  }
+  if (leftForNext > countedCash) {
+    return 'left_more_than_counted';
+  }
+
+  const expected = expectedForDay(state);
+  const counted = { cash: countedCash, card: countedCard, transfer: countedTransfer };
+  const matches = sameTotals(expected, counted);
+  if (!matches && reason === null) {
+    return 'difference_reason_missing';
+  }
+  return {
+    ...state,
+    day: null,
+    lastDay: {
+      id: day.id,
+      labelDate: day.labelDate,
+      sequence: day.sequence,
+      closedAt: Date.parse(actor.at) > Date.parse(day.openedAt) ? actor.at : day.openedAt,
+      leftForNext,
+      totals: seesDifference
+        ? {
+            expectedCash: expected.cash,
+            countedCash,
+            expectedCard: expected.card,
+            countedCard,
+            expectedTransfer: expected.transfer,
+            countedTransfer,
+            differenceReason: matches ? null : reason,
+          }
+        : null,
+    },
+    orders: state.orders.filter((order) => isLive(order, null)),
+  };
+}
+
+export function moveCash(
+  state: ShopState,
+  payload: CommandPayloads['cash.move'],
+  reason: string | null,
+  actor: Actor,
+): Checked<ShopState> {
+  if (!isPositiveAmount(payload.amount)) {
+    return 'amount_invalid';
+  }
+  if (reason === null) {
+    return 'reason_missing';
+  }
+  if (state.day === null) {
+    return 'day_not_open';
+  }
+  const movement = {
+    id: payload.movementId,
+    kind: payload.kind,
+    reason,
+    amount: payload.amount,
+    staffMemberId: actor.staffMemberId,
+    createdAt: actor.at,
+  };
+  return {
+    ...state,
+    day: { ...state.day, movements: [...(state.day.movements ?? []), movement] },
+  };
+}
+
+/** Cuánto debe haber ahora de cada forma de pago. */
+export function expectedForDay(state: ShopState): ReturnType<typeof expectedTotals> {
+  const dayId = state.day?.id;
+  const payments = state.orders
+    .flatMap((order) => order.payments ?? [])
+    .filter((payment) => payment.salesDayId === dayId);
+  return expectedTotals(state.day?.openingCash ?? 0, payments, state.day?.movements ?? []);
+}
+
+/** Lo primero que impide hacer el corte. */
+export function findCloseBlocker(
+  state: ShopState,
+): 'orders_open' | 'balances_pending' | 'transfers_pending' | null {
+  if (state.orders.some((order) => order.status === 'open' || order.status === 'ready')) {
+    return 'orders_open';
+  }
+  if (state.orders.some((order) => order.balance !== 0)) {
+    return 'balances_pending';
+  }
+  const waiting = state.orders
+    .flatMap((order) => order.payments ?? [])
+    .some((payment) => payment.verifiedAt === null && payment.voidedAt === null);
+  return waiting ? 'transfers_pending' : null;
+}
+
+/** El último conteo debe sumar lo mismo que el total capturado. */
+function countMatches(counts: readonly CashCountLine[] | undefined, total: number): boolean {
+  if (counts === undefined || counts.length === 0) {
+    return true;
+  }
+  const last = Math.max(...counts.map((line) => line.attempt ?? 1));
+  const amounts = counts
+    .filter((line) => (line.attempt ?? 1) === last)
+    .map((line) => line.denomination * line.quantity);
+  return sumMoney(...amounts) === total;
+}

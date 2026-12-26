@@ -45,6 +45,11 @@ internal static class SalesModel
             order.HasIndex(entity => new { entity.BusinessId, entity.PublicToken }).IsUnique();
             order.HasIndex(entity => new { entity.BusinessId, entity.Status, entity.CreatedAt });
             order.HasIndex(entity => new { entity.BusinessId, entity.Revision });
+
+            // Lo que falta cobrar o devolver, aunque sea de un día anterior. Casi siempre está vacío.
+            order.HasIndex(entity => entity.BusinessId, "ix_customer_order_with_balance")
+                .HasDatabaseName("ix_customer_order_with_balance")
+                .HasFilter("balance <> 0");
             order.ToTable(table => table.HasCheckConstraint("ck_customer_order_folio_positive", "folio > 0"));
         });
 

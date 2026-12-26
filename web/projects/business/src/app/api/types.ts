@@ -1,19 +1,7 @@
-/** Contrato con la API. Los nombres coinciden con los registros de C#. */
-export type StaffRole = 'owner' | 'manager' | 'cashier' | 'kitchen';
-export type DeviceRole = 'counter' | 'kitchen' | 'tv' | 'admin';
+import type { DeviceRole, Permission, StaffRole } from 'shared';
 
-export type Permission =
-  | 'sell'
-  | 'prepare'
-  | 'edit_orders'
-  | 'refund'
-  | 'run_sales_day'
-  | 'see_difference'
-  | 'move_cash'
-  | 'count_supplies'
-  | 'manage_operation'
-  | 'see_reports'
-  | 'manage_business';
+/** Contrato con la API. Los nombres coinciden con los registros de C#. */
+export type { DeviceRole, Permission, StaffRole };
 
 export interface MeBusiness {
   readonly name: string;

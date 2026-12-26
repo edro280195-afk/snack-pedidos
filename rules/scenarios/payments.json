@@ -1,0 +1,545 @@
+[
+  {
+    "name": "Paga con $200 y se le dan $105 de cambio",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "cash",
+          "amount": 95,
+          "tendered": 200
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "balance": 0,
+          "payments": [
+            {
+              "id": "@p1",
+              "amount": 95,
+              "tendered": 200,
+              "changeGiven": 105,
+              "verifiedAt": "20:02:00",
+              "voidedAt": null,
+              "staffMemberId": "@cashier",
+              "salesDayId": "@day"
+            }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Sin decir con cuánto pagó, fue exacto",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "cash",
+          "amount": 95
+        }
+      }
+    ],
+    "then": {
+      "orders": [{ "payments": [{ "tendered": 95, "changeGiven": 0 }] }]
+    }
+  },
+
+  {
+    "name": "Lo recibido debe alcanzar",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "cash",
+          "amount": 95,
+          "tendered": 90
+        },
+        "expect": "tendered_short"
+      }
+    ],
+    "then": { "orders": [{ "balance": 95, "payments": [] }] }
+  },
+
+  {
+    "name": "No hay pagos de cero, negativos ni con fracciones de centavo",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "card",
+          "amount": 0
+        },
+        "expect": "amount_invalid"
+      },
+      {
+        "at": "20:02:01",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "card",
+          "amount": -5
+        },
+        "expect": "amount_invalid"
+      },
+      {
+        "at": "20:02:02",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "card",
+          "amount": 10.005
+        },
+        "expect": "amount_invalid"
+      },
+      {
+        "at": "20:02:03",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "refund",
+          "method": "cash",
+          "amount": -5
+        },
+        "by": "@manager",
+        "expect": "amount_invalid"
+      }
+    ],
+    "then": { "orders": [{ "balance": 95, "payments": [] }] }
+  },
+
+  {
+    "name": "No se cobra más de lo que falta",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:02:10",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "payment",
+          "method": "card",
+          "amount": 95
+        },
+        "expect": "payment_exceeds_balance"
+      }
+    ],
+    "then": { "orders": [{ "balance": 0, "payments": [{ "id": "@p1" }] }] }
+  },
+
+  {
+    "name": "Pago dividido al crear el pedido",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:01:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day",
+          "folio": 1,
+          "customerName": "  Ana  ",
+          "items": [
+            {
+              "itemId": "@i1",
+              "productId": "@corn",
+              "optionIds": ["@large", "@cheese"],
+              "unitPrice": 85
+            }
+          ],
+          "payments": [
+            {
+              "paymentId": "@p1",
+              "method": "cash",
+              "amount": 50,
+              "tendered": 50
+            },
+            { "paymentId": "@p2", "method": "card", "amount": 35 }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "customerName": "Ana",
+          "status": "open",
+          "total": 85,
+          "balance": 0,
+          "payments": [
+            { "method": "cash" },
+            { "method": "card", "tendered": null, "verifiedAt": "20:01:00" }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Si los pagos suman de más, el pedido no se crea",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:01:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day",
+          "folio": 1,
+          "items": [
+            {
+              "itemId": "@i1",
+              "productId": "@corn",
+              "optionIds": ["@small"],
+              "unitPrice": 55
+            }
+          ],
+          "payments": [
+            { "paymentId": "@p1", "method": "cash", "amount": 50 },
+            { "paymentId": "@p2", "method": "card", "amount": 10 }
+          ]
+        },
+        "expect": "payment_exceeds_balance"
+      }
+    ],
+    "then": { "orders": [] }
+  },
+
+  {
+    "name": "Una transferencia por revisar se confirma después",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "transfer",
+          "amount": 95
+        }
+      },
+      {
+        "at": "20:20:00",
+        "type": "payment.verify",
+        "payload": { "paymentId": "@p1", "received": true }
+      },
+      {
+        "at": "20:21:00",
+        "type": "payment.verify",
+        "payload": { "paymentId": "@p1", "received": false },
+        "expect": "transfer_not_pending"
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "balance": 0,
+          "payments": [{ "verifiedAt": "20:20:00", "voidedAt": null }]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Una transferencia por revisar no se debe, pero queda pendiente",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "transfer",
+          "amount": 95,
+          "verified": false
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        { "balance": 0, "payments": [{ "verifiedAt": null, "voidedAt": null }] }
+      ]
+    }
+  },
+
+  {
+    "name": "Una transferencia que ya cayó no queda pendiente",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "transfer",
+          "amount": 95,
+          "verified": true
+        }
+      },
+      {
+        "at": "20:03:00",
+        "type": "payment.verify",
+        "payload": { "paymentId": "@p1", "received": true },
+        "expect": "transfer_not_pending"
+      }
+    ],
+    "then": { "orders": [{ "payments": [{ "verifiedAt": "20:02:00" }] }] }
+  },
+
+  {
+    "name": "Si la transferencia no cayó, el pedido vuelve a deber",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "transfer",
+          "amount": 95
+        }
+      },
+      {
+        "at": "20:20:00",
+        "type": "payment.verify",
+        "payload": { "paymentId": "@p1", "received": false }
+      },
+      {
+        "at": "20:21:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "payment",
+          "method": "cash",
+          "amount": 95
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "balance": 0,
+          "payments": [
+            { "verifiedAt": null, "voidedAt": "20:20:00" },
+            { "method": "cash" }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Un pago que no existe",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "payment.verify",
+        "payload": { "paymentId": "@nada", "received": true },
+        "expect": "payment_not_found"
+      }
+    ],
+    "then": { "orders": [{ "balance": 95 }] }
+  },
+
+  {
+    "name": "Devolver dinero pide permiso",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" }
+      },
+      {
+        "at": "20:03:10",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "cash",
+          "amount": 40
+        },
+        "expect": "not_allowed"
+      }
+    ],
+    "then": { "orders": [{ "balance": -40, "payments": [{ "id": "@p1" }] }] }
+  },
+
+  {
+    "name": "No se devuelve más de lo que hay a favor",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:02:30",
+        "by": "@owner",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "cash",
+          "amount": 10
+        },
+        "expect": "refund_exceeds_credit"
+      },
+      {
+        "at": "20:03:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" }
+      },
+      {
+        "at": "20:03:10",
+        "by": "@owner",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "cash",
+          "amount": 40.01
+        },
+        "expect": "refund_exceeds_credit"
+      },
+      {
+        "at": "20:03:20",
+        "by": "@owner",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "card",
+          "amount": 15.5
+        }
+      }
+    ],
+    "then": { "orders": [{ "balance": -24.5 }] }
+  },
+
+  {
+    "name": "Tres pagos de diez centavos cubren treinta",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:01:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day",
+          "folio": 1,
+          "items": [
+            {
+              "itemId": "@i1",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 0.1
+            },
+            {
+              "itemId": "@i2",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 0.2
+            }
+          ],
+          "payments": [
+            { "paymentId": "@p1", "method": "cash", "amount": 0.1 },
+            { "paymentId": "@p2", "method": "cash", "amount": 0.1 },
+            { "paymentId": "@p3", "method": "cash", "amount": 0.1 }
+          ]
+        }
+      }
+    ],
+    "then": { "orders": [{ "total": 0.3, "balance": 0 }] }
+  },
+
+  {
+    "name": "Un producto de regalo no debe nada",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:01:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day",
+          "folio": 1,
+          "items": [
+            {
+              "itemId": "@i1",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 0
+            }
+          ]
+        }
+      }
+    ],
+    "then": { "orders": [{ "total": 0, "balance": 0, "status": "open" }] }
+  },
+
+  {
+    "name": "Un precio negativo no se acepta",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:01:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day",
+          "folio": 1,
+          "items": [
+            {
+              "itemId": "@i1",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": -20
+            }
+          ]
+        },
+        "expect": "amount_invalid"
+      }
+    ],
+    "then": { "orders": [] }
+  }
+]

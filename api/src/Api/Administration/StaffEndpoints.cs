@@ -1,5 +1,6 @@
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Configuration;
+using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Platform;
 
@@ -31,7 +32,7 @@ public static class StaffEndpoints
 {
     public static void MapStaff(this IEndpointRouteBuilder routes)
     {
-        var staff = routes.MapGroup("/api/admin/staff").RequirePermission(Permission.ManageBusiness);
+        var staff = routes.MapGroup("/api/admin/staff").RequirePermission(Permission.ManageBusiness).AddEndpointFilter<AnnounceChange>();
 
         staff.MapGet("/", async (StaffService people, CancellationToken cancellationToken) =>
             Results.Ok(await people.ListAsync(cancellationToken)));

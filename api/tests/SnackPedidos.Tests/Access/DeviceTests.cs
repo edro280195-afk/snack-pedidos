@@ -37,6 +37,38 @@ public sealed class DeviceTests(ApiHost api) : IClassFixture<ApiHost>
     }
 
     [Fact]
+    public async Task Solo_hay_un_mostrador_a_la_vez()
+    {
+        var shop = await api.CreateShopAsync();
+        using var owner = await api.SignInAsync(shop);
+        using var counter = await api.LinkTabletAsync(shop);
+        using var second = await api.SignInAsync(shop);
+        Task<HttpResponseMessage> LinkAsync(HttpClient tablet) =>
+            tablet.PostAsJsonAsync("/api/device/link", new LinkDeviceRequest(DeviceRole.Counter), ApiHost.Json, Token);
+
+        Assert.Equal("counter_already_linked", await ApiHost.ExpectAsync(HttpStatusCode.Conflict, LinkAsync(second)));
+
+        // La misma tableta sí puede volver a vincularse, y al liberar el lugar entra la otra.
+        await api.SignInAsync(shop.Owner, shop.Password, counter);
+        await ApiHost.ExpectAsync(HttpStatusCode.NoContent, LinkAsync(counter));
+        var device = Assert.Single(await ApiHost.ReadAsync<List<DeviceListItem>>(owner.GetAsync("/api/admin/devices", Token)));
+        await ApiHost.ExpectAsync(HttpStatusCode.NoContent, owner.DeleteAsync($"/api/admin/devices/{device.Id}", Token));
+        await ApiHost.ExpectAsync(HttpStatusCode.NoContent, LinkAsync(second));
+    }
+
+    [Fact]
+    public async Task Dos_tabletas_a_la_vez_no_quedan_ambas_como_mostrador()
+    {
+        var shop = await api.CreateShopAsync();
+        var tablets = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => api.SignInAsync(shop)));
+        var answers = await Task.WhenAll(tablets.Select(tablet =>
+            tablet.PostAsJsonAsync("/api/device/link", new LinkDeviceRequest(DeviceRole.Counter), ApiHost.Json, Token)));
+
+        Assert.Single(answers, answer => answer.StatusCode == HttpStatusCode.NoContent);
+        Assert.Equal(3, answers.Count(answer => answer.StatusCode == HttpStatusCode.Conflict));
+    }
+
+    [Fact]
     public async Task El_pin_solo_sirve_en_un_equipo_vinculado()
     {
         var shop = await api.CreateShopAsync();

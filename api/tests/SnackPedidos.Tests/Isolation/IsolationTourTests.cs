@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Administration;
+using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Devices;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Platform;
@@ -28,7 +29,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
     private sealed record Foreign(
         TestShop Shop, Guid CashierId, string CashierUsername, Guid DeviceId, Guid PendingPairingId, string UsedCode);
 
-    private sealed record Case(string Path, object? Body, bool MustFail);
+    private sealed record Case(string Path, object? Body, bool MustFail, string Query = "", string Method = "GET");
 
     /// <summary>Rutas que se pueden llamar sin haber entrado. Agregar una es una decisión, no un descuido.</summary>
     private static readonly string[] PublicRoutes =
@@ -65,6 +66,16 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["POST /api/device/pairing"] = _ => Harmless("/api/device/pairing"),
         ["POST /api/device/pairing/{id:guid}/claim"] = b =>
             Rejected($"/api/device/pairing/{b.PendingPairingId}/claim", new PairingClaimRequest(new string('A', 43))),
+
+        ["GET /api/device/ping"] = _ => Harmless("/api/device/ping"),
+        ["GET /api/device/snapshot"] = _ => Harmless("/api/device/snapshot"),
+        ["GET /api/device/changes"] = _ => Harmless("/api/device/changes", query: "since=0"),
+
+        // Responde bien porque el lote sí se procesa; que cada cambio se rechace lo revisa la prueba de los 19 comandos.
+        ["POST /api/device/commands"] = b => Harmless("/api/device/commands", new CommandBatch(
+            [TestTablet.Command(b.CashierId, "attendance.mark", new { attendanceId = Guid.CreateVersion7(), kind = "in" })])),
+        ["* /hubs/device/negotiate"] = _ => Harmless("/hubs/device/negotiate", query: "negotiateVersion=1") with { Method = "POST" },
+        ["* /hubs/device"] = _ => Rejected("/hubs/device"),
 
         ["GET /api/admin/devices/"] = _ => Harmless("/api/admin/devices"),
         ["POST /api/admin/devices/approve"] = b => Rejected("/api/admin/devices/approve", new ApprovePairingRequest(b.UsedCode)),
@@ -139,6 +150,67 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
     }
 
     [Fact]
+    public async Task Ningun_comando_de_A_toca_datos_de_B()
+    {
+        using var theirs = await TestStore.CreateAsync(api, name: $"{Mark} tienda");
+        var (orderId, itemId) = await theirs.SellAsync();
+        var (paymentId, movementId, attendanceId) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        var add = TestTablet.Command(theirs.CashierId, "payment.add", new { orderId, paymentId, kind = "payment", method = "transfer", amount = 20 });
+        await theirs.Counter.SendAsync(add);
+        await theirs.Counter.ApplyAsync(theirs.CashierId, "cash.move", new { movementId, kind = "out", reason = "Hielo", amount = 10 });
+        await theirs.Counter.ApplyAsync(theirs.CashierId, "attendance.mark", new { attendanceId, kind = "in" });
+
+        using var mine = await TestStore.CreateAsync(api, open: false, name: "Tienda A");
+        var items = new[] { new { itemId, productId = theirs.ProductId, optionIds = new[] { theirs.OptionId }, unitPrice = 1 } };
+        var attacks = new Dictionary<string, object>
+        {
+            ["day.open"] = new { salesDayId = theirs.DayId, openingCash = 0 },
+            ["day.close"] = new { salesDayId = theirs.DayId, countedCash = 0, countedCard = 0, countedTransfer = 0, leftForNext = 0, differenceReason = "Robo" },
+            ["cash.move"] = new { movementId, kind = "out", reason = "Robo", amount = 100 },
+            ["order.create"] = theirs.NewOrder(orderId, 9, itemId),
+            ["order.addItems"] = new { orderId, items },
+            ["order.deliver"] = new { orderId },
+            ["order.undoDeliver"] = new { orderId },
+            ["order.cancel"] = new { orderId, reason = "Robo" },
+            ["order.undoCancel"] = new { orderId },
+            ["item.setDone"] = new { orderId, itemId, done = true },
+            ["item.update"] = new { orderId, itemId, optionIds = Array.Empty<Guid>(), unitPrice = 1 },
+            ["item.cancel"] = new { orderId, itemId, reason = "Robo" },
+            ["item.undoCancel"] = new { orderId, itemId },
+            ["item.ackCancel"] = new { orderId, itemId },
+            ["request.resolve"] = new { orderId, itemId, accepted = true },
+            ["payment.add"] = new { orderId, paymentId, kind = "payment", method = "cash", amount = 1 },
+            ["payment.verify"] = new { paymentId, received = false },
+            ["product.setAvailable"] = new { productId = theirs.ProductId, available = false },
+            ["attendance.mark"] = new { attendanceId, kind = "in" },
+        };
+        Assert.Equal(CommandCatalog.All.Keys.Order(), attacks.Keys.Order());
+
+        // Dos vueltas: con la caja de A cerrada y con la caja abierta, para que ninguna regla de A esconda una fuga.
+        var before = await DumpAsync(theirs.Shop.BusinessId);
+        foreach (var open in new[] { false, true })
+        {
+            if (open)
+            {
+                await mine.Counter.ApplyAsync(mine.CashierId, "day.open", new { salesDayId = mine.DayId, openingCash = 0 });
+            }
+
+            foreach (var (type, payload) in attacks)
+            {
+                Assert.True(await mine.Counter.TryAsync(mine.CashierId, type, payload) is not null, $"{type} se aplicó con datos de B.");
+                Assert.Equal("person_not_found", await mine.Counter.TryAsync(theirs.CashierId, type, payload));
+            }
+        }
+
+        // Ni siquiera el identificador de un comando ajeno regresa lo que se guardó para el otro negocio.
+        var reused = Assert.Single((await mine.Counter.SendAsync(add with { StaffMemberId = mine.CashierId })).Results);
+        Assert.Equal((CommandStatus.Rejected, "order_not_found"), (reused.Status, reused.Code));
+
+        Assert.True(before == await DumpAsync(theirs.Shop.BusinessId), "Cambiaron datos del negocio B.");
+        Assert.DoesNotContain(Mark, (await mine.Counter.StateAsync()).ToJsonString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Una_tele_no_puede_administrar_ni_entrar_como_alguien()
     {
         var shop = await api.CreateShopAsync();
@@ -151,16 +223,16 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         Assert.Equal("device_without_people", await ApiHost.ExpectAsync(HttpStatusCode.Forbidden, ApiHost.EnterPinAsync(tv, cashier)));
     }
 
-    private static Case Harmless(string path, object? body = null) => new(path, body, MustFail: false);
+    private static Case Harmless(string path, object? body = null, string query = "") => new(path, body, MustFail: false, query);
 
     private static Case Rejected(string path, object? body = null) => new(path, body, MustFail: true);
 
     /// <summary>Además de los identificadores de B, intenta colar el negocio por todos los lugares donde cabría.</summary>
     private static HttpRequestMessage Build(string route, Case step, Foreign foreign)
     {
-        var method = route.Split(' ')[0] is var name && name == "*" ? HttpMethod.Get : new HttpMethod(name);
+        var method = new HttpMethod(route.Split(' ')[0] is var name && name == "*" ? step.Method : name);
         var business = foreign.Shop.BusinessId.ToString();
-        var request = new HttpRequestMessage(method, $"{step.Path}?businessId={business}&business_id={business}");
+        var request = new HttpRequestMessage(method, $"{step.Path}?businessId={business}&business_id={business}&{step.Query}");
         request.Headers.Add("X-Business-Id", business);
         if (step.Body is not null)
         {

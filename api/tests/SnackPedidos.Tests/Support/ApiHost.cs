@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -26,6 +27,7 @@ public sealed class ApiHost : IAsyncDisposable
 {
     public const string AppOrigin = "https://negocio.ejemplo.test";
     public const string Pin = "4826";
+    public static readonly Uri Address = new("https://api.ejemplo.test");
     private const string IpHeader = "X-Prueba-Ip";
 
     // Cada prueba entra muchas veces. La cuenta real se comprueba aparte, en CredentialTests.
@@ -63,6 +65,8 @@ public sealed class ApiHost : IAsyncDisposable
 
     public IServiceProvider Services => _factory.Services;
 
+    public TestServer Server => _factory.Server;
+
     public BusinessService Platform => _platform.GetRequiredService<BusinessService>();
 
     public T PlatformService<T>()
@@ -88,9 +92,10 @@ public sealed class ApiHost : IAsyncDisposable
     public static string Unique(string prefix) => $"{prefix}-{Interlocked.Increment(ref _lastNumber).ToString(CultureInfo.InvariantCulture)}";
 
     /// <summary>Un navegador nuevo, con sus propias cookies y su propia dirección.</summary>
-    public HttpClient OpenBrowser()
+    /// <param name="cookies">Para compartirlas con una conexión en vivo.</param>
+    public HttpClient OpenBrowser(CookieContainer? cookies = null)
     {
-        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://api.ejemplo.test") });
+        var client = _factory.CreateDefaultClient(Address, new CookieContainerHandler(cookies ?? new CookieContainer()));
         client.DefaultRequestHeaders.Add(IpHeader, Unique("ip"));
         client.DefaultRequestHeaders.Add("Origin", AppOrigin);
         return client;
@@ -123,9 +128,9 @@ public sealed class ApiHost : IAsyncDisposable
     }
 
     /// <summary>Tableta vinculada al negocio, todavía sin nadie adentro.</summary>
-    public async Task<HttpClient> LinkTabletAsync(TestShop shop, DeviceRole role = DeviceRole.Counter)
+    public async Task<HttpClient> LinkTabletAsync(TestShop shop, DeviceRole role = DeviceRole.Counter, CookieContainer? cookies = null)
     {
-        var tablet = await SignInAsync(shop);
+        var tablet = await SignInAsync(shop.Owner, shop.Password, OpenBrowser(cookies));
         await ExpectAsync(HttpStatusCode.NoContent, tablet.PostAsJsonAsync("/api/device/link", new LinkDeviceRequest(role), Json, Token));
         return tablet;
     }

@@ -42,7 +42,11 @@ public static class DeviceEndpoints
         }
 
         var person = access.RequiredPerson;
-        var (deviceId, token) = await devices.LinkAsync(request.Role, access.Device?.Id, cancellationToken);
+        if (await devices.LinkAsync(request.Role, access.Device?.Id, cancellationToken) is not var (deviceId, token))
+        {
+            return Problems.Conflict("counter_already_linked", "Ya tienes un Mostrador. Desvincúlalo en Pantallas para usar esta tableta");
+        }
+
         AccessCookies.SetDevice(http.Response, token);
 
         // La tableta del mostrador pasa por muchas manos: la sesión del dueño no se queda abierta ahí.

@@ -43,7 +43,16 @@ internal static class PlatformModel
             reset.HasIndex(entity => entity.TokenHash).IsUnique();
         });
 
-        modelBuilder.Entity<Device>().HasIndex(entity => entity.TokenHash).IsUnique();
+        modelBuilder.Entity<Device>(device =>
+        {
+            device.HasIndex(entity => entity.TokenHash).IsUnique();
+
+            // El mostrador asigna los números: dos a la vez los repetirían al vender sin internet.
+            device.HasIndex(entity => entity.BusinessId, "ix_device_only_one_counter")
+                .HasDatabaseName("ix_device_only_one_counter")
+                .IsUnique()
+                .HasFilter("role = 'counter' AND revoked_at IS NULL");
+        });
 
         modelBuilder.Entity<PairingRequest>(pairing =>
         {

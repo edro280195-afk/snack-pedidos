@@ -6,6 +6,7 @@ namespace SnackPedidos.Domain.Sales;
 public sealed class OrderItem : BusinessEntity
 {
     public Guid OrderId { get; set; }
+    public int SortOrder { get; set; }
     public Guid ProductId { get; set; }
     public Guid CategoryId { get; set; }
     public required string ProductName { get; set; }

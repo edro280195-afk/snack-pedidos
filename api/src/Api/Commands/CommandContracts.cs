@@ -1,0 +1,113 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using SnackPedidos.Domain.Sales;
+
+namespace SnackPedidos.Api.Commands;
+
+public sealed record CommandBatch(IReadOnlyList<CommandEnvelope> Commands);
+
+/// <summary>Un cambio. El negocio y el equipo no vienen aquí: salen de la credencial.</summary>
+public sealed record CommandEnvelope(
+    Guid CommandId, string Type, Guid StaffMemberId, DateTimeOffset OccurredAt, JsonElement Payload);
+
+public enum CommandStatus
+{
+    Applied,
+    Duplicate,
+    Rejected,
+}
+
+/// <summary>
+/// Un repetido regresa lo mismo que la primera vez; <see cref="OriginalStatus"/> dice si entonces se aplicó o se rechazó.
+/// </summary>
+public sealed record CommandResult(
+    Guid CommandId,
+    CommandStatus Status,
+    CommandStatus? OriginalStatus,
+    long? Revision,
+    int? Folio,
+    string? Code,
+    string? Reason);
+
+public sealed record CommandBatchResult(DateTimeOffset ServerTime, long Revision, IReadOnlyList<CommandResult> Results);
+
+public sealed record CashCountLine(decimal Denomination, int Quantity, int Attempt = 1);
+
+public sealed record DayOpenPayload(
+    Guid SalesDayId, decimal OpeningCash, IReadOnlyList<CashCountLine>? Counts = null, bool Offline = false);
+
+public sealed record DayClosePayload(
+    Guid SalesDayId,
+    decimal CountedCash,
+    decimal CountedCard,
+    decimal CountedTransfer,
+    decimal LeftForNext,
+    string? DifferenceReason = null,
+    IReadOnlyList<CashCountLine>? Counts = null);
+
+public sealed record CashMovePayload(Guid MovementId, CashMovementKind Kind, string Reason, decimal Amount);
+
+public sealed record ItemPayload(Guid ItemId, Guid ProductId, IReadOnlyList<Guid> OptionIds, decimal UnitPrice);
+
+public sealed record PaymentPayload(
+    Guid PaymentId, PaymentMethod Method, decimal Amount, decimal? Tendered = null, bool Verified = false);
+
+public sealed record OrderCreatePayload(
+    Guid OrderId,
+    Guid SalesDayId,
+    int Folio,
+    string PublicToken,
+    IReadOnlyList<ItemPayload> Items,
+    string? CustomerName = null,
+    IReadOnlyList<PaymentPayload>? Payments = null);
+
+public sealed record OrderAddItemsPayload(
+    Guid OrderId, IReadOnlyList<ItemPayload> Items, IReadOnlyList<PaymentPayload>? Payments = null);
+
+public sealed record OrderPayload(Guid OrderId);
+
+public sealed record OrderCancelPayload(Guid OrderId, string Reason);
+
+public sealed record OrderItemPayload(Guid OrderId, Guid ItemId);
+
+public sealed record ItemSetDonePayload(Guid OrderId, Guid ItemId, bool Done);
+
+public sealed record ItemUpdatePayload(Guid OrderId, Guid ItemId, IReadOnlyList<Guid> OptionIds, decimal UnitPrice);
+
+public sealed record ItemCancelPayload(Guid OrderId, Guid ItemId, string? Reason = null);
+
+public sealed record RequestResolvePayload(Guid OrderId, Guid ItemId, bool Accepted, string? Reason = null);
+
+public sealed record PaymentAddPayload(
+    Guid OrderId,
+    Guid PaymentId,
+    PaymentKind Kind,
+    PaymentMethod Method,
+    decimal Amount,
+    decimal? Tendered = null,
+    bool Verified = false);
+
+public sealed record PaymentVerifyPayload(Guid PaymentId, bool Received);
+
+public sealed record ProductSetAvailablePayload(Guid ProductId, bool Available);
+
+public enum AttendanceKind
+{
+    In,
+    Out,
+}
+
+public sealed record AttendanceMarkPayload(Guid AttendanceId, AttendanceKind Kind);
+
+/// <summary>Un contenido incompleto o con un tipo equivocado se rechaza; nunca se completa por su cuenta.</summary>
+public static class CommandJson
+{
+    public static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false) },
+        NumberHandling = JsonNumberHandling.Strict,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+}

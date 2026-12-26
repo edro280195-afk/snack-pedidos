@@ -1,0 +1,208 @@
+using Microsoft.EntityFrameworkCore;
+using SnackPedidos.Domain.Platform;
+using SnackPedidos.Domain.Sales;
+
+namespace SnackPedidos.Api.Commands;
+
+/// <summary>Abrir caja, mover dinero y hacer corte.</summary>
+internal static class DayCommands
+{
+    private const int MaxAttempts = 2;
+
+    public static async Task<Rejection?> OpenAsync(CommandScope scope, DayOpenPayload payload, CancellationToken cancellationToken)
+    {
+        if (payload.SalesDayId == Guid.Empty)
+        {
+            return Rejections.InvalidPayload;
+        }
+
+        if (!MoneyRules.IsValid(payload.OpeningCash))
+        {
+            return Rejections.AmountInvalid;
+        }
+
+        if (FindCountProblem(payload.Counts, payload.OpeningCash, maxAttempts: 1) is { } problem)
+        {
+            return problem;
+        }
+
+        if (await scope.FindOpenDayAsync(cancellationToken) is not null)
+        {
+            return Rejections.DayAlreadyOpen;
+        }
+
+        // Si la tableta abrió sin internet ya está vendiendo: ese día se respeta hasta su corte.
+        if (scope.Business.PlanStatus == PlanStatus.Suspended && !payload.Offline)
+        {
+            return Rejections.PlanSuspended;
+        }
+
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(scope.Business.Timezone);
+        var labelDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(scope.At, zone).DateTime);
+        var lastSequence = await scope.Db.Set<SalesDay>()
+            .Where(day => day.LabelDate == labelDate)
+            .MaxAsync(day => (int?)day.Sequence, cancellationToken);
+        scope.Db.Add(new SalesDay
+        {
+            Id = payload.SalesDayId,
+            LabelDate = labelDate,
+            Sequence = (lastSequence ?? 0) + 1,
+            OpenedAt = scope.At,
+            OpenedBy = scope.Person.Id,
+            OpeningCash = payload.OpeningCash,
+            IsPractice = scope.Business.PlanStatus == PlanStatus.Practice,
+        });
+        AddCounts(scope, payload.SalesDayId, CashCountKind.Opening, payload.Counts);
+        return null;
+    }
+
+    public static async Task<Rejection?> CloseAsync(CommandScope scope, DayClosePayload payload, CancellationToken cancellationToken)
+    {
+        if (!CommandText.TryClean(payload.DifferenceReason, CommandText.MaxReason, out var differenceReason))
+        {
+            return Rejections.InvalidPayload;
+        }
+
+        if (!MoneyRules.IsValid(payload.CountedCash) || !MoneyRules.IsValid(payload.CountedCard)
+            || !MoneyRules.IsValid(payload.CountedTransfer) || !MoneyRules.IsValid(payload.LeftForNext))
+        {
+            return Rejections.AmountInvalid;
+        }
+
+        if (FindCountProblem(payload.Counts, payload.CountedCash, MaxAttempts) is { } problem)
+        {
+            return problem;
+        }
+
+        if (await scope.FindOpenDayAsync(cancellationToken) is not { } day)
+        {
+            return Rejections.DayNotOpen;
+        }
+
+        if (day.Id != payload.SalesDayId)
+        {
+            return Rejections.DayClosed;
+        }
+
+        if (await FindBlockerAsync(scope, cancellationToken) is { } blocker)
+        {
+            return blocker;
+        }
+
+        if (payload.LeftForNext > payload.CountedCash)
+        {
+            return Rejections.LeftMoreThanCounted;
+        }
+
+        var payments = await scope.Db.Set<Payment>()
+            .AsNoTracking().Where(payment => payment.SalesDayId == day.Id).ToListAsync(cancellationToken);
+        var movements = await scope.Db.Set<CashMovement>()
+            .AsNoTracking().Where(movement => movement.SalesDayId == day.Id).ToListAsync(cancellationToken);
+        var expected = CashRules.Expected(day.OpeningCash, payments, movements);
+        var counted = new DayTotals(payload.CountedCash, payload.CountedCard, payload.CountedTransfer);
+        if (expected != counted && differenceReason is null)
+        {
+            return Rejections.DifferenceReasonMissing;
+        }
+
+        day.ClosedAt = scope.At > day.OpenedAt ? scope.At : day.OpenedAt;
+        day.ClosedBy = scope.Person.Id;
+        day.ExpectedCash = expected.Cash;
+        day.CountedCash = counted.Cash;
+        day.ExpectedCard = expected.Card;
+        day.CountedCard = counted.Card;
+        day.ExpectedTransfer = expected.Transfer;
+        day.CountedTransfer = counted.Transfer;
+        day.DifferenceReason = expected == counted ? null : differenceReason;
+        day.LeftForNext = payload.LeftForNext;
+        AddCounts(scope, day.Id, CashCountKind.Closing, payload.Counts);
+        return null;
+    }
+
+    public static async Task<Rejection?> MoveCashAsync(CommandScope scope, CashMovePayload payload, CancellationToken cancellationToken)
+    {
+        if (payload.MovementId == Guid.Empty || !CommandText.TryClean(payload.Reason, CommandText.MaxReason, out var reason))
+        {
+            return Rejections.InvalidPayload;
+        }
+
+        if (!MoneyRules.IsPositive(payload.Amount))
+        {
+            return Rejections.AmountInvalid;
+        }
+
+        if (reason is null)
+        {
+            return Rejections.ReasonMissing;
+        }
+
+        if (await scope.FindOpenDayAsync(cancellationToken) is not { } day)
+        {
+            return Rejections.DayNotOpen;
+        }
+
+        scope.Db.Add(new CashMovement
+        {
+            Id = payload.MovementId,
+            SalesDayId = day.Id,
+            Kind = payload.Kind,
+            Reason = reason,
+            Amount = payload.Amount,
+            StaffMemberId = scope.Person.Id,
+            CreatedAt = scope.At,
+        });
+        return null;
+    }
+
+    /// <summary>
+    /// Se revisa todo el negocio, no solo el día: una devolución de otro día que quedó a medias también detiene el corte.
+    /// </summary>
+    private static async Task<Rejection?> FindBlockerAsync(CommandScope scope, CancellationToken cancellationToken)
+    {
+        var orders = scope.Db.Set<CustomerOrder>();
+        if (await orders.AnyAsync(order => order.Status == OrderStatus.Open || order.Status == OrderStatus.Ready, cancellationToken))
+        {
+            return Rejections.OrdersOpen;
+        }
+
+        if (await orders.AnyAsync(order => order.Balance != 0, cancellationToken))
+        {
+            return Rejections.BalancesPending;
+        }
+
+        return await scope.Db.Set<Payment>().AnyAsync(payment => payment.VerifiedAt == null && payment.VoidedAt == null, cancellationToken)
+            ? Rejections.TransfersPending
+            : null;
+    }
+
+    /// <summary>El último conteo debe sumar lo mismo que el total capturado.</summary>
+    private static Rejection? FindCountProblem(IReadOnlyList<CashCountLine>? counts, decimal total, int maxAttempts)
+    {
+        if (counts is null || counts.Count == 0)
+        {
+            return null;
+        }
+
+        if (counts.Any(line => line is null || line.Attempt < 1 || line.Attempt > maxAttempts || line.Quantity is < 0 or > 100_000
+                || !MoneyRules.IsPositive(line.Denomination))
+            || counts.DistinctBy(line => (line.Attempt, line.Denomination)).Count() != counts.Count)
+        {
+            return Rejections.InvalidPayload;
+        }
+
+        var last = counts.Max(line => line.Attempt);
+        return counts.Where(line => line.Attempt == last).Sum(line => line.Denomination * line.Quantity) == total
+            ? null
+            : Rejections.CountMismatch;
+    }
+
+    private static void AddCounts(CommandScope scope, Guid salesDayId, CashCountKind kind, IReadOnlyList<CashCountLine>? counts) =>
+        scope.Db.AddRange((counts ?? []).Select(line => new CashCount
+        {
+            SalesDayId = salesDayId,
+            Kind = kind,
+            Attempt = line.Attempt,
+            Denomination = line.Denomination,
+            Quantity = line.Quantity,
+        }));
+}

@@ -1,0 +1,149 @@
+using SnackPedidos.Domain.Access;
+using SnackPedidos.Domain.Catalog;
+using SnackPedidos.Domain.Platform;
+using SnackPedidos.Domain.Sales;
+
+namespace SnackPedidos.Api.Sync;
+
+/// <param name="KitchenSeenAt">Última señal de una pantalla de cocina. Vacío si no hay ninguna vinculada.</param>
+public sealed record PingResponse(DateTimeOffset ServerTime, long Revision, DateTimeOffset? KitchenSeenAt);
+
+/// <summary>
+/// Lo que un equipo necesita para trabajar. "snapshot" lo manda completo; "changes" manda solo los pedidos que cambiaron
+/// y el menú si cambió. Lo que ese equipo no debe ver llega vacío.
+/// </summary>
+public sealed record DeviceState(
+    DateTimeOffset ServerTime,
+    long Revision,
+    BusinessView Business,
+    IReadOnlyList<PersonView> People,
+    CatalogView? Catalog,
+    DayView? Day,
+    ClosedDayView? LastDay,
+    IReadOnlyList<OrderView> Orders);
+
+public sealed record BusinessView(
+    string Name,
+    string Slug,
+    string? LogoKey,
+    string Timezone,
+    int LateMinutes,
+    bool ShowNamesOnTv,
+    bool AllowCustomerAddons,
+    bool PinEnabled,
+    PlanStatus PlanStatus);
+
+/// <param name="CheckedInAt">Hora de entrada, si no ha marcado su salida.</param>
+public sealed record PersonView(
+    Guid Id,
+    string Name,
+    string? Color,
+    StaffRole Role,
+    bool HasPin,
+    IReadOnlyList<Permission> Permissions,
+    DateTimeOffset? CheckedInAt);
+
+public sealed record CatalogView(
+    IReadOnlyList<CategoryView> Categories, IReadOnlyList<ProductView> Products, IReadOnlyList<OptionGroupView> OptionGroups);
+
+public sealed record CategoryView(Guid Id, string Name, string ArtKey);
+
+public sealed record ProductView(
+    Guid Id, Guid CategoryId, string Name, decimal BasePrice, Guid? PhotoId, bool Available, IReadOnlyList<Guid> OptionGroupIds);
+
+public sealed record OptionGroupView(
+    Guid Id, string Name, OptionGroupKind Kind, int MinSelect, int MaxSelect, IReadOnlyList<OptionView> Options);
+
+public sealed record OptionView(Guid Id, string Name, decimal PriceDelta, bool IsDefault);
+
+/// <param name="OpeningCash">Vacío fuera del mostrador, igual que los movimientos.</param>
+public sealed record DayView(
+    Guid Id,
+    DateOnly LabelDate,
+    int Sequence,
+    DateTimeOffset OpenedAt,
+    Guid OpenedBy,
+    bool IsPractice,
+    decimal? OpeningCash,
+    IReadOnlyList<CashMovementView>? Movements);
+
+public sealed record CashMovementView(
+    Guid Id, CashMovementKind Kind, string Reason, decimal Amount, Guid StaffMemberId, DateTimeOffset CreatedAt);
+
+/// <param name="Totals">Solo para quien puede ver la diferencia del corte.</param>
+public sealed record ClosedDayView(
+    Guid Id, DateOnly LabelDate, int Sequence, DateTimeOffset ClosedAt, decimal LeftForNext, ClosedDayTotals? Totals);
+
+public sealed record ClosedDayTotals(
+    decimal ExpectedCash,
+    decimal CountedCash,
+    decimal ExpectedCard,
+    decimal CountedCard,
+    decimal ExpectedTransfer,
+    decimal CountedTransfer,
+    string? DifferenceReason);
+
+public sealed record OrderView(
+    Guid Id,
+    Guid SalesDayId,
+    int Folio,
+    string? CustomerName,
+    OrderStatus Status,
+    string? PublicToken,
+    long Revision,
+    bool IsPractice,
+    Guid CreatedBy,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? FirstDoneAt,
+    DateTimeOffset? ReadyAt,
+    DateTimeOffset? DeliveredAt,
+    DateTimeOffset? CancelledAt,
+    string? CancelReason,
+    IReadOnlyList<OrderItemView> Items,
+    decimal? Total,
+    decimal? Balance,
+    IReadOnlyList<PaymentView>? Payments);
+
+public sealed record OrderItemView(
+    Guid Id,
+    Guid ProductId,
+    Guid CategoryId,
+    string ProductName,
+    Guid? PhotoId,
+    decimal UnitPrice,
+    ItemSource Source,
+    bool AddedLater,
+    RequestState RequestState,
+    string? RejectReason,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ChangedAt,
+    string? PreviousSummary,
+    DateTimeOffset? DoneAt,
+    DateTimeOffset? DoneChangedAt,
+    DateTimeOffset? CancelledAt,
+    string? CancelReason,
+    DateTimeOffset? CancelSeenAt,
+    IReadOnlyList<ItemOptionView> Options);
+
+public sealed record ItemOptionView(Guid OptionItemId, string Name, OptionGroupKind Kind, decimal PriceDelta);
+
+public sealed record PaymentView(
+    Guid Id,
+    Guid SalesDayId,
+    PaymentKind Kind,
+    PaymentMethod Method,
+    decimal Amount,
+    decimal? Tendered,
+    decimal? ChangeGiven,
+    DateTimeOffset? VerifiedAt,
+    DateTimeOffset? VoidedAt,
+    Guid StaffMemberId,
+    DateTimeOffset CreatedAt);
+
+/// <summary>La tele está a la vista de todos: solo número, nombre y estado de lo que sigue pendiente.</summary>
+public sealed record TvState(DateTimeOffset ServerTime, long Revision, TvBusiness Business, IReadOnlyList<TvOrder> Orders);
+
+public sealed record TvBusiness(string Name, string? LogoKey);
+
+public sealed record TvOrder(
+    Guid Id, int Folio, string? CustomerName, OrderStatus Status, DateTimeOffset CreatedAt, DateTimeOffset? ReadyAt);

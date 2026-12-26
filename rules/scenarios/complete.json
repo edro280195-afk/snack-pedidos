@@ -1,0 +1,518 @@
+[
+  {
+    "name": "El estado completo de un día con de todo",
+    "exact": true,
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "customer.request",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "productId": "@water",
+          "optionIds": [],
+          "unitPrice": 20.5
+        }
+      },
+      {
+        "at": "20:03:30",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "request.resolve",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "accepted": false,
+          "reason": "Se acabó"
+        }
+      },
+      {
+        "at": "20:04:00",
+        "type": "item.update",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i1",
+          "optionIds": ["@large", "@no-chili"],
+          "unitPrice": 75
+        }
+      },
+      {
+        "at": "20:04:30",
+        "type": "item.cancel",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i2",
+          "reason": "Ya no lo quiso"
+        }
+      },
+      {
+        "at": "20:04:40",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.ackCancel",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i2"
+        }
+      },
+      {
+        "at": "20:05:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i1",
+          "done": true
+        }
+      },
+      {
+        "at": "20:05:30",
+        "by": "@manager",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "cash",
+          "amount": 20
+        }
+      },
+      {
+        "at": "20:06:00",
+        "type": "order.deliver",
+        "payload": {
+          "orderId": "@o1"
+        }
+      },
+      {
+        "at": "20:07:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o2",
+          "salesDayId": "@day",
+          "folio": 2,
+          "items": [
+            {
+              "itemId": "@a",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ],
+          "payments": [
+            {
+              "paymentId": "@q1",
+              "method": "transfer",
+              "amount": 20.5
+            }
+          ]
+        }
+      },
+      {
+        "at": "20:08:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m1",
+          "kind": "out",
+          "reason": "Hielo o insumos",
+          "amount": 80
+        }
+      },
+      {
+        "at": "20:09:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "attendance.mark",
+        "payload": {
+          "attendanceId": "@t1",
+          "kind": "in"
+        }
+      },
+      {
+        "at": "20:10:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "product.setAvailable",
+        "payload": {
+          "productId": "@corn",
+          "available": false
+        }
+      }
+    ],
+    "then": {
+      "people": [
+        {
+          "id": "@owner",
+          "name": "Ana",
+          "color": null,
+          "role": "owner",
+          "hasPin": false,
+          "permissions": [
+            "sell",
+            "prepare",
+            "edit_orders",
+            "refund",
+            "run_sales_day",
+            "see_difference",
+            "move_cash",
+            "count_supplies",
+            "manage_operation",
+            "see_reports",
+            "manage_business"
+          ],
+          "checkedInAt": null
+        },
+        {
+          "id": "@manager",
+          "name": "Luis",
+          "color": null,
+          "role": "manager",
+          "hasPin": false,
+          "permissions": [
+            "sell",
+            "prepare",
+            "edit_orders",
+            "refund",
+            "run_sales_day",
+            "see_difference",
+            "move_cash",
+            "count_supplies",
+            "manage_operation",
+            "see_reports"
+          ],
+          "checkedInAt": null
+        },
+        {
+          "id": "@cashier",
+          "name": "Caro",
+          "color": null,
+          "role": "cashier",
+          "hasPin": false,
+          "permissions": [
+            "sell",
+            "prepare",
+            "edit_orders",
+            "run_sales_day",
+            "see_difference",
+            "move_cash",
+            "count_supplies"
+          ],
+          "checkedInAt": null
+        },
+        {
+          "id": "@cook",
+          "name": "Memo",
+          "color": null,
+          "role": "kitchen",
+          "hasPin": false,
+          "permissions": ["prepare", "count_supplies"],
+          "checkedInAt": "20:09:00"
+        }
+      ],
+      "catalog": {
+        "categories": [
+          {
+            "id": "@snacks",
+            "name": "Antojos",
+            "artKey": "elote-en-vaso"
+          },
+          {
+            "id": "@drinks",
+            "name": "Bebidas",
+            "artKey": "chamoyada"
+          }
+        ],
+        "products": [
+          {
+            "id": "@corn",
+            "categoryId": "@snacks",
+            "name": "Elote en vaso",
+            "basePrice": 55,
+            "photoId": null,
+            "available": false,
+            "optionGroupIds": ["@size", "@extras", "@without"]
+          },
+          {
+            "id": "@chips",
+            "categoryId": "@snacks",
+            "name": "Papas preparadas",
+            "basePrice": 40,
+            "photoId": null,
+            "available": true,
+            "optionGroupIds": []
+          },
+          {
+            "id": "@water",
+            "categoryId": "@drinks",
+            "name": "Agua fresca",
+            "basePrice": 20.5,
+            "photoId": null,
+            "available": true,
+            "optionGroupIds": []
+          }
+        ],
+        "optionGroups": [
+          {
+            "id": "@extras",
+            "name": "Extras",
+            "kind": "extra",
+            "minSelect": 0,
+            "maxSelect": 2,
+            "options": [
+              {
+                "id": "@cheese",
+                "name": "Queso",
+                "priceDelta": 10,
+                "isDefault": false
+              },
+              {
+                "id": "@cream",
+                "name": "Crema",
+                "priceDelta": 5.5,
+                "isDefault": false
+              }
+            ]
+          },
+          {
+            "id": "@without",
+            "name": "Quitar",
+            "kind": "remove",
+            "minSelect": 0,
+            "maxSelect": 1,
+            "options": [
+              {
+                "id": "@no-chili",
+                "name": "Sin chile",
+                "priceDelta": 0,
+                "isDefault": false
+              }
+            ]
+          },
+          {
+            "id": "@size",
+            "name": "Tamaño",
+            "kind": "choice",
+            "minSelect": 1,
+            "maxSelect": 1,
+            "options": [
+              {
+                "id": "@small",
+                "name": "Chico",
+                "priceDelta": 0,
+                "isDefault": true
+              },
+              {
+                "id": "@large",
+                "name": "Grande",
+                "priceDelta": 20,
+                "isDefault": false
+              }
+            ]
+          }
+        ]
+      },
+      "day": {
+        "id": "@day",
+        "labelDate": "2026-12-20",
+        "sequence": 1,
+        "openedAt": "20:00:00",
+        "openedBy": "@cashier",
+        "isPractice": false,
+        "openingCash": 500,
+        "movements": [
+          {
+            "id": "@m1",
+            "kind": "out",
+            "reason": "Hielo o insumos",
+            "amount": 80,
+            "staffMemberId": "@cashier",
+            "createdAt": "20:08:00"
+          }
+        ]
+      },
+      "lastDay": null,
+      "orders": [
+        {
+          "id": "@o1",
+          "salesDayId": "@day",
+          "folio": 1,
+          "customerName": "Ana",
+          "status": "delivered",
+          "isPractice": false,
+          "createdBy": "@cashier",
+          "createdAt": "20:01:00",
+          "firstDoneAt": "20:05:00",
+          "readyAt": "20:05:00",
+          "deliveredAt": "20:06:00",
+          "cancelledAt": null,
+          "cancelReason": null,
+          "items": [
+            {
+              "id": "@i1",
+              "productId": "@corn",
+              "categoryId": "@snacks",
+              "productName": "Elote en vaso",
+              "photoId": null,
+              "unitPrice": 75,
+              "source": "counter",
+              "addedLater": false,
+              "requestState": "none",
+              "rejectReason": null,
+              "createdAt": "20:01:00",
+              "changedAt": "20:04:00",
+              "previousSummary": "Chico",
+              "doneAt": "20:05:00",
+              "doneChangedAt": "20:05:00",
+              "cancelledAt": null,
+              "cancelReason": null,
+              "cancelSeenAt": null,
+              "options": [
+                {
+                  "optionItemId": "@large",
+                  "name": "Grande",
+                  "kind": "choice",
+                  "priceDelta": 20
+                },
+                {
+                  "optionItemId": "@no-chili",
+                  "name": "Sin chile",
+                  "kind": "remove",
+                  "priceDelta": 0
+                }
+              ]
+            },
+            {
+              "id": "@i2",
+              "productId": "@chips",
+              "categoryId": "@snacks",
+              "productName": "Papas preparadas",
+              "photoId": null,
+              "unitPrice": 40,
+              "source": "counter",
+              "addedLater": false,
+              "requestState": "none",
+              "rejectReason": null,
+              "createdAt": "20:01:00",
+              "changedAt": null,
+              "previousSummary": null,
+              "doneAt": null,
+              "doneChangedAt": null,
+              "cancelledAt": "20:04:30",
+              "cancelReason": "Ya no lo quiso",
+              "cancelSeenAt": "20:04:40",
+              "options": []
+            },
+            {
+              "id": "@r1",
+              "productId": "@water",
+              "categoryId": "@drinks",
+              "productName": "Agua fresca",
+              "photoId": null,
+              "unitPrice": 20.5,
+              "source": "customer",
+              "addedLater": true,
+              "requestState": "rejected",
+              "rejectReason": "Se acabó",
+              "createdAt": "20:03:00",
+              "changedAt": null,
+              "previousSummary": null,
+              "doneAt": null,
+              "doneChangedAt": null,
+              "cancelledAt": null,
+              "cancelReason": null,
+              "cancelSeenAt": null,
+              "options": []
+            }
+          ],
+          "total": 75,
+          "balance": 0,
+          "payments": [
+            {
+              "id": "@p1",
+              "salesDayId": "@day",
+              "kind": "payment",
+              "method": "cash",
+              "amount": 95,
+              "tendered": 100,
+              "changeGiven": 5,
+              "verifiedAt": "20:02:00",
+              "voidedAt": null,
+              "staffMemberId": "@cashier",
+              "createdAt": "20:02:00"
+            },
+            {
+              "id": "@p2",
+              "salesDayId": "@day",
+              "kind": "refund",
+              "method": "cash",
+              "amount": 20,
+              "tendered": null,
+              "changeGiven": null,
+              "verifiedAt": "20:05:30",
+              "voidedAt": null,
+              "staffMemberId": "@manager",
+              "createdAt": "20:05:30"
+            }
+          ]
+        },
+        {
+          "id": "@o2",
+          "salesDayId": "@day",
+          "folio": 2,
+          "customerName": null,
+          "status": "open",
+          "isPractice": false,
+          "createdBy": "@cashier",
+          "createdAt": "20:07:00",
+          "firstDoneAt": null,
+          "readyAt": null,
+          "deliveredAt": null,
+          "cancelledAt": null,
+          "cancelReason": null,
+          "items": [
+            {
+              "id": "@a",
+              "productId": "@water",
+              "categoryId": "@drinks",
+              "productName": "Agua fresca",
+              "photoId": null,
+              "unitPrice": 20.5,
+              "source": "counter",
+              "addedLater": false,
+              "requestState": "none",
+              "rejectReason": null,
+              "createdAt": "20:07:00",
+              "changedAt": null,
+              "previousSummary": null,
+              "doneAt": null,
+              "doneChangedAt": null,
+              "cancelledAt": null,
+              "cancelReason": null,
+              "cancelSeenAt": null,
+              "options": []
+            }
+          ],
+          "total": 20.5,
+          "balance": 0,
+          "payments": [
+            {
+              "id": "@q1",
+              "salesDayId": "@day",
+              "kind": "payment",
+              "method": "transfer",
+              "amount": 20.5,
+              "tendered": null,
+              "changeGiven": null,
+              "verifiedAt": null,
+              "voidedAt": null,
+              "staffMemberId": "@cashier",
+              "createdAt": "20:07:00"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

@@ -14,6 +14,9 @@ public sealed class SessionService(BusinessDatabase database, CredentialService 
     private static readonly TimeSpan TrustedLifetime = TimeSpan.FromDays(30);
     private static readonly TimeSpan ShortLifetime = TimeSpan.FromHours(12);
 
+    /// <summary>Una tableta que estuvo sin internet puede mandar tarde lo que alguien hizo antes de salir.</summary>
+    private static readonly TimeSpan EndedRetention = TimeSpan.FromDays(7);
+
     public async Task StartAsync(
         HttpResponse response, Guid businessId, Guid staffMemberId, Guid? userId, Guid? deviceId, bool remember, CancellationToken cancellationToken)
     {
@@ -25,9 +28,10 @@ public sealed class SessionService(BusinessDatabase database, CredentialService 
         await db.InTransactionAsync(
             async token =>
             {
-                // Las sesiones vencidas no aportan nada: se van cuando la persona vuelve a entrar.
+                // Las sesiones que terminaron hace días no aportan nada: se van cuando la persona vuelve a entrar.
+                var forgotten = now - EndedRetention;
                 await db.Set<UserSession>()
-                    .Where(session => session.StaffMemberId == staffMemberId && (session.ExpiresAt <= now || session.RevokedAt != null))
+                    .Where(session => session.StaffMemberId == staffMemberId && (session.ExpiresAt <= forgotten || session.RevokedAt <= forgotten))
                     .ExecuteDeleteAsync(token);
                 db.Add(new UserSession
                 {

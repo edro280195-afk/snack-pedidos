@@ -1,0 +1,254 @@
+{
+  "state": {
+    "revision": 0,
+    "business": {
+      "name": "Elotes de ejemplo",
+      "slug": "elotes-ejemplo",
+      "logoKey": null,
+      "timezone": "America/Matamoros",
+      "lateMinutes": 15,
+      "showNamesOnTv": true,
+      "allowCustomerAddons": true,
+      "pinEnabled": false,
+      "planStatus": "active"
+    },
+    "people": [
+      {
+        "id": "@owner",
+        "name": "Ana",
+        "color": null,
+        "role": "owner",
+        "hasPin": false,
+        "permissions": [
+          "sell",
+          "prepare",
+          "edit_orders",
+          "refund",
+          "run_sales_day",
+          "see_difference",
+          "move_cash",
+          "count_supplies",
+          "manage_operation",
+          "see_reports",
+          "manage_business"
+        ],
+        "checkedInAt": null
+      },
+      {
+        "id": "@manager",
+        "name": "Luis",
+        "color": null,
+        "role": "manager",
+        "hasPin": false,
+        "permissions": [
+          "sell",
+          "prepare",
+          "edit_orders",
+          "refund",
+          "run_sales_day",
+          "see_difference",
+          "move_cash",
+          "count_supplies",
+          "manage_operation",
+          "see_reports"
+        ],
+        "checkedInAt": null
+      },
+      {
+        "id": "@cashier",
+        "name": "Caro",
+        "color": null,
+        "role": "cashier",
+        "hasPin": false,
+        "permissions": [
+          "sell",
+          "prepare",
+          "edit_orders",
+          "run_sales_day",
+          "see_difference",
+          "move_cash",
+          "count_supplies"
+        ],
+        "checkedInAt": null
+      },
+      {
+        "id": "@cook",
+        "name": "Memo",
+        "color": null,
+        "role": "kitchen",
+        "hasPin": false,
+        "permissions": ["prepare", "count_supplies"],
+        "checkedInAt": null
+      }
+    ],
+    "catalog": {
+      "categories": [
+        { "id": "@snacks", "name": "Antojos", "artKey": "elote-en-vaso" },
+        { "id": "@drinks", "name": "Bebidas", "artKey": "chamoyada" }
+      ],
+      "products": [
+        {
+          "id": "@corn",
+          "categoryId": "@snacks",
+          "name": "Elote en vaso",
+          "basePrice": 55,
+          "photoId": null,
+          "available": true,
+          "optionGroupIds": ["@size", "@extras", "@without"]
+        },
+        {
+          "id": "@chips",
+          "categoryId": "@snacks",
+          "name": "Papas preparadas",
+          "basePrice": 40,
+          "photoId": null,
+          "available": true,
+          "optionGroupIds": []
+        },
+        {
+          "id": "@water",
+          "categoryId": "@drinks",
+          "name": "Agua fresca",
+          "basePrice": 20.5,
+          "photoId": null,
+          "available": true,
+          "optionGroupIds": []
+        }
+      ],
+      "optionGroups": [
+        {
+          "id": "@extras",
+          "name": "Extras",
+          "kind": "extra",
+          "minSelect": 0,
+          "maxSelect": 2,
+          "options": [
+            {
+              "id": "@cheese",
+              "name": "Queso",
+              "priceDelta": 10,
+              "isDefault": false
+            },
+            {
+              "id": "@cream",
+              "name": "Crema",
+              "priceDelta": 5.5,
+              "isDefault": false
+            }
+          ]
+        },
+        {
+          "id": "@without",
+          "name": "Quitar",
+          "kind": "remove",
+          "minSelect": 0,
+          "maxSelect": 1,
+          "options": [
+            {
+              "id": "@no-chili",
+              "name": "Sin chile",
+              "priceDelta": 0,
+              "isDefault": false
+            }
+          ]
+        },
+        {
+          "id": "@size",
+          "name": "Tamaño",
+          "kind": "choice",
+          "minSelect": 1,
+          "maxSelect": 1,
+          "options": [
+            {
+              "id": "@small",
+              "name": "Chico",
+              "priceDelta": 0,
+              "isDefault": true
+            },
+            {
+              "id": "@large",
+              "name": "Grande",
+              "priceDelta": 20,
+              "isDefault": false
+            }
+          ]
+        }
+      ]
+    },
+    "day": null,
+    "lastDay": null,
+    "orders": []
+  },
+  "setups": {
+    "day": [
+      {
+        "at": "20:00:00",
+        "type": "day.open",
+        "payload": { "salesDayId": "@day", "openingCash": 500 }
+      }
+    ],
+    "order": [
+      {
+        "at": "20:01:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day",
+          "folio": 1,
+          "customerName": "Ana",
+          "items": [
+            {
+              "itemId": "@i1",
+              "productId": "@corn",
+              "optionIds": ["@small"],
+              "unitPrice": 55
+            },
+            {
+              "itemId": "@i2",
+              "productId": "@chips",
+              "optionIds": [],
+              "unitPrice": 40
+            }
+          ]
+        }
+      }
+    ],
+    "paid": [
+      {
+        "at": "20:02:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "cash",
+          "amount": 95,
+          "tendered": 100
+        }
+      }
+    ],
+    "done": [
+      {
+        "at": "20:05:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:06:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "done": true }
+      }
+    ],
+    "delivered": [
+      {
+        "at": "20:07:00",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o1" }
+      }
+    ]
+  }
+}

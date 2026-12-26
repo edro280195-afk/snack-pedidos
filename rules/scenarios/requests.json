@@ -1,0 +1,362 @@
+[
+  {
+    "name": "Lo que pide el cliente no cuenta hasta aceptarlo",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "customer.request",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "productId": "@water",
+          "optionIds": [],
+          "unitPrice": 20.5
+        }
+      },
+      {
+        "at": "20:05:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:06:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "done": true }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "status": "open",
+          "readyAt": null,
+          "total": 95,
+          "balance": 0,
+          "items": [
+            {},
+            {},
+            {
+              "id": "@r1",
+              "source": "customer",
+              "requestState": "pending",
+              "addedLater": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Al aceptarlo se suma al total y a cocina",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "customer.request",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "productId": "@water",
+          "optionIds": [],
+          "unitPrice": 20.5
+        }
+      },
+      {
+        "at": "20:04:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "request.resolve",
+        "payload": { "orderId": "@o1", "itemId": "@r1", "accepted": true }
+      },
+      {
+        "at": "20:05:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:06:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "done": true }
+      },
+      {
+        "at": "20:07:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@r1", "done": true }
+      },
+      {
+        "at": "20:08:00",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o1" },
+        "expect": "balance_due"
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "status": "ready",
+          "total": 115.5,
+          "balance": 20.5,
+          "items": [
+            {},
+            {},
+            { "requestState": "accepted", "rejectReason": null }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Al rechazarlo el total no cambia y el pedido queda listo",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "customer.request",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "productId": "@water",
+          "optionIds": [],
+          "unitPrice": 20.5
+        }
+      },
+      {
+        "at": "20:05:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:06:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "done": true }
+      },
+      {
+        "at": "20:06:30",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "request.resolve",
+        "payload": { "orderId": "@o1", "itemId": "@r1", "accepted": false },
+        "expect": "reason_missing"
+      },
+      {
+        "at": "20:07:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "request.resolve",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "accepted": false,
+          "reason": "Ya está empacado"
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "status": "ready",
+          "readyAt": "20:07:00",
+          "total": 95,
+          "balance": 0,
+          "items": [
+            {},
+            {},
+            { "requestState": "rejected", "rejectReason": "Ya está empacado" }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Una solicitud se responde una sola vez",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "customer.request",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "productId": "@water",
+          "optionIds": [],
+          "unitPrice": 20.5
+        }
+      },
+      {
+        "at": "20:04:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "request.resolve",
+        "payload": { "orderId": "@o1", "itemId": "@r1", "accepted": true }
+      },
+      {
+        "at": "20:04:01",
+        "type": "request.resolve",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "accepted": false,
+          "reason": "Se acabó"
+        },
+        "expect": "request_resolved"
+      },
+      {
+        "at": "20:04:02",
+        "type": "request.resolve",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "accepted": true },
+        "expect": "request_resolved"
+      }
+    ],
+    "then": {
+      "orders": [{ "items": [{}, {}, { "requestState": "accepted" }] }]
+    }
+  },
+
+  {
+    "name": "Una solicitud sin responder no se edita, no se quita y no se marca",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "customer.request",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "productId": "@water",
+          "optionIds": [],
+          "unitPrice": 20.5
+        }
+      },
+      {
+        "at": "20:04:00",
+        "type": "item.update",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "optionIds": [],
+          "unitPrice": 5
+        },
+        "expect": "request_pending"
+      },
+      {
+        "at": "20:04:01",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@r1" },
+        "expect": "request_pending"
+      },
+      {
+        "at": "20:04:02",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@r1", "done": true },
+        "expect": "item_not_active"
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "items": [
+            {},
+            {},
+            {
+              "requestState": "pending",
+              "unitPrice": 20.5,
+              "cancelledAt": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Si se quita todo lo demás, el pedido espera la respuesta",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "customer.request",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "productId": "@water",
+          "optionIds": [],
+          "unitPrice": 20.5
+        }
+      },
+      {
+        "at": "20:04:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      },
+      {
+        "at": "20:04:01",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" }
+      },
+      {
+        "at": "20:04:02",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o1" },
+        "expect": "order_not_ready"
+      },
+      {
+        "at": "20:05:00",
+        "type": "request.resolve",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "accepted": false,
+          "reason": "Se acabó"
+        }
+      }
+    ],
+    "then": { "orders": [{ "status": "cancelled", "cancelledAt": "20:05:00" }] }
+  },
+
+  {
+    "name": "Ya no se responde en un pedido cancelado",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "customer.request",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@r1",
+          "productId": "@water",
+          "optionIds": [],
+          "unitPrice": 20.5
+        }
+      },
+      {
+        "at": "20:04:00",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Se fue" }
+      },
+      {
+        "at": "20:05:00",
+        "type": "request.resolve",
+        "payload": { "orderId": "@o1", "itemId": "@r1", "accepted": true },
+        "expect": "order_cancelled"
+      }
+    ],
+    "then": { "orders": [{ "status": "cancelled", "total": 0 }] }
+  }
+]

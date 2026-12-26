@@ -1,4 +1,26 @@
+export type { DeviceRole, Permission, StaffRole } from './lib/access/roles';
 export { APP_NAME } from './lib/app-name';
 export { Brand } from './lib/brand/brand';
 export { Icon } from './lib/icon/icon';
 export type { IconName } from './lib/icon/icons';
+export { applyCommand } from './lib/sales/apply-command';
+export type { CommandOutcome } from './lib/sales/apply-command';
+export { expectedTotals, sameTotals } from './lib/sales/cash-rules';
+export type { DayTotals } from './lib/sales/cash-rules';
+export { COMMAND_RULES } from './lib/sales/commands';
+export type * from './lib/sales/commands';
+export { dayLabel, localDate } from './lib/sales/day-label';
+export { expectedForDay, findCloseBlocker } from './lib/sales/day-rules';
+export { mergeChanges } from './lib/sales/merge-changes';
+export {
+  isPositiveAmount,
+  isValidAmount,
+  subtractMoney,
+  sumMoney,
+  unitPrice,
+} from './lib/sales/money';
+export { describeOptions, isActive } from './lib/sales/order-rules';
+export { compareArrival, countAhead, nextFolio } from './lib/sales/queue-rules';
+export { REJECTIONS } from './lib/sales/rejections';
+export type { RejectionCode } from './lib/sales/rejections';
+export type * from './lib/sales/state';

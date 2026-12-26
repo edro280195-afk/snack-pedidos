@@ -317,7 +317,8 @@ Funciona en tableta, computadora y celular. Requiere internet.
 - Un producto **cuenta** si no está cancelado y no es una solicitud pendiente o rechazada.
 - El pedido está `ready` cuando todos los productos que cuentan están hechos y no hay solicitudes pendientes.
 - Si a un pedido `ready` se le agrega algo, regresa a `open`.
-- Si se cancelan todos sus productos antes de entregarlo, pasa a `cancelled`.
+- Si se cancelan todos sus productos antes de entregarlo, pasa a `cancelled`. Si queda una solicitud del cliente sin responder, espera en `open`.
+- Una cancelación sin motivo es la que ocurrió sola al quitar el último producto: se recupera deshaciendo ese producto. La que alguien pidió siempre lleva motivo.
 - En un pedido `cancelled` ningún producto cuenta. Si ya estaba pagado, todo lo pagado queda como saldo a favor.
 - Un pedido `delivered` conserva ese estado aunque después se devuelva un producto. La devolución quita el producto y registra el dinero en el mismo lote de comandos.
 - El estado lo calcula **una sola función del dominio** después de cada comando. Ninguna pantalla lo decide.
@@ -335,6 +336,7 @@ Funciona en tableta, computadora y celular. Requiere internet.
 - Empieza en 1 con cada apertura.
 - Lo asigna la tableta de mostrador, para vender sin internet. La versión 1 permite **un solo mostrador activo** por negocio.
 - El servidor exige que no se repita en el día. Si choca, asigna el siguiente y regresa el corregido.
+- Vincular otro Mostrador mientras hay uno se rechaza: primero se desvincula el anterior en Pantallas.
 
 ### Dinero
 
@@ -342,6 +344,9 @@ Funciona en tableta, computadora y celular. Requiere internet.
 - Un producto conserva el precio del momento en que se pidió, aunque el menú cambie.
 - No se entrega con saldo pendiente sin registrar el pago, ni con saldo a favor sin registrar la devolución.
 - El pago en efectivo guarda lo recibido y el cambio. A la caja solo entra el importe del pedido.
+- No se cobra más de lo que falta ni se devuelve más de lo que hay a favor.
+- Una transferencia por revisar cuenta como pagada. Si al revisarla no cayó, se anula y el pedido vuelve a deber.
+- Después de devolver el dinero ya no se puede deshacer esa cancelación.
 - El precio de lo que pide un cliente desde su celular lo calcula el servidor. Nunca se acepta uno enviado por esa página.
 
 **Efectivo esperado en el corte:**
@@ -561,6 +566,7 @@ snack-pedidos/
   compose.yaml                 base local para desarrollar
   render.yaml                  configuración de la API en Render
   .gitignore
+  rules/                       casos que prueban las mismas reglas en C# y TypeScript
   docs/
     especificacion.md
     referencia-visual.html
@@ -628,10 +634,10 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `sales_day` | `label_date`, `sequence`, `opened_at`, `opened_by`, `opening_cash`, `closed_at`, `closed_by`, `expected_cash`, `counted_cash`, `expected_card`, `counted_card`, `expected_transfer`, `counted_transfer`, `difference_reason`, `left_for_next`, `is_practice` |
 | `cash_count` | `sales_day_id`, `kind` (`opening`, `closing`), `attempt`, `denomination`, `quantity` |
 | `cash_movement` | `sales_day_id`, `kind` (`in`, `out`), `reason`, `amount`, `staff_member_id`, `created_at` |
-| `customer_order` | `sales_day_id`, `folio int`, `customer_name`, `status`, `public_token`, `revision bigint`, `created_by`, `cancel_reason`, `created_at`, `first_done_at`, `ready_at`, `delivered_at`, `cancelled_at`, `is_practice` |
-| `order_item` | `order_id`, `product_id`, `category_id`, `product_name`, `photo_id`, `unit_price`, `source` (`counter`, `customer`), `added_later`, `changed_at`, `previous_summary`, `request_state` (`none`, `pending`, `accepted`, `rejected`), `reject_reason`, `created_at`, `done_at`, `done_changed_at`, `cancelled_at`, `cancel_reason`, `cancel_seen_at` |
-| `order_item_option` | `order_item_id`, `option_item_id`, `name`, `kind`, `price_delta` |
-| `payment` | `order_id`, `sales_day_id`, `kind` (`payment`, `refund`), `method` (`cash`, `card`, `transfer`), `amount`, `tendered`, `change_given`, `verified_at`, `staff_member_id`, `device_id`, `created_at` |
+| `customer_order` | `sales_day_id`, `folio int`, `customer_name`, `status`, `public_token`, `balance`, `revision bigint`, `created_by`, `cancel_reason`, `created_at`, `first_done_at`, `ready_at`, `delivered_at`, `cancelled_at`, `is_practice` |
+| `order_item` | `order_id`, `sort_order`, `product_id`, `category_id`, `product_name`, `photo_id`, `unit_price`, `source` (`counter`, `customer`), `added_later`, `changed_at`, `previous_summary`, `request_state` (`none`, `pending`, `accepted`, `rejected`), `reject_reason`, `created_at`, `done_at`, `done_changed_at`, `cancelled_at`, `cancel_reason`, `cancel_seen_at` |
+| `order_item_option` | `order_item_id`, `option_item_id`, `sort_order`, `name`, `kind`, `price_delta` |
+| `payment` | `order_id`, `sales_day_id`, `kind` (`payment`, `refund`), `method` (`cash`, `card`, `transfer`), `amount`, `tendered`, `change_given`, `verified_at`, `voided_at`, `staff_member_id`, `device_id`, `created_at` |
 | `order_event` | `order_id`, `type`, `summary`, `staff_member_id`, `device_id`, `created_at` |
 
 ### Insumos
@@ -675,6 +681,8 @@ Detalles que importan:
 - `unit_price` ya incluye las opciones. Nombres y precios se copian al pedido; no se leen del menú después.
 - Únicos: `(business_id, sales_day_id, folio)`, `(business_id, label_date, sequence)`, `(business_id, public_token)` y `(business_id, command_id)`. Que el comando sea único **por negocio** evita que uno reciba el resultado de otro.
 - Un índice único parcial garantiza un solo `sales_day` abierto por negocio.
+- `customer_order.balance` lo escribe la misma función que decide el estado. Sirve para encontrar qué pedidos deben algo sin sumar sus pagos.
+- Un negocio tiene un solo `device` activo con papel de mostrador; lo exige un índice.
 - `customer_order.revision` y `business.catalog_revision` permiten responder "qué cambió desde la revisión N".
 - Índices: `(business_id, status, created_at)` y `(business_id, revision)` en pedidos, `(business_id, order_id)` en productos y pagos, `(status, send_after)` en avisos.
 - Menú, personas, insumos y proveedores no se borran; se desactivan.
@@ -699,8 +707,8 @@ Todo cambio de pedido o de caja viaja así:
 
 | Tipo | Contenido | Se rechaza si |
 |---|---|---|
-| `day.open` | `salesDayId`, `openingCash`, `counts[]` | Ya hay un día abierto, o el plan está suspendido y se abre con internet |
-| `day.close` | `salesDayId`, conteos por método, `differenceReason`, `leftForNext` | Hay pedidos sin cerrar, saldos o transferencias por revisar |
+| `day.open` | `salesDayId`, `openingCash`, `counts[]`, `offline` | Ya hay un día abierto, o el plan está suspendido y se abre con internet |
+| `day.close` | `salesDayId`, `countedCash`, `countedCard`, `countedTransfer`, `leftForNext`, `differenceReason`, `counts[]` | Hay pedidos sin cerrar, saldos o transferencias por revisar, o hay diferencia sin motivo |
 | `cash.move` | `movementId`, `kind`, `reason`, `amount` | No hay día abierto o el monto no es mayor que cero |
 | `order.create` | `orderId`, `salesDayId`, `folio`, `publicToken`, `customerName`, `items[]`, `payments[]` | No hay productos o no hay día abierto |
 | `order.addItems` | `orderId`, `items[]`, `payments[]` | Está entregado o cancelado |
@@ -711,27 +719,31 @@ Todo cambio de pedido o de caja viaja así:
 | `item.setDone` | `orderId`, `itemId`, `done` | El producto no cuenta, o el pedido está entregado o cancelado |
 | `item.update` | `orderId`, `itemId`, `optionIds`, `unitPrice` | Ya está hecho o cancelado |
 | `item.cancel` | `orderId`, `itemId`, `reason` | El pedido está cancelado, o ya se entregó y la persona no puede devolver dinero |
-| `item.undoCancel` | `orderId`, `itemId` | Pasaron más de 60 segundos |
+| `item.undoCancel` | `orderId`, `itemId` | Pasaron más de 60 segundos, ya se devolvió el dinero o el pedido se entregó sin él |
 | `item.ackCancel` | `orderId`, `itemId` | No está cancelado |
 | `request.resolve` | `orderId`, `itemId`, `accepted`, `reason` | Ya se resolvió |
-| `payment.add` | `orderId`, `paymentId`, `kind`, `method`, `amount`, `tendered`, `verified` | El monto no es mayor que cero, o lo recibido no alcanza |
+| `payment.add` | `orderId`, `paymentId`, `kind`, `method`, `amount`, `tendered`, `verified` | El monto no es mayor que cero, pasa de lo que falta cobrar o devolver, o lo recibido no alcanza |
 | `payment.verify` | `paymentId`, `received` | No es transferencia pendiente |
 | `product.setAvailable` | `productId`, `available` | El producto está inactivo |
 | `attendance.mark` | `attendanceId`, `kind` | Ya hay una entrada abierta, o no hay entrada que cerrar |
 
-Cada elemento de `items[]` lleva `itemId`, `productId`, `optionIds` y `unitPrice`. El `publicToken` lo genera la tableta con 128 bits aleatorios, para poder mostrar el QR sin internet.
+Cada elemento de `items[]` lleva `itemId`, `productId`, `optionIds` y `unitPrice`; cada uno de `payments[]`, lo mismo que `payment.add` sin `orderId` ni `kind`; y cada uno de `counts[]`, `denomination`, `quantity` y `attempt` (1 o 2; vale el último). El `publicToken` lo genera la tableta con 128 bits aleatorios, para poder mostrar el QR sin internet.
 
 La página del cliente no envía comandos. Manda `requestId`, `productId` y `optionIds`; el servidor calcula el precio y lo aplica por el mismo camino.
 
 Reglas de aplicación:
 
-- **Una sola vez.** Si el `commandId` ya existe en ese negocio, se regresa el resultado guardado como `duplicate`.
+- **Una sola vez.** Si el `commandId` ya existe en ese negocio, se regresa el resultado guardado como `duplicate`, y `originalStatus` dice si entonces se aplicó o se rechazó. Los rechazos también se guardan.
+- Pedir algo que ya está hecho (entregar o cancelar dos veces) se acepta sin cambiar nada.
 - Se procesan en orden, con la fila de `business` bloqueada durante la transacción. Cada comando aplicado sube `revision` en 1.
-- Respuesta por comando: `applied`, `duplicate` o `rejected` con motivo en español. Un rechazo no detiene a los siguientes.
+- Respuesta por comando: `applied`, `duplicate` o `rejected`, con `code` para la app y `reason` en español. Un rechazo no detiene a los siguientes.
+- La venta que ya ocurrió se respeta: se acepta un producto que se desactivó mientras la tableta no tenía internet.
 - Si dos equipos marcan el mismo producto, gana el `occurredAt` más reciente.
-- `occurredAt` se corrige con la diferencia entre el reloj del equipo y el del servidor, medida en cada `ping`.
+- El equipo corrige `occurredAt` con la diferencia entre su reloj y el del servidor, medida en cada `ping`. Una hora futura se guarda como la de ahora.
 - Los movimientos de insumos, avisos e historial salen del comando, en la misma transacción. Ninguna pantalla los envía por separado.
-- Los comandos de caja (`day.*`, `cash.move`, `payment.*`) solo se aceptan del mostrador activo.
+- **Desde dónde.** El mostrador puede mandar todos. Cocina, solo `item.setDone`, `item.ackCancel`, `request.resolve`, `product.setAvailable` y `attendance.mark`. Administración, los dos últimos. La tele, ninguno.
+- **Quién.** Basta la credencial del equipo para mandar el lote; el permiso de `staffMemberId` se revisa en cada comando. Lo que pasa de tomar pedidos, cobrar o preparar (como devolver dinero) exige además que esa persona tuviera su sesión abierta en ese equipo a esa hora. Registrar la entrada o la salida también. Por eso las sesiones terminadas se conservan 7 días.
+- Lo que alguien hizo antes de perder el acceso se acepta aunque llegue después.
 
 ### Endpoints
 
@@ -767,9 +779,20 @@ Reglas de aplicación:
 
 Los errores usan `ProblemDetails`, con texto en español listo para mostrarse.
 
+**Qué recibe cada pantalla.** `snapshot` y `changes` tienen la misma forma y son una foto de un solo instante. `changes` trae solo los pedidos que cambiaron, y el menú solo si cambió.
+
+| Pantalla | Recibe |
+|---|---|
+| Mostrador | Todo: los pedidos del día y los de otro día que todavía deben algo. La diferencia del último corte, solo si la persona que entró puede verla |
+| Cocina | Los pedidos del día, sin pagos, saldos, caja ni enlaces de cliente |
+| Tele | Número, nombre (si está permitido), estado y horas de los pedidos abiertos y listos. Siempre el tablero completo |
+
+Si un equipo pide `changes` desde una revisión que no existe, por ejemplo tras restaurar la base, recibe `snapshot_required` y vuelve a cargar todo.
+
 ### Tiempo real
 
-- `/hubs/device`: un grupo por negocio. Evento `changed` con `revision` y los pedidos afectados.
+- `/hubs/device`: un grupo por negocio, que decide la credencial. Evento `changed` con `revision` y los identificadores de los pedidos afectados; el contenido se pide con `changes`. No tiene métodos que un equipo pueda llamar.
+- También avisa cuando cambian el personal o los ajustes. Al desvincular una pantalla se corta su conexión.
 - `/hubs/public`: un grupo por pedido. Evento `orderChanged`, también cuando cambia el lugar en la fila.
 - Si a un equipo le llega una revisión que no es la siguiente, pide `changes`. Si lleva más de 24 horas desconectado, pide `snapshot`.
 - Al reconectar siempre se pide `changes` antes de confiar en los eventos.
@@ -982,7 +1005,7 @@ Secciones 3, 4.1, 14 y 16.
 
 ### Fase 2. Reglas y comandos
 Secciones 5 y 12.
-- Dominio completo, los 19 comandos, `snapshot`, `changes` y `ping`.
+- Dominio completo, los 19 comandos, `snapshot`, `changes`, `ping` y el aviso en vivo a las pantallas del negocio.
 - Casos de prueba en JSON compartidos entre C# y TypeScript.
 
 **Listo cuando:** repetir un lote no cambia nada; dos comandos simultáneos no duplican números; y la fórmula de caja coincide con 20 casos hechos a mano.

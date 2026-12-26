@@ -1,0 +1,206 @@
+[
+  {
+    "name": "Quien trabaja en cocina no cobra ni cancela",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "by": "@cook",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "cash",
+          "amount": 95
+        },
+        "expect": "not_allowed"
+      },
+      {
+        "at": "20:02:10",
+        "by": "@cook",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Se fue" },
+        "expect": "not_allowed"
+      },
+      {
+        "at": "20:02:20",
+        "by": "@cook",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m1",
+          "kind": "out",
+          "reason": "Otro",
+          "amount": 50
+        },
+        "expect": "not_allowed"
+      }
+    ],
+    "then": { "orders": [{ "status": "open", "balance": 95 }] }
+  },
+
+  {
+    "name": "Quien trabaja en cocina no hace el corte",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "by": "@cook",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 500,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 0
+        },
+        "expect": "not_allowed"
+      }
+    ],
+    "then": { "day": { "id": "@day" } }
+  },
+
+  {
+    "name": "Desde la pantalla de cocina no se vende, ni siendo el dueño",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "by": "@owner",
+        "from": "kitchen",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "cash",
+          "amount": 95
+        },
+        "expect": "wrong_device"
+      },
+      {
+        "at": "20:02:10",
+        "by": "@owner",
+        "from": "kitchen",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o2",
+          "salesDayId": "@day",
+          "folio": 2,
+          "items": [
+            {
+              "itemId": "@a",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        },
+        "expect": "wrong_device"
+      }
+    ],
+    "then": { "orders": [{ "balance": 95 }] }
+  },
+
+  {
+    "name": "El mostrador también puede marcar, por si cocina se queda sin pantalla",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:05:00",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      }
+    ],
+    "then": { "orders": [{ "items": [{ "doneAt": "20:05:00" }, {}] }] }
+  },
+
+  {
+    "name": "Cocina marca un producto agotado y luego disponible",
+    "setup": [],
+    "steps": [
+      {
+        "at": "20:00:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "product.setAvailable",
+        "payload": { "productId": "@corn", "available": false }
+      },
+      {
+        "at": "20:01:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "product.setAvailable",
+        "payload": { "productId": "@water", "available": false }
+      },
+      {
+        "at": "20:02:00",
+        "type": "product.setAvailable",
+        "payload": { "productId": "@water", "available": true }
+      },
+      {
+        "at": "20:03:00",
+        "type": "product.setAvailable",
+        "payload": { "productId": "@nada", "available": true },
+        "expect": "product_not_found"
+      }
+    ],
+    "then": {
+      "catalog": {
+        "products": [
+          { "id": "@corn", "available": false },
+          { "id": "@chips", "available": true },
+          { "id": "@water", "available": true }
+        ]
+      }
+    }
+  },
+
+  {
+    "name": "Entrada y salida del personal",
+    "setup": [],
+    "steps": [
+      {
+        "at": "20:00:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "attendance.mark",
+        "payload": { "attendanceId": "@t1", "kind": "out" },
+        "expect": "not_checked_in"
+      },
+      {
+        "at": "20:01:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "attendance.mark",
+        "payload": { "attendanceId": "@t1", "kind": "in" }
+      },
+      {
+        "at": "20:02:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "attendance.mark",
+        "payload": { "attendanceId": "@t2", "kind": "in" },
+        "expect": "already_checked_in"
+      },
+      {
+        "at": "20:03:00",
+        "type": "attendance.mark",
+        "payload": { "attendanceId": "@t3", "kind": "in" }
+      },
+      {
+        "at": "20:04:00",
+        "type": "attendance.mark",
+        "payload": { "attendanceId": "@t3", "kind": "out" }
+      }
+    ],
+    "then": {
+      "people": [
+        { "id": "@owner" },
+        { "id": "@manager" },
+        { "id": "@cashier", "checkedInAt": null },
+        { "id": "@cook", "checkedInAt": "20:01:00" }
+      ]
+    }
+  }
+]

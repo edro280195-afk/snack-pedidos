@@ -14,7 +14,13 @@ public sealed class Payment : BusinessEntity
     public decimal? Tendered { get; set; }
 
     public decimal? ChangeGiven { get; set; }
+
+    /// <summary>Vacío mientras una transferencia está por revisar.</summary>
     public DateTimeOffset? VerifiedAt { get; set; }
+
+    /// <summary>La transferencia nunca cayó: este pago ya no cuenta.</summary>
+    public DateTimeOffset? VoidedAt { get; set; }
+
     public Guid StaffMemberId { get; set; }
     public Guid DeviceId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }

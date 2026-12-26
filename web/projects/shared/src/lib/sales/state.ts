@@ -1,0 +1,196 @@
+import { Permission, StaffRole } from '../access/roles';
+
+/**
+ * Lo que la API entrega en "snapshot" y "changes". La tableta guarda este mismo estado y le aplica sus propios cambios
+ * mientras no hay internet. Lo que una pantalla no debe ver llega vacío.
+ */
+export interface ShopState {
+  readonly revision: number;
+  readonly business: Business;
+  readonly people: readonly Person[];
+  readonly catalog: Catalog;
+  readonly day: SalesDay | null;
+  readonly lastDay: ClosedDay | null;
+  readonly orders: readonly Order[];
+}
+
+/** El menú solo viaja cuando cambió. */
+export interface ShopChanges extends Omit<ShopState, 'catalog'> {
+  readonly serverTime: string;
+  readonly catalog: Catalog | null;
+}
+
+export type PlanStatus = 'practice' | 'trial' | 'active' | 'suspended';
+
+export interface Business {
+  readonly name: string;
+  readonly slug: string;
+  readonly logoKey: string | null;
+  readonly timezone: string;
+  readonly lateMinutes: number;
+  readonly showNamesOnTv: boolean;
+  readonly allowCustomerAddons: boolean;
+  readonly pinEnabled: boolean;
+  readonly planStatus: PlanStatus;
+}
+
+export interface Person {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string | null;
+  readonly role: StaffRole;
+  readonly hasPin: boolean;
+  readonly permissions: readonly Permission[];
+  readonly checkedInAt: string | null;
+}
+
+export interface Catalog {
+  readonly categories: readonly Category[];
+  readonly products: readonly Product[];
+  readonly optionGroups: readonly OptionGroup[];
+}
+
+export interface Category {
+  readonly id: string;
+  readonly name: string;
+  readonly artKey: string;
+}
+
+export interface Product {
+  readonly id: string;
+  readonly categoryId: string;
+  readonly name: string;
+  readonly basePrice: number;
+  readonly photoId: string | null;
+  readonly available: boolean;
+  readonly optionGroupIds: readonly string[];
+}
+
+export type OptionGroupKind = 'choice' | 'extra' | 'remove';
+
+export interface OptionGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: OptionGroupKind;
+  readonly minSelect: number;
+  readonly maxSelect: number;
+  readonly options: readonly Option[];
+}
+
+export interface Option {
+  readonly id: string;
+  readonly name: string;
+  readonly priceDelta: number;
+  readonly isDefault: boolean;
+}
+
+export interface SalesDay {
+  readonly id: string;
+  /** Fecha del día de venta, sin hora: "2026-12-20". */
+  readonly labelDate: string;
+  readonly sequence: number;
+  readonly openedAt: string;
+  readonly openedBy: string;
+  readonly isPractice: boolean;
+  readonly openingCash: number | null;
+  readonly movements: readonly CashMovement[] | null;
+}
+
+export interface CashMovement {
+  readonly id: string;
+  readonly kind: 'in' | 'out';
+  readonly reason: string;
+  readonly amount: number;
+  readonly staffMemberId: string;
+  readonly createdAt: string;
+}
+
+export interface ClosedDay {
+  readonly id: string;
+  readonly labelDate: string;
+  readonly sequence: number;
+  readonly closedAt: string;
+  readonly leftForNext: number;
+  readonly totals: ClosedDayTotals | null;
+}
+
+export interface ClosedDayTotals {
+  readonly expectedCash: number;
+  readonly countedCash: number;
+  readonly expectedCard: number;
+  readonly countedCard: number;
+  readonly expectedTransfer: number;
+  readonly countedTransfer: number;
+  readonly differenceReason: string | null;
+}
+
+export type OrderStatus = 'open' | 'ready' | 'delivered' | 'cancelled';
+export type RequestState = 'none' | 'pending' | 'accepted' | 'rejected';
+export type PaymentKind = 'payment' | 'refund';
+export type PaymentMethod = 'cash' | 'card' | 'transfer';
+
+export interface Order {
+  readonly id: string;
+  readonly salesDayId: string;
+  readonly folio: number;
+  readonly customerName: string | null;
+  readonly status: OrderStatus;
+  readonly publicToken: string | null;
+  readonly revision: number;
+  readonly isPractice: boolean;
+  readonly createdBy: string;
+  readonly createdAt: string;
+  readonly firstDoneAt: string | null;
+  readonly readyAt: string | null;
+  readonly deliveredAt: string | null;
+  readonly cancelledAt: string | null;
+  readonly cancelReason: string | null;
+  readonly items: readonly OrderItem[];
+  readonly total: number | null;
+  /** Positivo: falta cobrar. Negativo: hay que devolver. */
+  readonly balance: number | null;
+  readonly payments: readonly Payment[] | null;
+}
+
+export interface OrderItem {
+  readonly id: string;
+  readonly productId: string;
+  readonly categoryId: string;
+  readonly productName: string;
+  readonly photoId: string | null;
+  readonly unitPrice: number;
+  readonly source: 'counter' | 'customer';
+  readonly addedLater: boolean;
+  readonly requestState: RequestState;
+  readonly rejectReason: string | null;
+  readonly createdAt: string;
+  readonly changedAt: string | null;
+  readonly previousSummary: string | null;
+  readonly doneAt: string | null;
+  readonly doneChangedAt: string | null;
+  readonly cancelledAt: string | null;
+  readonly cancelReason: string | null;
+  readonly cancelSeenAt: string | null;
+  readonly options: readonly ItemOption[];
+}
+
+export interface ItemOption {
+  readonly optionItemId: string;
+  readonly name: string;
+  readonly kind: OptionGroupKind;
+  readonly priceDelta: number;
+}
+
+export interface Payment {
+  readonly id: string;
+  readonly salesDayId: string;
+  readonly kind: PaymentKind;
+  readonly method: PaymentMethod;
+  readonly amount: number;
+  readonly tendered: number | null;
+  readonly changeGiven: number | null;
+  readonly verifiedAt: string | null;
+  readonly voidedAt: string | null;
+  readonly staffMemberId: string;
+  readonly createdAt: string;
+}

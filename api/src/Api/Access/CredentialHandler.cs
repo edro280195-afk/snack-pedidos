@@ -25,7 +25,15 @@ public sealed class CredentialHandler(
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "Credenciales";
-    private static readonly TimeSpan SeenInterval = TimeSpan.FromMinutes(1);
+
+    /// <summary>Para las conexiones en vivo, que duran más que la petición que las abrió.</summary>
+    public const string BusinessClaim = "business";
+    public const string DeviceClaim = "device";
+
+    private static readonly TimeSpan RenewInterval = TimeSpan.FromMinutes(1);
+
+    /// <summary>Menos que lo que tarda un "ping", para que el mostrador note a los 30 segundos que cocina no responde.</summary>
+    private static readonly TimeSpan SeenInterval = TimeSpan.FromSeconds(5);
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -55,6 +63,12 @@ public sealed class CredentialHandler(
         access.Set(current.Business, current.Device, current.Person);
 
         var identity = new ClaimsIdentity(SchemeName);
+        identity.AddClaim(new Claim(BusinessClaim, current.Business.Id.ToString()));
+        if (current.Device is { } device)
+        {
+            identity.AddClaim(new Claim(DeviceClaim, device.Id.ToString()));
+        }
+
         if (current.Person is { } person)
         {
             identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, person.StaffMemberId.ToString()));
@@ -130,7 +144,7 @@ public sealed class CredentialHandler(
 
         // En un equipo vinculado, usarla la mantiene viva: vender nunca vuelve a pedir PIN.
         var renewed = now + SessionService.DeviceSessionLifetime;
-        if (deviceId is not null && renewed - row.Session.ExpiresAt >= SeenInterval)
+        if (deviceId is not null && renewed - row.Session.ExpiresAt >= RenewInterval)
         {
             await db.Set<UserSession>()
                 .Where(entity => entity.Id == row.Session.Id)

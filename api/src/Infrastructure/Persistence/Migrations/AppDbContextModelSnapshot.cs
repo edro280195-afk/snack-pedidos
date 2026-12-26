@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226185113_Access";
+    public override string LastMigrationId => "20261226194417_Commands";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -742,6 +742,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_device_token_hash");
 
+                b.HasIndex(new[] { "BusinessId" }, "ix_device_only_one_counter")
+                    .IsUnique()
+                    .HasDatabaseName("ix_device_only_one_counter")
+                    .HasFilter("role = 'counter' AND revoked_at IS NULL");
+
                 b.ToTable("device", t =>
                     {
                         t.HasCheckConstraint("ck_device_role", "role IN ('counter', 'kitchen', 'tv', 'admin')");
@@ -1120,6 +1125,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<decimal>("Balance")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("numeric(10,2)")
+                    .HasColumnName("balance");
+
                 b.Property<Guid>("BusinessId")
                     .HasColumnType("uuid")
                     .HasColumnName("business_id");
@@ -1204,6 +1214,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("BusinessId", "Status", "CreatedAt")
                     .HasDatabaseName("ix_customer_order_business_id_status_created_at");
+
+                b.HasIndex(new[] { "BusinessId" }, "ix_customer_order_with_balance")
+                    .HasDatabaseName("ix_customer_order_with_balance")
+                    .HasFilter("balance <> 0");
 
                 b.ToTable("customer_order", t =>
                     {
@@ -1342,6 +1356,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("request_state");
 
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
                 b.Property<string>("Source")
                     .IsRequired()
                     .HasColumnType("text")
@@ -1413,6 +1431,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(10, 2)
                     .HasColumnType("numeric(10,2)")
                     .HasColumnName("price_delta");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
 
                 b.HasKey("Id")
                     .HasName("pk_order_item_option");
@@ -1488,6 +1510,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("VerifiedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("verified_at");
+
+                b.Property<DateTimeOffset?>("VoidedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("voided_at");
 
                 b.HasKey("Id")
                     .HasName("pk_payment");

@@ -1,0 +1,868 @@
+[
+  {
+    "name": "Abrir contando billetes y monedas",
+    "setup": [],
+    "steps": [
+      {
+        "at": "20:00:00",
+        "type": "day.open",
+        "payload": {
+          "salesDayId": "@day",
+          "openingCash": 500.5,
+          "counts": [
+            { "denomination": 200, "quantity": 2 },
+            { "denomination": 50, "quantity": 2 },
+            { "denomination": 0.5, "quantity": 1 }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "day": {
+        "id": "@day",
+        "labelDate": "2026-12-20",
+        "sequence": 1,
+        "openingCash": 500.5,
+        "openedAt": "20:00:00",
+        "openedBy": "@cashier",
+        "isPractice": false,
+        "movements": []
+      }
+    }
+  },
+
+  {
+    "name": "El conteo debe sumar lo que se dice",
+    "setup": [],
+    "steps": [
+      {
+        "at": "20:00:00",
+        "type": "day.open",
+        "payload": {
+          "salesDayId": "@day",
+          "openingCash": 500,
+          "counts": [{ "denomination": 200, "quantity": 2 }]
+        },
+        "expect": "count_mismatch"
+      }
+    ],
+    "then": { "day": null }
+  },
+
+  {
+    "name": "Solo hay un día abierto a la vez",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:30:00",
+        "type": "day.open",
+        "payload": { "salesDayId": "@day2", "openingCash": 100 },
+        "expect": "day_already_open"
+      }
+    ],
+    "then": { "day": { "id": "@day", "openingCash": 500 } }
+  },
+
+  {
+    "name": "Sin abrir la caja no se vende ni se mueve dinero",
+    "setup": [],
+    "steps": [
+      {
+        "at": "20:00:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day",
+          "folio": 1,
+          "items": [
+            {
+              "itemId": "@i1",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        },
+        "expect": "day_not_open"
+      },
+      {
+        "at": "20:00:10",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m1",
+          "kind": "out",
+          "reason": "Hielo",
+          "amount": 50
+        },
+        "expect": "day_not_open"
+      },
+      {
+        "at": "20:00:20",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 0,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 0
+        },
+        "expect": "day_not_open"
+      }
+    ],
+    "then": { "day": null, "orders": [] }
+  },
+
+  {
+    "name": "Abre a las 6 p. m. y corta a las 2:30 a. m.: todo es del mismo día",
+    "setup": [],
+    "steps": [
+      {
+        "at": "2026-12-21T00:00:00Z",
+        "type": "day.open",
+        "payload": { "salesDayId": "@day", "openingCash": 300 }
+      },
+      {
+        "at": "2026-12-21T08:10:00Z",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day",
+          "folio": 1,
+          "items": [
+            {
+              "itemId": "@i1",
+              "productId": "@chips",
+              "optionIds": [],
+              "unitPrice": 40
+            }
+          ],
+          "payments": [{ "paymentId": "@p1", "method": "cash", "amount": 40 }]
+        }
+      },
+      {
+        "at": "2026-12-21T08:15:00Z",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "2026-12-21T08:16:00Z",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o1" }
+      },
+      {
+        "at": "2026-12-21T08:30:00Z",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 340,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 300
+        }
+      }
+    ],
+    "then": {
+      "day": null,
+      "orders": [],
+      "lastDay": {
+        "id": "@day",
+        "labelDate": "2026-12-20",
+        "sequence": 1,
+        "closedAt": "2026-12-21T08:30:00Z",
+        "leftForNext": 300,
+        "totals": {
+          "expectedCash": 340,
+          "countedCash": 340,
+          "differenceReason": null
+        }
+      }
+    }
+  },
+
+  {
+    "name": "El segundo día con la misma fecha es el 2 y vuelve al pedido 1",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:30:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 500,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 500
+        }
+      },
+      {
+        "at": "21:00:00",
+        "type": "day.open",
+        "payload": { "salesDayId": "@day2", "openingCash": 500 }
+      },
+      {
+        "at": "21:01:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day2",
+          "folio": 1,
+          "items": [
+            {
+              "itemId": "@i1",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "day": { "id": "@day2", "labelDate": "2026-12-20", "sequence": 2 },
+      "lastDay": { "id": "@day" },
+      "orders": [{ "folio": 1, "salesDayId": "@day2" }]
+    }
+  },
+
+  {
+    "name": "No se vende en un día que ya cerró",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:30:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 500,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 0
+        }
+      },
+      {
+        "at": "21:00:00",
+        "type": "day.open",
+        "payload": { "salesDayId": "@day2", "openingCash": 0 }
+      },
+      {
+        "at": "21:01:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day",
+          "folio": 1,
+          "items": [
+            {
+              "itemId": "@i1",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        },
+        "expect": "day_closed"
+      },
+      {
+        "at": "21:02:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 0,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 0
+        },
+        "expect": "day_closed"
+      }
+    ],
+    "then": { "day": { "id": "@day2" }, "orders": [] }
+  },
+
+  {
+    "name": "No se cierra con pedidos abiertos ni listos",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:04:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 595,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 0
+        },
+        "expect": "orders_open"
+      },
+      {
+        "at": "20:05:00",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:06:00",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "done": true }
+      },
+      {
+        "at": "20:07:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 595,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 0
+        },
+        "expect": "orders_open"
+      }
+    ],
+    "then": { "day": { "id": "@day" }, "orders": [{ "status": "ready" }] }
+  },
+
+  {
+    "name": "No se cierra si falta devolver dinero",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:04:00",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Se fue" }
+      },
+      {
+        "at": "20:05:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 595,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 0
+        },
+        "expect": "balances_pending"
+      }
+    ],
+    "then": { "day": { "id": "@day" } }
+  },
+
+  {
+    "name": "No se cierra con una transferencia por revisar",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "transfer",
+          "amount": 95
+        }
+      },
+      {
+        "at": "20:05:00",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:06:00",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "done": true }
+      },
+      {
+        "at": "20:07:00",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o1" }
+      },
+      {
+        "at": "20:08:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 500,
+          "countedCard": 0,
+          "countedTransfer": 95,
+          "leftForNext": 0
+        },
+        "expect": "transfers_pending"
+      },
+      {
+        "at": "20:09:00",
+        "type": "payment.verify",
+        "payload": { "paymentId": "@p1", "received": true }
+      },
+      {
+        "at": "20:10:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 500,
+          "countedCard": 0,
+          "countedTransfer": 95,
+          "leftForNext": 0
+        }
+      }
+    ],
+    "then": {
+      "day": null,
+      "lastDay": { "totals": { "expectedTransfer": 95, "countedTransfer": 95 } }
+    }
+  },
+
+  {
+    "name": "Una diferencia pide motivo",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:30:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 480,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 100
+        },
+        "expect": "difference_reason_missing"
+      },
+      {
+        "at": "20:31:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 480,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 100,
+          "differenceReason": "Di mal el cambio"
+        }
+      }
+    ],
+    "then": {
+      "day": null,
+      "lastDay": {
+        "leftForNext": 100,
+        "totals": {
+          "expectedCash": 500,
+          "countedCash": 480,
+          "differenceReason": "Di mal el cambio"
+        }
+      }
+    }
+  },
+
+  {
+    "name": "Si cuadra exacto, el motivo sobra",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:31:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 500,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 0,
+          "differenceReason": "No sé"
+        }
+      }
+    ],
+    "then": { "lastDay": { "totals": { "differenceReason": null } } }
+  },
+
+  {
+    "name": "También la tarjeta debe cuadrar",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:31:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 500,
+          "countedCard": 10,
+          "countedTransfer": 0,
+          "leftForNext": 0
+        },
+        "expect": "difference_reason_missing"
+      }
+    ],
+    "then": { "day": { "id": "@day" } }
+  },
+
+  {
+    "name": "No se deja más de lo que se contó",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:31:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 500,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 500.5
+        },
+        "expect": "left_more_than_counted"
+      }
+    ],
+    "then": { "day": { "id": "@day" } }
+  },
+
+  {
+    "name": "Vale el segundo conteo",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:31:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 500,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 0,
+          "counts": [
+            { "attempt": 1, "denomination": 100, "quantity": 4 },
+            { "attempt": 2, "denomination": 100, "quantity": 5 }
+          ]
+        }
+      }
+    ],
+    "then": { "day": null }
+  },
+
+  {
+    "name": "Entradas y salidas con su motivo",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:10:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m1",
+          "kind": "out",
+          "reason": "Hielo o insumos",
+          "amount": 80
+        }
+      },
+      {
+        "at": "20:11:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m2",
+          "kind": "in",
+          "reason": "Cambio",
+          "amount": 200
+        }
+      },
+      {
+        "at": "20:12:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m3",
+          "kind": "out",
+          "reason": "",
+          "amount": 10
+        },
+        "expect": "reason_missing"
+      },
+      {
+        "at": "20:13:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m3",
+          "kind": "out",
+          "reason": "Otro",
+          "amount": 0
+        },
+        "expect": "amount_invalid"
+      }
+    ],
+    "then": {
+      "day": {
+        "movements": [
+          {
+            "id": "@m1",
+            "kind": "out",
+            "reason": "Hielo o insumos",
+            "amount": 80,
+            "staffMemberId": "@cashier",
+            "createdAt": "20:10:00"
+          },
+          { "id": "@m2", "kind": "in", "amount": 200 }
+        ]
+      }
+    }
+  },
+
+  {
+    "name": "Con el plan en pausa no se abre un día con internet",
+    "setup": [],
+    "business": { "planStatus": "suspended" },
+    "steps": [
+      {
+        "at": "20:00:00",
+        "type": "day.open",
+        "payload": { "salesDayId": "@day", "openingCash": 500 },
+        "expect": "plan_suspended"
+      },
+      {
+        "at": "20:01:00",
+        "type": "day.open",
+        "payload": { "salesDayId": "@day", "openingCash": 500, "offline": true }
+      }
+    ],
+    "then": { "day": { "id": "@day" } }
+  },
+
+  {
+    "name": "Lo que se hace en práctica queda marcado",
+    "setup": ["day", "order"],
+    "business": { "planStatus": "practice" },
+    "steps": [],
+    "then": {
+      "day": { "isPractice": true },
+      "orders": [{ "isPractice": true }]
+    }
+  },
+
+  {
+    "name": "Un día con todo cuadra al centavo",
+    "setup": ["day", "order", "paid", "done", "delivered"],
+    "steps": [
+      {
+        "at": "20:10:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o2",
+          "salesDayId": "@day",
+          "folio": 2,
+          "items": [
+            {
+              "itemId": "@a1",
+              "productId": "@corn",
+              "optionIds": ["@large", "@cheese", "@cream"],
+              "unitPrice": 90.5
+            }
+          ],
+          "payments": [
+            {
+              "paymentId": "@q1",
+              "method": "cash",
+              "amount": 40.5,
+              "tendered": 50
+            },
+            { "paymentId": "@q2", "method": "card", "amount": 50 }
+          ]
+        }
+      },
+      {
+        "at": "20:11:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o3",
+          "salesDayId": "@day",
+          "folio": 3,
+          "items": [
+            {
+              "itemId": "@a2",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            },
+            {
+              "itemId": "@a3",
+              "productId": "@chips",
+              "optionIds": [],
+              "unitPrice": 40
+            }
+          ],
+          "payments": [
+            {
+              "paymentId": "@q3",
+              "method": "transfer",
+              "amount": 60.5,
+              "verified": true
+            }
+          ]
+        }
+      },
+      {
+        "at": "20:12:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m1",
+          "kind": "out",
+          "reason": "Hielo o insumos",
+          "amount": 80
+        }
+      },
+      {
+        "at": "20:13:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m2",
+          "kind": "out",
+          "reason": "Pago a proveedor",
+          "amount": 125.75
+        }
+      },
+      {
+        "at": "20:14:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o2", "itemId": "@a1", "done": true }
+      },
+      {
+        "at": "20:14:10",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o3", "itemId": "@a2", "done": true }
+      },
+      {
+        "at": "20:14:20",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o3", "itemId": "@a3", "done": true }
+      },
+      {
+        "at": "20:15:00",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o2" }
+      },
+      {
+        "at": "20:15:10",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o3" }
+      },
+      {
+        "at": "20:40:00",
+        "by": "@manager",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "reason": "Llegó frío" }
+      },
+      {
+        "at": "20:40:00",
+        "by": "@manager",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "cash",
+          "amount": 40
+        }
+      },
+      {
+        "at": "21:00:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 389.75,
+          "countedCard": 50,
+          "countedTransfer": 60.5,
+          "leftForNext": 300
+        }
+      }
+    ],
+    "then": {
+      "day": null,
+      "orders": [],
+      "lastDay": {
+        "totals": {
+          "expectedCash": 389.75,
+          "expectedCard": 50,
+          "expectedTransfer": 60.5,
+          "differenceReason": null
+        }
+      }
+    }
+  },
+
+  {
+    "name": "Una devolución de ayer sale de la caja de hoy",
+    "only": "server",
+    "setup": ["day", "order", "paid", "done", "delivered"],
+    "steps": [
+      {
+        "at": "20:30:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 595,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 500
+        }
+      },
+      {
+        "at": "20:40:00",
+        "by": "@manager",
+        "type": "item.cancel",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i2",
+          "reason": "Llegó frío"
+        },
+        "expect": "day_not_open"
+      },
+      {
+        "at": "2026-12-21T20:00:00Z",
+        "type": "day.open",
+        "payload": { "salesDayId": "@day2", "openingCash": 500 }
+      },
+      {
+        "at": "2026-12-21T20:01:00Z",
+        "by": "@manager",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "reason": "Llegó frío" }
+      },
+      {
+        "at": "2026-12-21T20:01:10Z",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day2",
+          "countedCash": 500,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 0
+        },
+        "expect": "balances_pending"
+      },
+      {
+        "at": "2026-12-21T20:01:20Z",
+        "by": "@manager",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "cash",
+          "amount": 40
+        }
+      }
+    ],
+    "then": {
+      "day": { "id": "@day2", "labelDate": "2026-12-21", "sequence": 1 },
+      "orders": [
+        {
+          "id": "@o1",
+          "salesDayId": "@day",
+          "status": "delivered",
+          "balance": 0,
+          "payments": [
+            { "salesDayId": "@day" },
+            { "salesDayId": "@day2", "kind": "refund" }
+          ]
+        }
+      ]
+    }
+  }
+]

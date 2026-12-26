@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Domain.Common;
 using SnackPedidos.Domain.Platform;
@@ -25,11 +26,15 @@ public sealed class AppDbContext : DbContext
     /// de qué negocio se trata y no regresa nada.
     /// </summary>
     public Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
+        InTransactionAsync(IsolationLevel.ReadCommitted, work, cancellationToken);
+
+    public Task<T> InTransactionAsync<T>(
+        IsolationLevel isolation, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
         Database.CreateExecutionStrategy().ExecuteAsync(
             async token =>
             {
                 ChangeTracker.Clear();
-                await using var transaction = await Database.BeginTransactionAsync(token);
+                await using var transaction = await Database.BeginTransactionAsync(isolation, token);
                 var result = await work(token);
                 await transaction.CommitAsync(token);
                 return result;

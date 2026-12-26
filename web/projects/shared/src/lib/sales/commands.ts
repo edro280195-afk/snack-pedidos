@@ -1,0 +1,154 @@
+import { DeviceRole, Permission } from '../access/roles';
+import { PaymentKind, PaymentMethod } from './state';
+
+export interface CashCountLine {
+  readonly denomination: number;
+  readonly quantity: number;
+  /** Primer o segundo conteo del corte. Vale el último. */
+  readonly attempt?: number;
+}
+
+export interface ItemPayload {
+  readonly itemId: string;
+  readonly productId: string;
+  readonly optionIds: readonly string[];
+  readonly unitPrice: number;
+}
+
+export interface PaymentPayload {
+  readonly paymentId: string;
+  readonly method: PaymentMethod;
+  readonly amount: number;
+  readonly tendered?: number | null;
+  readonly verified?: boolean;
+}
+
+interface OrderRef {
+  readonly orderId: string;
+}
+
+interface ItemRef extends OrderRef {
+  readonly itemId: string;
+}
+
+/** Los 19 cambios que existen y lo que lleva cada uno. No hay otra forma de modificar un pedido o la caja. */
+export interface CommandPayloads {
+  readonly 'day.open': {
+    readonly salesDayId: string;
+    readonly openingCash: number;
+    readonly counts?: readonly CashCountLine[];
+    /** La tableta abrió sin internet: si el plan está en pausa, ese día se respeta. */
+    readonly offline?: boolean;
+  };
+  readonly 'day.close': {
+    readonly salesDayId: string;
+    readonly countedCash: number;
+    readonly countedCard: number;
+    readonly countedTransfer: number;
+    readonly leftForNext: number;
+    readonly differenceReason?: string | null;
+    readonly counts?: readonly CashCountLine[];
+  };
+  readonly 'cash.move': {
+    readonly movementId: string;
+    readonly kind: 'in' | 'out';
+    readonly reason: string;
+    readonly amount: number;
+  };
+  readonly 'order.create': OrderRef & {
+    readonly salesDayId: string;
+    readonly folio: number;
+    readonly publicToken: string;
+    readonly customerName?: string | null;
+    readonly items: readonly ItemPayload[];
+    readonly payments?: readonly PaymentPayload[];
+  };
+  readonly 'order.addItems': OrderRef & {
+    readonly items: readonly ItemPayload[];
+    readonly payments?: readonly PaymentPayload[];
+  };
+  readonly 'order.deliver': OrderRef;
+  readonly 'order.undoDeliver': OrderRef;
+  readonly 'order.cancel': OrderRef & { readonly reason: string };
+  readonly 'order.undoCancel': OrderRef;
+  readonly 'item.setDone': ItemRef & { readonly done: boolean };
+  readonly 'item.update': ItemRef & {
+    readonly optionIds: readonly string[];
+    readonly unitPrice: number;
+  };
+  readonly 'item.cancel': ItemRef & { readonly reason?: string | null };
+  readonly 'item.undoCancel': ItemRef;
+  readonly 'item.ackCancel': ItemRef;
+  readonly 'request.resolve': ItemRef & {
+    readonly accepted: boolean;
+    readonly reason?: string | null;
+  };
+  readonly 'payment.add': OrderRef & PaymentPayload & { readonly kind: PaymentKind };
+  readonly 'payment.verify': { readonly paymentId: string; readonly received: boolean };
+  readonly 'product.setAvailable': { readonly productId: string; readonly available: boolean };
+  readonly 'attendance.mark': { readonly attendanceId: string; readonly kind: 'in' | 'out' };
+}
+
+export type CommandType = keyof CommandPayloads;
+
+/** Un cambio tal como se manda. El negocio y el equipo no van aquí: salen de la credencial. */
+export type Command = {
+  readonly [Type in CommandType]: {
+    readonly commandId: string;
+    readonly type: Type;
+    readonly staffMemberId: string;
+    readonly occurredAt: string;
+    readonly payload: CommandPayloads[Type];
+  };
+}[CommandType];
+
+export interface CommandResult {
+  readonly commandId: string;
+  readonly status: 'applied' | 'duplicate' | 'rejected';
+  /** En un repetido, cómo terminó la primera vez. */
+  readonly originalStatus: 'applied' | 'rejected' | null;
+  readonly revision: number | null;
+  readonly folio: number | null;
+  readonly code: string | null;
+  readonly reason: string | null;
+}
+
+export interface CommandBatchResult {
+  readonly serverTime: string;
+  readonly revision: number;
+  readonly results: readonly CommandResult[];
+}
+
+interface CommandRule {
+  /** Vacío: cualquiera que trabaje en el negocio. */
+  readonly permission: Permission | null;
+  readonly devices: readonly DeviceRole[];
+}
+
+const counter = (permission: Permission): CommandRule => ({ permission, devices: ['counter'] });
+
+/** Quién puede hacer cada cambio y desde qué pantallas. Igual que en la API: rules/commands.json los compara. */
+export const COMMAND_RULES: Readonly<Record<CommandType, CommandRule>> = {
+  'day.open': counter('run_sales_day'),
+  'day.close': counter('run_sales_day'),
+  'cash.move': counter('move_cash'),
+  'order.create': counter('sell'),
+  'order.addItems': counter('edit_orders'),
+  'order.deliver': counter('sell'),
+  'order.undoDeliver': counter('sell'),
+  'order.cancel': counter('edit_orders'),
+  'order.undoCancel': counter('edit_orders'),
+  'item.setDone': { permission: 'prepare', devices: ['counter', 'kitchen'] },
+  'item.update': counter('edit_orders'),
+  'item.cancel': counter('edit_orders'),
+  'item.undoCancel': counter('edit_orders'),
+  'item.ackCancel': { permission: 'prepare', devices: ['counter', 'kitchen'] },
+  'request.resolve': { permission: 'prepare', devices: ['counter', 'kitchen'] },
+  'payment.add': counter('sell'),
+  'payment.verify': counter('sell'),
+  'product.setAvailable': {
+    permission: 'count_supplies',
+    devices: ['counter', 'kitchen', 'admin'],
+  },
+  'attendance.mark': { permission: null, devices: ['counter', 'kitchen', 'admin'] },
+};

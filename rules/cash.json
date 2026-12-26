@@ -1,0 +1,234 @@
+[
+  {
+    "name": "Solo la caja chica",
+    "math": "500",
+    "openingCash": 500,
+    "payments": [],
+    "movements": [],
+    "expected": { "cash": 500, "card": 0, "transfer": 0 }
+  },
+  {
+    "name": "Una venta en efectivo",
+    "math": "500 + 185",
+    "openingCash": 500,
+    "payments": [{ "kind": "payment", "method": "cash", "amount": 185 }],
+    "movements": [],
+    "expected": { "cash": 685, "card": 0, "transfer": 0 }
+  },
+  {
+    "name": "Cada forma de pago va por separado",
+    "math": "500 + 95 | 130 | 60",
+    "openingCash": 500,
+    "payments": [
+      { "kind": "payment", "method": "cash", "amount": 95 },
+      { "kind": "payment", "method": "card", "amount": 130 },
+      { "kind": "payment", "method": "transfer", "amount": 60 }
+    ],
+    "movements": [],
+    "expected": { "cash": 595, "card": 130, "transfer": 60 }
+  },
+  {
+    "name": "Un pedido de $185 dividido entre efectivo y tarjeta",
+    "math": "300 + 100 | 85",
+    "openingCash": 300,
+    "payments": [
+      { "kind": "payment", "method": "cash", "amount": 100 },
+      { "kind": "payment", "method": "card", "amount": 85 }
+    ],
+    "movements": [],
+    "expected": { "cash": 400, "card": 85, "transfer": 0 }
+  },
+  {
+    "name": "Pagó $85 con un billete de $100: el cambio no cuenta",
+    "math": "500 + 85",
+    "openingCash": 500,
+    "payments": [
+      { "kind": "payment", "method": "cash", "amount": 85, "tendered": 100 }
+    ],
+    "movements": [],
+    "expected": { "cash": 585, "card": 0, "transfer": 0 }
+  },
+  {
+    "name": "Devolución en efectivo",
+    "math": "500 + 150 - 20",
+    "openingCash": 500,
+    "payments": [
+      { "kind": "payment", "method": "cash", "amount": 150 },
+      { "kind": "refund", "method": "cash", "amount": 20 }
+    ],
+    "movements": [],
+    "expected": { "cash": 630, "card": 0, "transfer": 0 }
+  },
+  {
+    "name": "Devolución a la tarjeta",
+    "math": "500 | 150 - 55",
+    "openingCash": 500,
+    "payments": [
+      { "kind": "payment", "method": "card", "amount": 150 },
+      { "kind": "refund", "method": "card", "amount": 55 }
+    ],
+    "movements": [],
+    "expected": { "cash": 500, "card": 95, "transfer": 0 }
+  },
+  {
+    "name": "Pagó con tarjeta y se le devolvió en efectivo",
+    "math": "500 - 40 | 120",
+    "openingCash": 500,
+    "payments": [
+      { "kind": "payment", "method": "card", "amount": 120 },
+      { "kind": "refund", "method": "cash", "amount": 40 }
+    ],
+    "movements": [],
+    "expected": { "cash": 460, "card": 120, "transfer": 0 }
+  },
+  {
+    "name": "Salió dinero para hielo",
+    "math": "500 - 80",
+    "openingCash": 500,
+    "payments": [],
+    "movements": [{ "kind": "out", "amount": 80 }],
+    "expected": { "cash": 420, "card": 0, "transfer": 0 }
+  },
+  {
+    "name": "Entró cambio",
+    "math": "200 + 300",
+    "openingCash": 200,
+    "payments": [],
+    "movements": [{ "kind": "in", "amount": 300 }],
+    "expected": { "cash": 500, "card": 0, "transfer": 0 }
+  },
+  {
+    "name": "Una venta, una entrada y dos salidas",
+    "math": "500 + 75.50 + 200 - 150 - 35.50",
+    "openingCash": 500,
+    "payments": [{ "kind": "payment", "method": "cash", "amount": 75.5 }],
+    "movements": [
+      { "kind": "in", "amount": 200 },
+      { "kind": "out", "amount": 150 },
+      { "kind": "out", "amount": 35.5 }
+    ],
+    "expected": { "cash": 590, "card": 0, "transfer": 0 }
+  },
+  {
+    "name": "Centavos que una computadora suma mal si se descuida",
+    "math": "0.10 + 0.20",
+    "openingCash": 0.1,
+    "payments": [{ "kind": "payment", "method": "cash", "amount": 0.2 }],
+    "movements": [],
+    "expected": { "cash": 0.3, "card": 0, "transfer": 0 }
+  },
+  {
+    "name": "Diez pagos de diez centavos",
+    "math": "10 x 0.10",
+    "openingCash": 0,
+    "payments": [
+      { "kind": "payment", "method": "transfer", "amount": 0.1 },
+      { "kind": "payment", "method": "transfer", "amount": 0.1 },
+      { "kind": "payment", "method": "transfer", "amount": 0.1 },
+      { "kind": "payment", "method": "transfer", "amount": 0.1 },
+      { "kind": "payment", "method": "transfer", "amount": 0.1 },
+      { "kind": "payment", "method": "transfer", "amount": 0.1 },
+      { "kind": "payment", "method": "transfer", "amount": 0.1 },
+      { "kind": "payment", "method": "transfer", "amount": 0.1 },
+      { "kind": "payment", "method": "transfer", "amount": 0.1 },
+      { "kind": "payment", "method": "transfer", "amount": 0.1 }
+    ],
+    "movements": [],
+    "expected": { "cash": 0, "card": 0, "transfer": 1 }
+  },
+  {
+    "name": "Abrir sin caja chica",
+    "math": "0 + 95.50 + 40",
+    "openingCash": 0,
+    "payments": [
+      { "kind": "payment", "method": "cash", "amount": 95.5 },
+      { "kind": "payment", "method": "cash", "amount": 40 }
+    ],
+    "movements": [],
+    "expected": { "cash": 135.5, "card": 0, "transfer": 0 }
+  },
+  {
+    "name": "La transferencia nunca cayó y pagó en efectivo",
+    "math": "500 + 130 | 0 | 130 anulada",
+    "openingCash": 500,
+    "payments": [
+      {
+        "kind": "payment",
+        "method": "transfer",
+        "amount": 130,
+        "voided": true
+      },
+      { "kind": "payment", "method": "cash", "amount": 130 }
+    ],
+    "movements": [],
+    "expected": { "cash": 630, "card": 0, "transfer": 0 }
+  },
+  {
+    "name": "Una transferencia por revisar ya cuenta",
+    "math": "500 | 0 | 75",
+    "openingCash": 500,
+    "payments": [
+      {
+        "kind": "payment",
+        "method": "transfer",
+        "amount": 75,
+        "verified": false
+      }
+    ],
+    "movements": [],
+    "expected": { "cash": 500, "card": 0, "transfer": 75 }
+  },
+  {
+    "name": "Salió más de lo registrado: se muestra en negativo",
+    "math": "100 - 150",
+    "openingCash": 100,
+    "payments": [],
+    "movements": [{ "kind": "out", "amount": 150 }],
+    "expected": { "cash": -50, "card": 0, "transfer": 0 }
+  },
+  {
+    "name": "Un día solo de tarjeta",
+    "math": "500 | 55 + 110 + 75.50",
+    "openingCash": 500,
+    "payments": [
+      { "kind": "payment", "method": "card", "amount": 55 },
+      { "kind": "payment", "method": "card", "amount": 110 },
+      { "kind": "payment", "method": "card", "amount": 75.5 }
+    ],
+    "movements": [],
+    "expected": { "cash": 500, "card": 240.5, "transfer": 0 }
+  },
+  {
+    "name": "Devolución por transferencia",
+    "math": "500 | 0 | 200 - 60",
+    "openingCash": 500,
+    "payments": [
+      { "kind": "payment", "method": "transfer", "amount": 200 },
+      { "kind": "refund", "method": "transfer", "amount": 60 }
+    ],
+    "movements": [],
+    "expected": { "cash": 500, "card": 0, "transfer": 140 }
+  },
+  {
+    "name": "Un día completo",
+    "math": "500 + 95 + 185 + 60.50 - 20 + 100 - 80 - 250 | 130 + 75 - 75 | 110 + 55",
+    "openingCash": 500,
+    "payments": [
+      { "kind": "payment", "method": "cash", "amount": 95 },
+      { "kind": "payment", "method": "cash", "amount": 185 },
+      { "kind": "payment", "method": "cash", "amount": 60.5 },
+      { "kind": "refund", "method": "cash", "amount": 20 },
+      { "kind": "payment", "method": "card", "amount": 130 },
+      { "kind": "payment", "method": "card", "amount": 75 },
+      { "kind": "refund", "method": "card", "amount": 75 },
+      { "kind": "payment", "method": "transfer", "amount": 110 },
+      { "kind": "payment", "method": "transfer", "amount": 55 }
+    ],
+    "movements": [
+      { "kind": "in", "amount": 100 },
+      { "kind": "out", "amount": 80 },
+      { "kind": "out", "amount": 250 }
+    ],
+    "expected": { "cash": 590.5, "card": 130, "transfer": 165 }
+  }
+]

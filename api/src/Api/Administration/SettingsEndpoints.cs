@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Configuration;
+using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Persistence;
@@ -15,7 +16,7 @@ public static class SettingsEndpoints
 
     public static void MapSettings(this IEndpointRouteBuilder routes)
     {
-        var settings = routes.MapGroup("/api/admin/settings").RequirePermission(Permission.ManageBusiness);
+        var settings = routes.MapGroup("/api/admin/settings").RequirePermission(Permission.ManageBusiness).AddEndpointFilter<AnnounceChange>();
         settings.MapGet("/", (CurrentAccess access) =>
         {
             var business = access.Business!;

@@ -9,6 +9,7 @@
 - El negocio activo sale de la credencial, nunca de un dato que mande el cliente.
 - Al vender solo se escribe el nombre del cliente. Todo lo demás se toca; las cantidades usan teclado numérico en pantalla.
 - Todo cambio de pedido o de caja pasa por un comando con commandId. Nunca lo modifiques por otro camino.
+- Las reglas de pedidos y caja están en C# y en TypeScript. Los casos de rules/ comprueban que den lo mismo: cambia los tres.
 - El día de venta lo marcan la apertura y el corte de caja, nunca el reloj.
 - Dinero en decimal, nunca en double. Fechas en UTC.
 - Sin TODO, sin datos simulados y sin métodos vacíos en lo que se entrega.

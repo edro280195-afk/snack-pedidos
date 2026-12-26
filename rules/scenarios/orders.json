@@ -1,0 +1,836 @@
+[
+  {
+    "name": "Un pedido sin cobrar queda abierto y debe todo",
+    "setup": ["day", "order"],
+    "steps": [],
+    "then": {
+      "orders": [
+        {
+          "id": "@o1",
+          "folio": 1,
+          "customerName": "Ana",
+          "status": "open",
+          "total": 95,
+          "balance": 95,
+          "isPractice": false,
+          "createdBy": "@cashier",
+          "createdAt": "20:01:00",
+          "items": [
+            {
+              "id": "@i1",
+              "productName": "Elote en vaso",
+              "categoryId": "@snacks",
+              "unitPrice": 55,
+              "source": "counter",
+              "addedLater": false,
+              "options": [
+                {
+                  "optionItemId": "@small",
+                  "name": "Chico",
+                  "kind": "choice",
+                  "priceDelta": 0
+                }
+              ]
+            },
+            { "id": "@i2", "options": [] }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Con el último producto hecho queda listo",
+    "setup": ["day", "order", "done"],
+    "steps": [],
+    "then": {
+      "orders": [
+        {
+          "status": "ready",
+          "firstDoneAt": "20:05:00",
+          "readyAt": "20:06:00",
+          "deliveredAt": null
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Desmarcar un producto lo regresa a cocina",
+    "setup": ["day", "order", "done"],
+    "steps": [
+      {
+        "at": "20:06:10",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "done": false }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "status": "open",
+          "firstDoneAt": "20:05:00",
+          "readyAt": null,
+          "items": [
+            { "doneAt": "20:05:00" },
+            { "doneAt": null, "doneChangedAt": "20:06:10" }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Si no queda nada hecho, vuelve a estar como al principio",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:05:00",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:05:05",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": false }
+      }
+    ],
+    "then": { "orders": [{ "status": "open", "firstDoneAt": null }] }
+  },
+
+  {
+    "name": "Agregar a un pedido listo lo regresa a cocina y falta cobrar lo nuevo",
+    "setup": ["day", "order", "paid", "done"],
+    "steps": [
+      {
+        "at": "20:08:00",
+        "type": "order.addItems",
+        "payload": {
+          "orderId": "@o1",
+          "items": [
+            {
+              "itemId": "@i3",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "status": "open",
+          "readyAt": null,
+          "total": 115.5,
+          "balance": 20.5,
+          "items": [
+            { "addedLater": false },
+            { "addedLater": false },
+            { "id": "@i3", "addedLater": true, "createdAt": "20:08:00" }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Agregar y cobrar en el mismo paso",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:08:00",
+        "type": "order.addItems",
+        "payload": {
+          "orderId": "@o1",
+          "items": [
+            {
+              "itemId": "@i3",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ],
+          "payments": [{ "paymentId": "@p2", "method": "card", "amount": 20.5 }]
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "total": 115.5,
+          "balance": 0,
+          "payments": [
+            { "id": "@p1" },
+            { "id": "@p2", "method": "card", "salesDayId": "@day" }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "No se entrega lo que falta preparar",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o1" },
+        "expect": "order_not_ready"
+      }
+    ],
+    "then": { "orders": [{ "status": "open", "deliveredAt": null }] }
+  },
+
+  {
+    "name": "No se entrega sin cobrar",
+    "setup": ["day", "order", "done"],
+    "steps": [
+      {
+        "at": "20:07:00",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o1" },
+        "expect": "balance_due"
+      }
+    ],
+    "then": { "orders": [{ "status": "ready", "balance": 95 }] }
+  },
+
+  {
+    "name": "No se entrega sin devolver lo que sobra",
+    "setup": ["day", "order", "paid", "done"],
+    "steps": [
+      {
+        "at": "20:07:00",
+        "type": "item.cancel",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i2",
+          "reason": "Ya no lo quiso"
+        }
+      },
+      {
+        "at": "20:07:10",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o1" },
+        "expect": "credit_due"
+      },
+      {
+        "at": "20:07:20",
+        "by": "@manager",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "cash",
+          "amount": 40
+        }
+      },
+      {
+        "at": "20:07:30",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o1" }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "status": "delivered",
+          "total": 55,
+          "balance": 0,
+          "deliveredAt": "20:07:30",
+          "readyAt": "20:06:00",
+          "payments": [
+            { "kind": "payment" },
+            {
+              "kind": "refund",
+              "amount": 40,
+              "tendered": null,
+              "changeGiven": null,
+              "verifiedAt": "20:07:20"
+            }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Entregar dos veces no cambia nada",
+    "setup": ["day", "order", "paid", "done", "delivered"],
+    "steps": [
+      {
+        "at": "20:07:30",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o1" }
+      }
+    ],
+    "then": { "orders": [{ "status": "delivered", "deliveredAt": "20:07:00" }] }
+  },
+
+  {
+    "name": "La entrega se deshace hasta el segundo 60",
+    "setup": ["day", "order", "paid", "done", "delivered"],
+    "steps": [
+      {
+        "at": "20:08:00",
+        "type": "order.undoDeliver",
+        "payload": { "orderId": "@o1" }
+      }
+    ],
+    "then": {
+      "orders": [
+        { "status": "ready", "deliveredAt": null, "readyAt": "20:06:00" }
+      ]
+    }
+  },
+
+  {
+    "name": "Pasado el minuto ya no se deshace la entrega",
+    "setup": ["day", "order", "paid", "done", "delivered"],
+    "steps": [
+      {
+        "at": "20:08:01",
+        "type": "order.undoDeliver",
+        "payload": { "orderId": "@o1" },
+        "expect": "undo_expired"
+      }
+    ],
+    "then": { "orders": [{ "status": "delivered" }] }
+  },
+
+  {
+    "name": "No se deshace una entrega que no ocurrió",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "order.undoDeliver",
+        "payload": { "orderId": "@o1" },
+        "expect": "nothing_to_undo"
+      }
+    ],
+    "then": { "orders": [{ "status": "open" }] }
+  },
+
+  {
+    "name": "Quitar todos sus productos cancela el pedido",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      },
+      {
+        "at": "20:03:05",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "status": "cancelled",
+          "cancelledAt": "20:03:05",
+          "cancelReason": null,
+          "total": 0,
+          "balance": 0
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Recuperar el último producto revive el pedido",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      },
+      {
+        "at": "20:03:05",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" }
+      },
+      {
+        "at": "20:03:20",
+        "type": "order.undoCancel",
+        "payload": { "orderId": "@o1" },
+        "expect": "nothing_to_undo"
+      },
+      {
+        "at": "20:03:30",
+        "type": "item.undoCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" }
+      }
+    ],
+    "then": {
+      "orders": [
+        { "status": "open", "cancelledAt": null, "total": 40, "balance": 40 }
+      ]
+    }
+  },
+
+  {
+    "name": "Cancelar un pedido pagado deja todo a favor del cliente",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Se fue" }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "status": "cancelled",
+          "cancelReason": "Se fue",
+          "cancelledAt": "20:03:00",
+          "total": 0,
+          "balance": -95,
+          "items": [{ "cancelledAt": null }, { "cancelledAt": null }]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Un pedido cancelado y pagado queda en cero al devolver",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Se fue" }
+      },
+      {
+        "at": "20:03:30",
+        "by": "@manager",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "cash",
+          "amount": 95
+        }
+      }
+    ],
+    "then": { "orders": [{ "status": "cancelled", "balance": 0 }] }
+  },
+
+  {
+    "name": "Cancelar pide un motivo",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "   " },
+        "expect": "reason_missing"
+      }
+    ],
+    "then": { "orders": [{ "status": "open" }] }
+  },
+
+  {
+    "name": "Cancelar dos veces conserva el primer motivo",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Se fue" }
+      },
+      {
+        "at": "20:03:10",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Otro" }
+      }
+    ],
+    "then": {
+      "orders": [{ "cancelReason": "Se fue", "cancelledAt": "20:03:00" }]
+    }
+  },
+
+  {
+    "name": "Un pedido entregado no se cancela",
+    "setup": ["day", "order", "paid", "done", "delivered"],
+    "steps": [
+      {
+        "at": "20:07:10",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Error" },
+        "expect": "order_delivered"
+      }
+    ],
+    "then": { "orders": [{ "status": "delivered", "cancelReason": null }] }
+  },
+
+  {
+    "name": "Una cancelación se deshace dentro del minuto",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:05:00",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:06:00",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Error" }
+      },
+      {
+        "at": "20:07:00",
+        "type": "order.undoCancel",
+        "payload": { "orderId": "@o1" }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "status": "open",
+          "cancelledAt": null,
+          "cancelReason": null,
+          "total": 95,
+          "balance": 0
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Pasado el minuto ya no se recupera el pedido",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:06:00",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Error" }
+      },
+      {
+        "at": "20:07:01",
+        "type": "order.undoCancel",
+        "payload": { "orderId": "@o1" },
+        "expect": "undo_expired"
+      }
+    ],
+    "then": { "orders": [{ "status": "cancelled" }] }
+  },
+
+  {
+    "name": "Un pedido cancelado no se recupera si ya se devolvió el dinero",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:06:00",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Error" }
+      },
+      {
+        "at": "20:06:20",
+        "by": "@manager",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "cash",
+          "amount": 95
+        }
+      },
+      {
+        "at": "20:06:30",
+        "type": "order.undoCancel",
+        "payload": { "orderId": "@o1" },
+        "expect": "already_refunded"
+      }
+    ],
+    "then": { "orders": [{ "status": "cancelled", "balance": 0 }] }
+  },
+
+  {
+    "name": "Cocina se da por enterada de un pedido cancelado",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:06:00",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Se fue" }
+      },
+      {
+        "at": "20:06:10",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.ackCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      }
+    ],
+    "then": {
+      "orders": [
+        { "items": [{ "cancelSeenAt": "20:06:10" }, { "cancelSeenAt": null }] }
+      ]
+    }
+  },
+
+  {
+    "name": "No se agrega nada a un pedido entregado ni a uno cancelado",
+    "setup": ["day", "order", "paid", "done", "delivered"],
+    "steps": [
+      {
+        "at": "20:08:00",
+        "type": "order.addItems",
+        "payload": {
+          "orderId": "@o1",
+          "items": [
+            {
+              "itemId": "@i3",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        },
+        "expect": "order_delivered"
+      },
+      {
+        "at": "20:09:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o2",
+          "salesDayId": "@day",
+          "folio": 2,
+          "items": [
+            {
+              "itemId": "@i4",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      },
+      {
+        "at": "20:09:10",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o2", "reason": "Se fue" }
+      },
+      {
+        "at": "20:09:20",
+        "type": "order.addItems",
+        "payload": {
+          "orderId": "@o2",
+          "items": [
+            {
+              "itemId": "@i5",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        },
+        "expect": "order_cancelled"
+      }
+    ],
+    "then": {
+      "orders": [
+        { "status": "delivered", "items": [{}, {}] },
+        { "status": "cancelled", "customerName": null, "items": [{}] }
+      ]
+    }
+  },
+
+  {
+    "name": "Un número repetido toma el siguiente",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o2",
+          "salesDayId": "@day",
+          "folio": 1,
+          "items": [
+            {
+              "itemId": "@a",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      },
+      {
+        "at": "20:03:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o3",
+          "salesDayId": "@day",
+          "folio": 5,
+          "items": [
+            {
+              "itemId": "@b",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      },
+      {
+        "at": "20:04:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o4",
+          "salesDayId": "@day",
+          "folio": 2,
+          "items": [
+            {
+              "itemId": "@c",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        { "folio": 1 },
+        { "id": "@o2", "folio": 2 },
+        { "id": "@o3", "folio": 5 },
+        { "id": "@o4", "folio": 6 }
+      ]
+    }
+  },
+
+  {
+    "name": "Un pedido necesita al menos un producto",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:01:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day",
+          "folio": 1,
+          "items": []
+        },
+        "expect": "order_empty"
+      }
+    ],
+    "then": { "orders": [] }
+  },
+
+  {
+    "name": "El mismo pedido no se registra dos veces",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:01:10",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day",
+          "folio": 2,
+          "items": [
+            {
+              "itemId": "@i9",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        },
+        "expect": "order_already_exists"
+      }
+    ],
+    "then": { "orders": [{ "folio": 1, "total": 95 }] }
+  },
+
+  {
+    "name": "Un pedido que no existe",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:01:00",
+        "type": "order.deliver",
+        "payload": { "orderId": "@nada" },
+        "expect": "order_not_found"
+      }
+    ],
+    "then": { "orders": [] }
+  },
+
+  {
+    "name": "Van antes solo los pedidos abiertos que llegaron primero",
+    "setup": ["day", "order", "done"],
+    "steps": [
+      {
+        "at": "20:10:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o2",
+          "salesDayId": "@day",
+          "folio": 2,
+          "items": [
+            {
+              "itemId": "@a",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      },
+      {
+        "at": "20:11:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o3",
+          "salesDayId": "@day",
+          "folio": 3,
+          "items": [
+            {
+              "itemId": "@b",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      },
+      {
+        "at": "20:11:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o4",
+          "salesDayId": "@day",
+          "folio": 4,
+          "items": [
+            {
+              "itemId": "@c",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      }
+    ],
+    "then": { "ahead": { "@o2": 0, "@o3": 1, "@o4": 2 } }
+  }
+]

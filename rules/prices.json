@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Sin opciones",
+    "basePrice": 55,
+    "optionDeltas": [],
+    "expected": 55
+  },
+  {
+    "name": "Grande con queso y crema",
+    "basePrice": 55,
+    "optionDeltas": [20, 10, 5.5],
+    "expected": 90.5
+  },
+  {
+    "name": "Centavos exactos",
+    "basePrice": 0.1,
+    "optionDeltas": [0.1, 0.1],
+    "expected": 0.3
+  },
+  {
+    "name": "Una opción que descuenta",
+    "basePrice": 40,
+    "optionDeltas": [-7.5],
+    "expected": 32.5
+  },
+  {
+    "name": "Un descuento mayor al precio lo deja en cero",
+    "basePrice": 10,
+    "optionDeltas": [-15],
+    "expected": 0
+  }
+]

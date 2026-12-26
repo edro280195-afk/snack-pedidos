@@ -1,0 +1,692 @@
+[
+  {
+    "name": "Cambiar opciones guarda cómo estaba antes",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.update",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i1",
+          "optionIds": ["@large", "@no-chili"],
+          "unitPrice": 75
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "status": "open",
+          "total": 115,
+          "balance": 20,
+          "items": [
+            {
+              "unitPrice": 75,
+              "changedAt": "20:03:00",
+              "previousSummary": "Chico",
+              "options": [
+                {
+                  "optionItemId": "@large",
+                  "name": "Grande",
+                  "priceDelta": 20
+                },
+                {
+                  "optionItemId": "@no-chili",
+                  "name": "Sin chile",
+                  "kind": "remove"
+                }
+              ]
+            },
+            { "changedAt": null, "previousSummary": null }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Cambiar dos veces compara contra lo último",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.update",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i1",
+          "optionIds": ["@large", "@cheese"],
+          "unitPrice": 85
+        }
+      },
+      {
+        "at": "20:04:00",
+        "type": "item.update",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i1",
+          "optionIds": ["@small"],
+          "unitPrice": 55
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "balance": 95,
+          "items": [
+            {
+              "changedAt": "20:04:00",
+              "previousSummary": "Grande, Queso",
+              "options": [{ "name": "Chico" }]
+            },
+            {}
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Un producto sin opciones lo dice",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.update",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i2",
+          "optionIds": ["@cream"],
+          "unitPrice": 45.5
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        { "total": 100.5, "items": [{}, { "previousSummary": "Sin opciones" }] }
+      ]
+    }
+  },
+
+  {
+    "name": "Lo que ya está hecho no se cambia",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:03:10",
+        "type": "item.update",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i1",
+          "optionIds": ["@large"],
+          "unitPrice": 75
+        },
+        "expect": "item_done"
+      }
+    ],
+    "then": {
+      "orders": [{ "total": 95, "items": [{ "previousSummary": null }, {}] }]
+    }
+  },
+
+  {
+    "name": "Lo que ya se quitó no se cambia ni se marca",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      },
+      {
+        "at": "20:03:10",
+        "type": "item.update",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i1",
+          "optionIds": ["@large"],
+          "unitPrice": 75
+        },
+        "expect": "item_not_active"
+      },
+      {
+        "at": "20:03:20",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true },
+        "expect": "item_not_active"
+      }
+    ],
+    "then": { "orders": [{ "status": "open", "total": 40 }] }
+  },
+
+  {
+    "name": "Una opción que no existe",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.update",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i1",
+          "optionIds": ["@nada"],
+          "unitPrice": 75
+        },
+        "expect": "option_not_found"
+      }
+    ],
+    "then": { "orders": [{ "total": 95 }] }
+  },
+
+  {
+    "name": "Un producto que no existe en el menú o en el pedido",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "order.addItems",
+        "payload": {
+          "orderId": "@o1",
+          "items": [
+            {
+              "itemId": "@i3",
+              "productId": "@nada",
+              "optionIds": [],
+              "unitPrice": 10
+            }
+          ]
+        },
+        "expect": "product_not_found"
+      },
+      {
+        "at": "20:03:10",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@nada", "done": true },
+        "expect": "item_not_found"
+      }
+    ],
+    "then": { "orders": [{ "items": [{}, {}] }] }
+  },
+
+  {
+    "name": "Quitar algo sin hacer no pide motivo",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "status": "open",
+          "total": 40,
+          "balance": 40,
+          "items": [
+            {
+              "cancelledAt": "20:03:00",
+              "cancelReason": null,
+              "cancelSeenAt": null
+            },
+            { "cancelledAt": null }
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Quitar algo ya hecho pide motivo",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:03:10",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" },
+        "expect": "reason_missing"
+      },
+      {
+        "at": "20:03:20",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "reason": "Se cayó" }
+      }
+    ],
+    "then": {
+      "orders": [
+        { "firstDoneAt": null, "items": [{ "cancelReason": "Se cayó" }, {}] }
+      ]
+    }
+  },
+
+  {
+    "name": "Quitar el único que faltaba deja el pedido listo",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:04:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" }
+      }
+    ],
+    "then": {
+      "orders": [{ "status": "ready", "readyAt": "20:04:00", "balance": 55 }]
+    }
+  },
+
+  {
+    "name": "Quitar dos veces conserva lo primero",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.cancel",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i1",
+          "reason": "Se equivocó"
+        }
+      },
+      {
+        "at": "20:03:30",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "reason": "Otro" }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "items": [
+            { "cancelledAt": "20:03:00", "cancelReason": "Se equivocó" },
+            {}
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Un producto se recupera dentro del minuto",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "reason": "Error" }
+      },
+      {
+        "at": "20:03:05",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.ackCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      },
+      {
+        "at": "20:04:00",
+        "type": "item.undoCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "total": 95,
+          "items": [
+            { "cancelledAt": null, "cancelReason": null, "cancelSeenAt": null },
+            {}
+          ]
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Pasado el minuto el producto no se recupera",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      },
+      {
+        "at": "20:04:01",
+        "type": "item.undoCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" },
+        "expect": "undo_expired"
+      }
+    ],
+    "then": { "orders": [{ "total": 40 }] }
+  },
+
+  {
+    "name": "No se recupera lo que no se quitó",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.undoCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" },
+        "expect": "nothing_to_undo"
+      }
+    ],
+    "then": { "orders": [{ "total": 95 }] }
+  },
+
+  {
+    "name": "No se recupera un producto si ya se devolvió su dinero",
+    "setup": ["day", "order", "paid"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" }
+      },
+      {
+        "at": "20:03:10",
+        "by": "@manager",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "cash",
+          "amount": 40
+        }
+      },
+      {
+        "at": "20:03:20",
+        "type": "item.undoCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" },
+        "expect": "already_refunded"
+      }
+    ],
+    "then": { "orders": [{ "total": 55, "balance": 0 }] }
+  },
+
+  {
+    "name": "No se recupera un producto de un pedido cancelado completo",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      },
+      {
+        "at": "20:03:10",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Se fue" }
+      },
+      {
+        "at": "20:03:20",
+        "type": "item.undoCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" },
+        "expect": "order_cancelled"
+      },
+      {
+        "at": "20:03:30",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" },
+        "expect": "order_cancelled"
+      }
+    ],
+    "then": { "orders": [{ "status": "cancelled" }] }
+  },
+
+  {
+    "name": "No vuelve a cocina algo que se quitó antes de entregar",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:05:00",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:06:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" }
+      },
+      {
+        "at": "20:06:10",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "cash",
+          "amount": 55
+        }
+      },
+      {
+        "at": "20:06:20",
+        "type": "order.deliver",
+        "payload": { "orderId": "@o1" }
+      },
+      {
+        "at": "20:06:30",
+        "type": "item.undoCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" },
+        "expect": "order_delivered"
+      }
+    ],
+    "then": { "orders": [{ "status": "delivered", "balance": 0 }] }
+  },
+
+  {
+    "name": "Dos equipos marcan lo mismo: gana el toque más reciente aunque llegue antes",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:05:10",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:05:05",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": false }
+      }
+    ],
+    "then": {
+      "orders": [
+        { "items": [{ "doneAt": "20:05:10", "doneChangedAt": "20:05:10" }, {}] }
+      ]
+    }
+  },
+
+  {
+    "name": "Marcar algo ya hecho conserva su primera hora",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:05:00",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      },
+      {
+        "at": "20:05:30",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": true }
+      }
+    ],
+    "then": {
+      "orders": [
+        { "items": [{ "doneAt": "20:05:00", "doneChangedAt": "20:05:30" }, {}] }
+      ]
+    }
+  },
+
+  {
+    "name": "Lo entregado ya no se marca ni se cambia",
+    "setup": ["day", "order", "paid", "done", "delivered"],
+    "steps": [
+      {
+        "at": "20:08:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "done": false },
+        "expect": "order_delivered"
+      },
+      {
+        "at": "20:08:10",
+        "type": "item.update",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i1",
+          "optionIds": [],
+          "unitPrice": 55
+        },
+        "expect": "order_delivered"
+      }
+    ],
+    "then": { "orders": [{ "status": "delivered" }] }
+  },
+
+  {
+    "name": "Devolver algo entregado pide permiso, y el pedido sigue entregado",
+    "setup": ["day", "order", "paid", "done", "delivered"],
+    "steps": [
+      {
+        "at": "20:30:00",
+        "type": "item.cancel",
+        "payload": {
+          "orderId": "@o1",
+          "itemId": "@i2",
+          "reason": "Llegó frío"
+        },
+        "expect": "not_allowed"
+      },
+      {
+        "at": "20:31:00",
+        "by": "@manager",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "reason": "Llegó frío" }
+      },
+      {
+        "at": "20:31:00",
+        "by": "@manager",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "refund",
+          "method": "cash",
+          "amount": 40
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "status": "delivered",
+          "total": 55,
+          "balance": 0,
+          "deliveredAt": "20:07:00"
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Devolver todo lo entregado no lo convierte en cancelado",
+    "setup": ["day", "order", "paid", "done", "delivered"],
+    "steps": [
+      {
+        "at": "20:31:00",
+        "by": "@manager",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1", "reason": "Llegó frío" }
+      },
+      {
+        "at": "20:31:01",
+        "by": "@manager",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "reason": "Llegó frío" }
+      }
+    ],
+    "then": {
+      "orders": [{ "status": "delivered", "total": 0, "balance": -95 }]
+    }
+  },
+
+  {
+    "name": "Una devolución se deshace si todavía no sale el dinero",
+    "setup": ["day", "order", "paid", "done", "delivered"],
+    "steps": [
+      {
+        "at": "20:31:00",
+        "by": "@manager",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2", "reason": "Error" }
+      },
+      {
+        "at": "20:31:20",
+        "by": "@manager",
+        "type": "item.undoCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i2" }
+      }
+    ],
+    "then": { "orders": [{ "status": "delivered", "total": 95, "balance": 0 }] }
+  },
+
+  {
+    "name": "Enterado solo aplica a lo cancelado",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:03:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.ackCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" },
+        "expect": "item_not_cancelled"
+      },
+      {
+        "at": "20:04:00",
+        "type": "item.cancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      },
+      {
+        "at": "20:04:10",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.ackCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      },
+      {
+        "at": "20:04:20",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.ackCancel",
+        "payload": { "orderId": "@o1", "itemId": "@i1" }
+      }
+    ],
+    "then": { "orders": [{ "items": [{ "cancelSeenAt": "20:04:10" }, {}] }] }
+  }
+]

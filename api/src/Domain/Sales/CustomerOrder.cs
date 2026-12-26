@@ -9,6 +9,10 @@ public sealed class CustomerOrder : BusinessEntity
     public string? CustomerName { get; set; }
     public OrderStatus Status { get; set; }
     public required string PublicToken { get; set; }
+
+    /// <summary>Productos que cuentan menos lo pagado. Lo calcula <see cref="OrderTicket"/> en cada cambio.</summary>
+    public decimal Balance { get; set; }
+
     public long Revision { get; set; }
     public Guid CreatedBy { get; set; }
     public string? CancelReason { get; set; }

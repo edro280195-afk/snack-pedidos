@@ -1,0 +1,69 @@
+[
+  { "type": "day.open", "permission": "run_sales_day", "devices": ["counter"] },
+  {
+    "type": "day.close",
+    "permission": "run_sales_day",
+    "devices": ["counter"]
+  },
+  { "type": "cash.move", "permission": "move_cash", "devices": ["counter"] },
+  { "type": "order.create", "permission": "sell", "devices": ["counter"] },
+  {
+    "type": "order.addItems",
+    "permission": "edit_orders",
+    "devices": ["counter"]
+  },
+  { "type": "order.deliver", "permission": "sell", "devices": ["counter"] },
+  { "type": "order.undoDeliver", "permission": "sell", "devices": ["counter"] },
+  {
+    "type": "order.cancel",
+    "permission": "edit_orders",
+    "devices": ["counter"]
+  },
+  {
+    "type": "order.undoCancel",
+    "permission": "edit_orders",
+    "devices": ["counter"]
+  },
+  {
+    "type": "item.setDone",
+    "permission": "prepare",
+    "devices": ["counter", "kitchen"]
+  },
+  {
+    "type": "item.update",
+    "permission": "edit_orders",
+    "devices": ["counter"]
+  },
+  {
+    "type": "item.cancel",
+    "permission": "edit_orders",
+    "devices": ["counter"]
+  },
+  {
+    "type": "item.undoCancel",
+    "permission": "edit_orders",
+    "devices": ["counter"]
+  },
+  {
+    "type": "item.ackCancel",
+    "permission": "prepare",
+    "devices": ["counter", "kitchen"]
+  },
+  {
+    "type": "request.resolve",
+    "permission": "prepare",
+    "devices": ["counter", "kitchen"]
+  },
+  { "type": "payment.add", "permission": "sell", "devices": ["counter"] },
+  { "type": "payment.verify", "permission": "sell", "devices": ["counter"] },
+  {
+    "type": "product.setAvailable",
+    "permission": "count_supplies",
+    "devices": ["counter", "kitchen", "admin"]
+  },
+  {
+    "type": "attendance.mark",
+    "permission": null,
+    "devices": ["counter", "kitchen", "admin"]
+  }
+]

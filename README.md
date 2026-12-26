@@ -67,6 +67,8 @@ Entra en http://localhost:4200 con ese usuario. Para probar la tele abre http://
 | `api` | `dotnet test` (Docker encendido) y `dotnet format` |
 | `web` | `pnpm test` y `pnpm lint` |
 
+**Una regla de pedidos o de caja vive en tres lugares:** en C# (`api/src/Domain/Sales`), en TypeScript (`web/projects/shared/src/lib/sales`), porque la tableta también vende sin internet, y en los casos de [rules](rules/README.md), que comprueban que las dos den lo mismo. Al cambiar una, cambia las tres.
+
 ## La base de datos
 
 Hay dos conexiones, y no se mezclan:
@@ -102,7 +104,7 @@ También desde `api`, con `dotnet run --project src/Admin --` y el comando. Act�
 | Registrar un pago | `plan pay --slug … --until 2027-02-28` |
 | Crear una cuenta de plataforma | `platform create-admin --username …` |
 
-**Toda ruta nueva de la API** necesita su caso en `IsolationTourTests`, que la llama desde un negocio con datos de otro. Si falta, las pruebas fallan.
+**Toda ruta nueva de la API** necesita su caso en `IsolationTourTests`, que la llama desde un negocio con datos de otro. Si falta, las pruebas fallan. Todo comando nuevo, también: necesita su ataque en esa misma prueba y su renglón en `rules/commands.json`.
 
 ## Publicar
 
