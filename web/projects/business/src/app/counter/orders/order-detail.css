@@ -92,17 +92,16 @@ aside p {
 .actions .quiet {
   flex: 0 1 auto;
   background: transparent;
-  color: var(--rojo);
 }
 
 .actions .danger {
-  background: var(--rojo);
-  color: var(--blanco);
+  color: var(--rojo);
 }
 
-.cancel {
-  display: grid;
-  gap: 20px;
+.reason {
+  margin-top: 14px;
+  color: var(--gris);
+  font-weight: 700;
 }
 
 @media (max-width: 699px) {

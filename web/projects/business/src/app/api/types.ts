@@ -144,6 +144,15 @@ export interface PhotoReady {
   readonly color: string;
 }
 
+/** Un movimiento de un pedido, ya redactado por la API. */
+export interface OrderHistoryEntry {
+  readonly id: string;
+  readonly at: string;
+  readonly person: string | null;
+  readonly device: string | null;
+  readonly summary: string;
+}
+
 export type PaymentMethod = 'cash' | 'card' | 'transfer';
 
 /** Cortes de un mes. Los meses vecinos son los más cercanos que sí tienen algo. */

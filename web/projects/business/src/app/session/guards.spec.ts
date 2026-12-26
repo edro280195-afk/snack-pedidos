@@ -9,7 +9,11 @@ const managerWithPin = me({
   person: manager({ signedInWith: 'pin' }),
 });
 const cashierInside = me({ device: device('counter'), person: cashier() });
-const cashierInKitchen = me({ device: device('kitchen'), person: cashier() });
+const cashierInKitchen = me({
+  device: device('kitchen'),
+  person: cashier({ permissions: ['sell', 'prepare'] }),
+});
+const strangerInKitchen = me({ device: device('kitchen'), person: cashier({ permissions: [] }) });
 const cookAtCounter = me({
   device: device('counter'),
   person: cashier({ role: 'kitchen', permissions: ['prepare'] }),
@@ -31,8 +35,11 @@ describe('A dónde llega cada quien', () => {
     ['caja no vincula equipos', '/vincular', cashierInside, '/mostrador'],
     ['quien vende puede ir al inicio', '/', cashierInside, '/'],
     ['quien vende abre el mostrador', '/mostrador', cashierInside, '/mostrador'],
-    ['fuera de un mostrador no se vende', '/mostrador/caja', cashierInKitchen, '/'],
+    ['fuera de un mostrador no se vende', '/mostrador/caja', cashierInKitchen, '/cocina'],
     ['cocina no vende aunque esté en el mostrador', '/mostrador', cookAtCounter, '/'],
+    ['en la tableta de cocina se prepara', '/cocina', cashierInKitchen, '/cocina'],
+    ['desde el mostrador no se abre cocina', '/cocina', cashierInside, '/mostrador'],
+    ['quien no prepara no entra a cocina', '/cocina', strangerInKitchen, '/'],
     ['sin elegir quién eres no se vende', '/mostrador', counter, '/quien'],
     [
       'el dueño con PIN pone su contraseña para administrar',

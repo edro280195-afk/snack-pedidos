@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Devices;
+using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Tests.Support;
 
@@ -62,6 +63,28 @@ public sealed class SyncTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Null(state["day"]!["openingCash"]);
         Assert.Null(state["day"]!["movements"]);
         Assert.Null(state["lastDay"]);
+    }
+
+    [Fact]
+    public async Task El_historial_dice_quien_hizo_que_y_solo_se_ve_en_el_mostrador()
+    {
+        using var store = await TestStore.CreateAsync(api);
+        var (orderId, itemId) = await store.SellAsync(paid: 50);
+        using var kitchen = await store.LinkAsync(DeviceRole.Kitchen, store.CashierId);
+        await kitchen.ApplyAsync(store.CashierId, "item.setDone", new { orderId, itemId, done = true });
+        await store.Counter.ApplyAsync(store.CashierId, "item.cancel", new { orderId, itemId, reason = "Salió mal" });
+
+        var path = $"/api/device/orders/{orderId}/history";
+        var entries = await ApiHost.ReadAsync<List<OrderHistoryEntry>>(store.Counter.Http.GetAsync(path, Token));
+        Assert.Equal(
+            ["1 producto por $50. Cobró $50 en efectivo", "Hizo Elotes de prueba grande", "Quitó Elotes de prueba grande: Salió mal"],
+            entries.Select(entry => entry.Summary));
+        Assert.Equal(["Mostrador", "Cocina", "Mostrador"], entries.Select(entry => entry.Device));
+        Assert.All(entries, entry => Assert.False(string.IsNullOrEmpty(entry.Person)));
+
+        Assert.Equal("wrong_device", await ApiHost.ExpectAsync(HttpStatusCode.Forbidden, kitchen.Http.GetAsync(path, Token)));
+        await ApiHost.ExpectAsync(
+            HttpStatusCode.NotFound, store.Counter.Http.GetAsync($"/api/device/orders/{Guid.CreateVersion7()}/history", Token));
     }
 
     [Fact]

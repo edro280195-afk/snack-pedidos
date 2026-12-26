@@ -69,6 +69,9 @@ export class ShopStore {
   private readonly kitchenSeenAt = signal<string | null>(null);
   private readonly loadProblem = signal<string | null>(null);
 
+  /** Mostrador y Cocina usan este mismo estado, pero no pueden lo mismo. */
+  private readonly role = computed(() => this.session.device()?.role ?? 'admin');
+
   /** Cambia en cada inicio y cada salida: lo que venga de una carga anterior ya no cuenta. */
   private run = 0;
   private failures = 0;
@@ -84,11 +87,14 @@ export class ShopStore {
     return (
       confirmed &&
       this.pending().reduce(
-        (state, { command }) => applyCommand(state, command, 'counter').state,
+        (state, { command }) => applyCommand(state, command, this.role()).state,
         confirmed,
       )
     );
   });
+
+  /** El menú. Es el mismo objeto hasta que alguien lo cambia, aunque lleguen pedidos nuevos. */
+  readonly catalog = computed(() => this.state()?.catalog);
 
   readonly online = this.connected.asReadonly();
   readonly problem = this.loadProblem.asReadonly();
@@ -213,7 +219,7 @@ export class ShopStore {
   private check(state: ShopState, commands: readonly Command[]): void {
     let next = state;
     for (const command of commands) {
-      const outcome = applyCommand(next, command, 'counter');
+      const outcome = applyCommand(next, command, this.role());
       if (outcome.rejection !== null) {
         throw new AppProblem(outcome.rejection, REJECTIONS[outcome.rejection]);
       }

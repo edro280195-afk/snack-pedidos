@@ -4,26 +4,17 @@
 
   @if (shop.state()?.day) {
     <nav aria-label="Mostrador">
-      <a
-        routerLink="/mostrador"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="{ exact: true }"
-        >Tomar pedido</a
-      >
-      <a routerLink="/mostrador/abiertos" routerLinkActive="active" ariaCurrentWhenActive="page"
-        >Abiertos
-        @if (waiting() > 0) {
-          <span class="count">{{ waiting() }}</span>
-        }
-      </a>
-      <a
-        routerLink="/mostrador/caja"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        [class.active]="closing()"
-        >Caja</a
-      >
+      @for (section of sections; track section.path) {
+        <a
+          [routerLink]="section.path"
+          [class.active]="section === current()"
+          [attr.aria-current]="section === current() ? 'page' : null"
+          >{{ section.name }}
+          @if (section.path === '/mostrador/abiertos' && waiting() > 0) {
+            <span class="count">{{ waiting() }}</span>
+          }
+        </a>
+      }
     </nav>
   }
 
@@ -36,15 +27,7 @@
       <al-icon name="warning" [size]="20" /> Cocina sin conexión
     </span>
   }
-  @if (session.person(); as person) {
-    <button type="button" class="chip person" (click)="changePerson()">
-      <app-person-badge [name]="person.name" [color]="person.color" [size]="36" />
-      <span>
-        <strong>{{ person.name }}</strong>
-        <small>Cambiar persona</small>
-      </span>
-    </button>
-  }
+  <app-person-chip />
 </header>
 
 @if (!shop.online()) {
@@ -60,12 +43,6 @@
   } @else {
     <main><app-open-day /></main>
   }
-} @else if (shop.problem(); as problem) {
-  <main class="cover" role="alert">
-    <h1>No pudimos cargar</h1>
-    <p>{{ problem }}</p>
-    <button type="button" class="button button-primary" (click)="retry()">Reintentar</button>
-  </main>
 } @else {
-  <main class="cover" role="status"><al-brand /> Cargando…</main>
+  <app-shop-cover />
 }

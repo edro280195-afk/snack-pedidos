@@ -43,6 +43,7 @@ builder.Services.AddSingleton<PairingService>();
 builder.Services.AddSingleton<SessionService>();
 builder.Services.AddScoped<CommandProcessor>();
 builder.Services.AddScoped<StateReader>();
+builder.Services.AddScoped<OrderHistoryReader>();
 builder.Services.AddSingleton<DeviceConnections>();
 builder.Services.AddSingleton<DeviceNotifier>();
 builder.Services.AddSignalR();

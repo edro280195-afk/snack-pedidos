@@ -514,7 +514,8 @@ function createPayment(
   };
 }
 
-function isPastUndo(since: string, at: string): boolean {
+/** "Deshacer" vale un minuto. Después el cambio ya cuenta. */
+export function isPastUndo(since: string, at: string): boolean {
   return Date.parse(at) - Date.parse(since) > UNDO_WINDOW_MS;
 }
 

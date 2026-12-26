@@ -1,5 +1,5 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
-import { applyCommand, Command, CommandResult, ShopState } from 'shared';
+import { applyCommand, Command, CommandResult, DeviceRole, ShopState } from 'shared';
 import example from '../../../../../../rules/shop.json';
 
 /** La tienda de ejemplo que usan los casos compartidos con la API. */
@@ -7,7 +7,7 @@ export const EXAMPLE_SHOP = example.state as unknown as ShopState;
 export const PIN = '1234';
 
 /**
- * El servidor del mostrador, en memoria. Decide con las reglas compartidas, que ya se prueban contra la API de verdad, y
+ * El servidor de una pantalla, en memoria. Decide con las reglas compartidas, que ya se prueban contra la API de verdad, y
  * como ella nunca aplica dos veces el mismo commandId.
  */
 export class FakeShop {
@@ -22,6 +22,8 @@ export class FakeShop {
   constructor(
     private readonly http: HttpTestingController,
     public state: ShopState = EXAMPLE_SHOP,
+    /** Desde qué pantalla se le habla. */
+    private readonly role: DeviceRole = 'counter',
   ) {}
 
   /** Contesta todo lo que la app haya pedido. Regresa si había algo. */
@@ -33,15 +35,15 @@ export class FakeShop {
     return calls.length > 0;
   }
 
-  /** Un cambio que llega de otra pantalla. */
-  apply(command: Command): CommandResult {
+  /** Un cambio, de esta pantalla o de otra. */
+  apply(command: Command, role: DeviceRole = this.role): CommandResult {
     const known = this.results.get(command.commandId);
     if (known) {
       return { ...known, status: 'duplicate', originalStatus: known.status as 'applied' };
     }
 
     this.received.push(command);
-    const { state, rejection } = applyCommand(this.state, command, 'counter');
+    const { state, rejection } = applyCommand(this.state, command, role);
     const revision = this.state.revision + (rejection === null ? 1 : 0);
     this.state = { ...state, revision };
     const result: CommandResult = {
@@ -88,7 +90,7 @@ export class FakeShop {
         return { serverTime, revision: this.state.revision, kitchenSeenAt: this.kitchenSeenAt };
       case '/api/device/snapshot':
       case '/api/device/changes':
-        return { ...this.state, serverTime };
+        return { ...(this.role === 'kitchen' ? withoutMoney(this.state) : this.state), serverTime };
       case '/api/device/commands': {
         const { commands } = body as { commands: readonly Command[] };
         const results = commands.map((command) => this.apply(command));
@@ -96,8 +98,34 @@ export class FakeShop {
       }
       case '/api/auth/confirm':
         return (body as { pin?: string }).pin === PIN ? null : 'wrong_pin';
+      case '/api/device/orders/pedido/history':
+        return [
+          {
+            id: 'uno',
+            at: '2026-12-27T01:10:00Z',
+            person: 'Caro',
+            device: 'Barra',
+            summary: '1 producto por $40. Cobró $40 en efectivo',
+          },
+        ];
       default:
         throw new Error(`La prueba no esperaba ${path}`);
     }
   }
+}
+
+/** A cocina la API no le manda nada de dinero. */
+function withoutMoney(state: ShopState): ShopState {
+  return {
+    ...state,
+    day: state.day && { ...state.day, openingCash: null, movements: null },
+    lastDay: null,
+    orders: state.orders.map((order) => ({
+      ...order,
+      publicToken: null,
+      total: null,
+      balance: null,
+      payments: null,
+    })),
+  };
 }

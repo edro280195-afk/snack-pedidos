@@ -20,6 +20,11 @@ export const counterRoutes: Routes = [
           import('./orders/open-orders-page').then((file) => file.OpenOrdersPage),
       },
       {
+        path: 'editar/:id',
+        title: titled('Editar pedido'),
+        loadComponent: () => import('./edit/edit-page').then((file) => file.EditPage),
+      },
+      {
         path: 'caja',
         title: titled('Caja'),
         loadComponent: () => import('./cash/cash-page').then((file) => file.CashPage),

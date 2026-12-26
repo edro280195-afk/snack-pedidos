@@ -1,4 +1,16 @@
-import { ItemOption, OptionGroup } from 'shared';
+import { Catalog, ItemOption, OptionGroup, Product } from 'shared';
+import { groupsOf } from './draft';
+
+/** Las opciones con las que se agrega de un toque. Nada si primero hay que elegir algo, como el tamaño. */
+export function quickChoice(
+  product: Product,
+  catalog: Catalog | undefined,
+): readonly ItemOption[] | null {
+  const groups = catalog ? groupsOf(product, catalog) : [];
+  return groups.some((group) => group.kind === 'choice')
+    ? null
+    : readChoice(groups, defaultChoice(groups));
+}
 
 /** Lo más común ya viene elegido: "Agregar" basta. */
 export function defaultChoice(groups: readonly OptionGroup[]): readonly string[] {

@@ -16,10 +16,19 @@ export function sortOpen(orders: readonly Order[]): readonly Order[] {
     );
 }
 
-export type OrderStep = 'refund' | 'charge' | 'charge-deliver' | 'deliver' | 'make' | 'show-qr';
+/** Los que ya no tienen nada pendiente. El último en terminar va primero: es el que se busca para corregir algo. */
+export function sortFinished(orders: readonly Order[]): readonly Order[] {
+  const finishedAt = (order: Order): number =>
+    Date.parse(order.deliveredAt ?? order.cancelledAt ?? order.createdAt);
+  return orders
+    .filter((order) => !needsAttention(order))
+    .sort((one, other) => finishedAt(other) - finishedAt(one));
+}
 
-/** Lo que sigue con este pedido. Es el botón principal de su tarjeta. */
-export function nextStep(order: Order, marksHere: boolean): OrderStep {
+export type OrderStep = 'refund' | 'charge' | 'charge-deliver' | 'deliver' | 'make';
+
+/** Lo que sigue con este pedido, si le toca al mostrador. Es el botón principal de su tarjeta. */
+export function nextStep(order: Order, marksHere: boolean): OrderStep | null {
   const balance = order.balance ?? 0;
   if (balance < 0) {
     return 'refund';
@@ -29,11 +38,12 @@ export function nextStep(order: Order, marksHere: boolean): OrderStep {
     return balance > 0 ? 'charge-deliver' : 'deliver';
   }
 
-  if (order.status === 'open' && marksHere) {
+  const { done, total } = progressOf(order);
+  if (order.status === 'open' && marksHere && done < total) {
     return 'make';
   }
 
-  return balance > 0 ? 'charge' : 'show-qr';
+  return balance > 0 ? 'charge' : null;
 }
 
 export interface OrderProgress {
@@ -44,10 +54,6 @@ export interface OrderProgress {
 export function progressOf(order: Order): OrderProgress {
   const active = order.items.filter(isActive);
   return { done: active.filter((item) => item.doneAt !== null).length, total: active.length };
-}
-
-export function minutesSince(at: string, now: number): number {
-  return Math.max(0, Math.floor((now - Date.parse(at)) / 60_000));
 }
 
 export interface RefundPart {

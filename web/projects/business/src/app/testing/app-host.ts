@@ -84,13 +84,18 @@ export class AppHost {
   readonly http = TestBed.inject(HttpTestingController);
   private readonly router = TestBed.inject(Router);
 
-  private constructor(private readonly harness: RouterTestingHarness) {}
+  private constructor(
+    private readonly harness: RouterTestingHarness,
+    /** Avisa a la app que algo cambió en otra pantalla, como lo haría la conexión en vivo. */
+    readonly announce: () => void,
+  ) {}
 
   static async open(path: string, current: Me): Promise<AppHost> {
     // jsdom conoce <dialog>, pero no sabe abrirlo.
     HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement): void {
       this.setAttribute('open', '');
     };
+    let notify: () => void = () => undefined;
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([apiInterceptor])),
@@ -98,15 +103,26 @@ export class AppHost {
         provideRouter(routes, withComponentInputBinding()),
         { provide: API_URL, useValue: API },
         { provide: CUSTOMER_PAGE_URL, useValue: 'https://pedido.ejemplo.test' },
-        // En las pruebas nadie avisa: la app se entera por la señal de cada 10 segundos.
-        { provide: LiveChanges, useValue: { connect: () => () => undefined } },
+        {
+          provide: LiveChanges,
+          useValue: {
+            connect: (onChange: (revision: number | null) => void) => {
+              notify = () => {
+                onChange(null);
+              };
+              return () => undefined;
+            },
+          },
+        },
       ],
     });
     // En la app la crea el componente raíz, antes que cualquier pantalla.
     TestBed.inject(Session);
     const harness = await RouterTestingHarness.create();
     const opening = harness.navigateByUrl(path);
-    const host = new AppHost(harness);
+    const host = new AppHost(harness, () => {
+      notify();
+    });
     await host.answer('GET', '/api/auth/me', current);
     await opening;
     await host.settle();

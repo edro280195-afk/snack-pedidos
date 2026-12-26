@@ -6,6 +6,7 @@ import {
   changePasswordGuard,
   counterGuard,
   insideGuard,
+  kitchenGuard,
   ownerGuard,
   signInGuard,
   tvGuard,
@@ -47,6 +48,12 @@ export const routes: Routes = [
     path: 'mostrador',
     canActivate: [counterGuard],
     loadChildren: () => import('./counter/counter.routes').then((file) => file.counterRoutes),
+  },
+  {
+    path: 'cocina',
+    title: titled('Cocina'),
+    canActivate: [kitchenGuard],
+    loadComponent: () => import('./kitchen/kitchen-page').then((file) => file.KitchenPage),
   },
   {
     path: 'tele',

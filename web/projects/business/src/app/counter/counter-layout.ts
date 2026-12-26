@@ -1,29 +1,39 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  DestroyRef,
-  effect,
-  inject,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { Brand, Icon } from 'shared';
+import { Icon } from 'shared';
+import { PersonChip } from '../session/person-chip';
 import { Session } from '../session/session';
+import { openShop } from '../shop/open-shop';
+import { ShopCover } from '../shop/shop-cover';
 import { ShopStore } from '../shop/shop-store';
-import { Notices } from '../ui/notices';
-import { PersonBadge } from '../ui/person-badge';
 import { OpenDay } from './cash/open-day';
-import { keepAwake } from './keep-awake';
 import { LongDay } from './long-day';
 import { needsAttention } from './orders/open-orders';
 import { Draft } from './sell/draft';
 
+const SELL = { path: '/mostrador', name: 'Tomar pedido', pages: [] };
+
+/** Cada botón de la barra y las pantallas que le pertenecen: editar es parte de Abiertos, y el corte, de Caja. */
+const SECTIONS: readonly {
+  readonly path: string;
+  readonly name: string;
+  readonly pages: readonly string[];
+}[] = [
+  SELL,
+  {
+    path: '/mostrador/abiertos',
+    name: 'Abiertos',
+    pages: ['/mostrador/abiertos', '/mostrador/editar'],
+  },
+  { path: '/mostrador/caja', name: 'Caja', pages: ['/mostrador/caja', '/mostrador/corte'] },
+];
+
 /** El mostrador: la barra del negocio y la pantalla de turno. Sin caja abierta, lo único que hay es abrirla. */
 @Component({
   selector: 'app-counter-layout',
-  imports: [Brand, Icon, LongDay, OpenDay, PersonBadge, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Icon, LongDay, OpenDay, PersonChip, RouterLink, RouterOutlet, ShopCover],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './counter-layout.css',
   templateUrl: './counter-layout.html',
@@ -31,7 +41,6 @@ import { Draft } from './sell/draft';
 export class CounterLayout {
   protected readonly shop = inject(ShopStore);
   protected readonly session = inject(Session);
-  private readonly notices = inject(Notices);
   private readonly draft = inject(Draft);
   private readonly router = inject(Router);
 
@@ -45,36 +54,17 @@ export class CounterLayout {
 
   /** El corte termina cerrando el día y todavía tiene que enseñar su resumen. */
   protected readonly closing = computed(() => this.url().startsWith('/mostrador/corte'));
+  protected readonly sections = SECTIONS;
+  protected readonly current = computed(
+    () =>
+      SECTIONS.find((section) => section.pages.some((page) => this.url().startsWith(page))) ?? SELL,
+  );
   protected readonly waiting = computed(
     () => this.shop.state()?.orders.filter(needsAttention).length ?? 0,
   );
 
   constructor() {
     this.draft.useFor(this.session.device()?.id ?? '');
-    void this.shop.start();
-    const release = keepAwake();
-    inject(DestroyRef).onDestroy(() => {
-      release();
-      this.shop.stop();
-    });
-
-    // El dueño le quitó el acceso mientras tenía la tableta.
-    effect(() => {
-      if (this.shop.state() !== null && this.shop.person() === null && this.session.person()) {
-        void this.session.recover();
-      }
-    });
-  }
-
-  protected retry(): void {
-    void this.shop.start();
-  }
-
-  protected async changePerson(): Promise<void> {
-    try {
-      await this.session.signOut();
-    } catch {
-      this.notices.warn('Sin internet. Intenta de nuevo.');
-    }
+    openShop();
   }
 }

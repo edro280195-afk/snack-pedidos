@@ -245,8 +245,11 @@ Al enviar aparece el número en grande con su QR y el cambio, para que nadie lo 
 - Primero los listos, luego del más antiguo al más nuevo.
 - Cada tarjeta: número, nombre, **miniaturas de sus productos**, minutos, avance ("2 de 3 listos"), total y, si aplica, "Falta cobrar $55", "Devuelve $20" o "Revisa la transferencia".
 - Si el negocio no tiene pantalla de cocina, el mostrador marca los pedidos con "Ya está listo". Con cocina, ese botón no aparece.
-- Botones: "Editar", "Ver QR" y, si está listo, "Entregar". Con saldo pendiente dice "Cobrar y entregar".
+- Botones: "Ver pedido", "Editar" y lo que sigue: "Entregar" si está listo, "Cobrar y entregar" si además debe, "Cobrar" o "Devolver".
 - Un pedido cancelado que ya estaba pagado **sigue aquí** hasta registrar la devolución.
+- **"Terminados"** guarda los entregados y cancelados del día, con el último primero. Desde ahí se deshace una entrega o se devuelve un producto.
+- **"Ver pedido"** muestra sus productos, su QR y su **"Historial"**: qué se hizo, a qué hora, quién y desde qué pantalla. Un producto o un pedido cancelado se recupera durante 60 segundos.
+- Si el negocio no tiene pantalla de cocina, o se quedó sin conexión, las solicitudes de clientes se contestan aquí.
 
 ### 4.7 Editar un pedido ya enviado
 
@@ -259,7 +262,20 @@ Se abre el mismo pedido en la pantalla de tomar pedido, con el aviso "Editando e
 | Pedido listo | Agregar. Regresa a cocina. |
 | Pedido entregado | Deshacer la entrega durante 60 segundos. Después, "Devolver" un producto, con permiso para devolver dinero. |
 
-Al guardar se muestra la diferencia antes de confirmar: "Cobra $25 más" o "Devuelve $20". Todo cambio queda en el historial del pedido: quién, qué y a qué hora.
+Al guardar se muestra cada cambio con su precio y la diferencia, antes de confirmar:
+
+- "Cobra $25 más", o "Falta cobrar $80" si ya debía: se cobra ahí mismo o con "Guardar sin cobrar". **No se puede entregar mientras falte dinero.**
+- "Devuelve $20": con "Guardar y devolver" sigue la devolución. Sin permiso para devolver, dice quién puede hacerlo.
+- "Cuesta lo mismo": solo se guarda.
+
+Reglas al editar:
+
+- Se respeta el precio con el que ordenó, aunque el menú haya subido.
+- Si cocina termina un producto mientras se edita, su cambio pendiente se descarta y dice "Hecho".
+- Quitar todos los productos es cancelar el pedido, y pide su motivo.
+- Los cambios sin guardar siguen ahí al ir a otra pantalla y volver. "Descartar" se puede deshacer.
+
+Todo cambio queda en el historial del pedido: quién, qué y a qué hora.
 
 Cancelar todo el pedido también pide motivo: "Ya no lo quiso", "Tardó mucho", "Se hizo por error" u "Otro".
 
@@ -295,12 +311,16 @@ Si el día lleva más de 20 horas abierto, pregunta una vez: "¿Sigue siendo el 
 - Tarjetas del más antiguo al más nuevo: número grande, nombre, minutos y productos con miniatura.
 - Cada producto ocupa un renglón completo de al menos 64 px. Tocarlo lo marca hecho; volver a tocarlo lo desmarca.
 - Las opciones van en su propio renglón, en letra grande. Lo que se **quita** ("Sin chile") lleva icono y texto, porque es donde más se equivocan.
-- Al marcar el último, el pedido pasa a listo, sale de la lista y aparece "Deshacer".
+- Al marcar el último, el pedido pasa a listo, sale de la lista y aparece "Deshacer". Cuando la lista se acomoda, los toques se ignoran un instante para que un doble toque no marque el pedido de abajo.
 - Lo agregado dice "Agregado"; lo editado dice "Cambió" con el antes y el después; lo cancelado aparece tachado con "Cancelado" hasta que se toca "Enterado".
 - Arriba de todo, las solicitudes de clientes: "45 Mariana quiere agregar: Elote en vaso, Chico", con "Aceptar" y "No se puede". Rechazar pide motivo de botón: "Ya está empacado", "Se acabó", "Ya vamos a cerrar" u "Otro".
-- Filtros por categoría para que cada quien vea su parte. El filtro se recuerda en ese equipo.
+- Un pedido cancelado completo se quita con un solo "Enterado". Si cocina ya había terminado todo, no aparece.
+- Filtros por categoría para que cada quien vea su parte. El filtro se recuerda en ese equipo. Al terminar lo suyo dice "tu parte está lista"; el pedido pasa a listo cuando todos terminan.
+- "Agotado" marca desde cocina lo que se acabó.
 - A partir de `late_minutes` (15 por omisión) el tiempo se pone rojo y dice "Tarde".
-- Sonidos distintos para pedido nuevo, cambio y solicitud. El volumen se ajusta con botones.
+- Sonidos distintos para pedido nuevo, cambio y solicitud. El volumen se ajusta con botones, se recuerda en ese equipo y cada sonido se puede probar. No suena por lo que hace la misma cocina ni, con un filtro puesto, por lo de otros.
+- Los navegadores no dejan sonar nada hasta el primer toque. Mientras tanto, la pantalla lo dice.
+- Cocina nunca recibe dinero, enlaces ni caja.
 
 ### 4.10 Tele, Google TV, 1920×1080
 
@@ -786,6 +806,7 @@ Reglas de aplicación:
 | `GET /api/device/snapshot` | Negocio, menú, personas, día abierto y sus pedidos |
 | `GET /api/device/changes?since={revision}` | Lo que cambió desde esa revisión |
 | `POST /api/device/commands` | Hasta 100 comandos |
+| `GET /api/device/orders/{id}/history` | Qué se le hizo a un pedido, quién y desde qué pantalla. Solo para el mostrador |
 | `POST /api/device/connectivity` | Cortes de conexión registrados |
 | `GET /api/admin/catalog` | Todo el menú, incluido lo que ya no se ofrece |
 | `POST /api/admin/catalog/template` | Llena un menú vacío con la plantilla |

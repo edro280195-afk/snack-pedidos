@@ -50,8 +50,16 @@
         ><al-icon name="cash" [size]="22" /> Mostrador</a
       >
     }
+    @if (cooks()) {
+      <a class="button" [class.button-primary]="!next()" routerLink="/cocina"
+        ><al-icon name="soup" [size]="22" /> Cocina</a
+      >
+    }
     @if (administers()) {
-      <a class="button" [class.button-primary]="!next() && !sells()" routerLink="/administrar"
+      <a
+        class="button"
+        [class.button-primary]="!next() && !sells() && !cooks()"
+        routerLink="/administrar"
         ><al-icon name="sliders" [size]="22" /> Administrar</a
       >
     }

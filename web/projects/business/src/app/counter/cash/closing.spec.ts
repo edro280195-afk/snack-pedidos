@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { CounterHost } from '../../testing/counter-host';
+import { ShopHost } from '../../testing/shop-host';
 import { EXAMPLE_SHOP, PIN } from '../../testing/fake-shop';
 
 /** Abre con $500 y llega al resultado del corte con lo que se diga que hay. */
-async function reachResult(host: CounterHost, hundreds: number): Promise<void> {
+async function reachResult(host: ShopHost, hundreds: number): Promise<void> {
   await host.openDay(5);
   await host.tap('Caja', 'Hacer corte');
   await host.type(PIN);
@@ -13,7 +13,7 @@ async function reachResult(host: CounterHost, hundreds: number): Promise<void> {
 
 describe('Corte de caja', () => {
   it('si no cuadra, se vuelve a contar una sola vez y desde cero', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await reachResult(host, 4);
     expect(host.text).toContain('Faltan $100');
     expect(host.isDisabled('Seguir')).toBe(true);
@@ -34,7 +34,7 @@ describe('Corte de caja', () => {
   });
 
   it('una diferencia pide motivo y queda guardado', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await reachResult(host, 6);
     expect(host.text).toContain('Sobran $100');
     await host.tap('Contar otra vez');
@@ -53,7 +53,7 @@ describe('Corte de caja', () => {
       ...one,
       permissions: one.permissions.filter((permission) => permission !== 'see_difference'),
     }));
-    const host = await CounterHost.open({ staffId: '@cashier', state: { people } });
+    const host = await ShopHost.open({ staffId: '@cashier', state: { people } });
     await reachResult(host, 4);
 
     expect(host.text).toContain('Algo no cuadra');
@@ -61,7 +61,7 @@ describe('Corte de caja', () => {
   });
 
   it('no deja más de lo que se contó', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await reachResult(host, 5);
     await host.tap('Seguir');
     await host.type('600');
@@ -71,7 +71,7 @@ describe('Corte de caja', () => {
   });
 
   it('sin permiso dice quién lo hace', async () => {
-    const host = await CounterHost.open({ staffId: '@owner' });
+    const host = await ShopHost.open({ staffId: '@owner' });
     await host.openDay(1);
     const other = await openAs('@helper', host);
 
@@ -80,7 +80,7 @@ describe('Corte de caja', () => {
 });
 
 /** Otra persona, con el mismo día ya abierto. */
-async function openAs(staffId: string, before: CounterHost): Promise<CounterHost> {
+async function openAs(staffId: string, before: ShopHost): Promise<ShopHost> {
   TestBed.resetTestingModule();
-  return CounterHost.open({ staffId, state: before.shop.state, path: '/mostrador/corte' });
+  return ShopHost.open({ staffId, state: before.shop.state, path: '/mostrador/corte' });
 }

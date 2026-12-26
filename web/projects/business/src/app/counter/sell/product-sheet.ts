@@ -2,14 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   linkedSignal,
   output,
 } from '@angular/core';
 import { formatMoney, Icon, ItemOption, OptionGroup, optionLabel, Product } from 'shared';
+import { ShopStore } from '../../shop/shop-store';
 import { Sheet } from '../../ui/sheet';
-import { ItemPhoto } from '../item-photo';
-import { DraftLine, priceOf } from './draft';
+import { ItemPhoto } from '../../shop/item-photo';
+import { groupsOf, priceOf } from './draft';
 import { defaultChoice, isFull, readChoice, toggleOption } from './option-choice';
 
 /** Opciones de un producto, para agregarlo o para cambiar uno que ya está en el pedido. */
@@ -133,16 +135,18 @@ import { defaultChoice, isFull, readChoice, toggleOption } from './option-choice
         </div>
       </div>
       <div class="actions">
-        @if (line()) {
+        @if (current()) {
           <button type="button" class="button" (click)="removed.emit()">
             <al-icon name="minus" [size]="22" /> Quitar
           </button>
-          <button type="button" class="button" (click)="duplicated.emit()">
-            <al-icon name="copy" [size]="22" /> Duplicar
-          </button>
+          @if (product().available) {
+            <button type="button" class="button" (click)="duplicated.emit()">
+              <al-icon name="copy" [size]="22" /> Duplicar
+            </button>
+          }
         }
         <button type="button" class="button button-primary" (click)="saved.emit(options())">
-          {{ line() ? 'Guardar' : 'Agregar' }} {{ money(price()) }}
+          {{ current() ? 'Guardar' : 'Agregar' }} {{ money(price()) }}
         </button>
       </div>
     </app-sheet>
@@ -150,18 +154,22 @@ import { defaultChoice, isFull, readChoice, toggleOption } from './option-choice
 })
 export class ProductSheet {
   readonly product = input.required<Product>();
-  readonly groups = input.required<readonly OptionGroup[]>();
 
-  /** El renglón que se está cambiando, o nada si es nuevo. */
-  readonly line = input<DraftLine | null>(null);
+  /** Las opciones que ya tenía, si se está cambiando uno del pedido. */
+  readonly current = input<readonly ItemOption[] | null>(null);
 
   readonly saved = output<readonly ItemOption[]>();
   readonly duplicated = output();
   readonly removed = output();
   readonly closed = output();
 
+  private readonly shop = inject(ShopStore);
+  protected readonly groups = computed(() => {
+    const catalog = this.shop.catalog();
+    return catalog ? groupsOf(this.product(), catalog) : [];
+  });
   protected readonly chosen = linkedSignal<readonly string[]>(
-    () => this.line()?.options.map((option) => option.optionItemId) ?? defaultChoice(this.groups()),
+    () => this.current()?.map((option) => option.optionItemId) ?? defaultChoice(this.groups()),
   );
   protected readonly options = computed(() => readChoice(this.groups(), this.chosen()));
   protected readonly price = computed(() => priceOf(this.product(), this.options()));

@@ -1,16 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { Notices } from '../ui/notices';
-import { CounterHost } from '../testing/counter-host';
+import { ShopHost } from '../testing/shop-host';
 import { EXAMPLE_SHOP, PIN } from '../testing/fake-shop';
 
 /** Un pedido de papas ($40) pagado con un billete de $50. */
-async function sellChips(host: CounterHost): Promise<void> {
+async function sellChips(host: ShopHost): Promise<void> {
   await host.tap('Papas preparadas', 'Cobrar $40', '$50', 'Enviar a cocina', 'Siguiente pedido');
 }
 
 describe('Mostrador', () => {
   it('un día completo cuadra al centavo', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     expect(host.text).toContain('¿Con cuánto abres?');
     await host.openDay(5);
 
@@ -105,7 +105,7 @@ describe('Mostrador', () => {
   });
 
   it('tres productos en efectivo se cobran en 10 toques o menos', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await host.openDay(5);
 
     host.taps = 0;
@@ -120,7 +120,7 @@ describe('Mostrador', () => {
   });
 
   it('lo único que se escribe al vender es el nombre', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await host.openDay(1);
     await host.tap('Elote en vaso');
     expect(host.app.page.querySelectorAll('input, textarea')).toHaveLength(0);
@@ -130,7 +130,7 @@ describe('Mostrador', () => {
   });
 
   it('un pedido puede quedar por cobrar y se cobra al entregarlo', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await host.openDay(1);
     await host.tap('Papas preparadas', 'Cobrar $40', 'Paga al recoger', 'Siguiente pedido');
     await host.tap('Abiertos');
@@ -146,7 +146,7 @@ describe('Mostrador', () => {
   });
 
   it('una transferencia por revisar no se ve como pagada', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await host.openDay(1);
     await host.tap('Papas preparadas', 'Cobrar $40', 'Transferencia', 'Revisar después');
     await host.tap('Enviar a cocina', 'Siguiente pedido', 'Abiertos');
@@ -157,7 +157,7 @@ describe('Mostrador', () => {
   });
 
   it('dos toques seguidos al mismo billete cuentan como dos', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await host.openDay(1);
     await host.tap('Papas preparadas', 'Papas preparadas', 'Cobrar $80');
     const fifty = host.app.control('$50');
@@ -169,7 +169,7 @@ describe('Mostrador', () => {
   });
 
   it('entregar se puede deshacer', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await host.openDay(1);
     await sellChips(host);
     await host.tap('Abiertos', 'Ya está listo', 'Entregar');
@@ -182,18 +182,18 @@ describe('Mostrador', () => {
   });
 
   it('con pantalla de cocina, el mostrador no marca lo que falta preparar', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await host.openDay(1);
     host.shop.kitchenSeenAt = new Date().toISOString();
     await sellChips(host);
     await host.tap('Inicio', 'Mostrador', 'Abiertos');
 
-    expect(host.text).toContain('Ver QR');
+    expect(host.text).toContain('Ver pedido');
     expect(host.text).not.toContain('Ya está listo');
   });
 
   it('lo agotado se ve apagado y no se puede vender', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await host.openDay(1);
     await host.tap('Marcar agotado', 'Papas preparadas', 'Listo');
 
@@ -202,7 +202,7 @@ describe('Mostrador', () => {
   });
 
   it('el pedido sigue ahí al ir a Abiertos y volver', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await host.openDay(1);
     await host.tap('Papas preparadas', 'Abiertos', 'Tomar pedido');
 
@@ -210,7 +210,7 @@ describe('Mostrador', () => {
   });
 
   it('un renglón se cambia, se duplica y se quita', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await host.openDay(1);
     await host.tap('Elote en vaso', 'Agregar $55');
     const line = '.line';
@@ -233,7 +233,7 @@ describe('Mostrador', () => {
   });
 
   it('sin permiso para abrir caja dice a quién pedírselo', async () => {
-    const host = await CounterHost.open({ staffId: '@helper' });
+    const host = await ShopHost.open({ staffId: '@helper' });
 
     expect(host.text).toContain('Falta abrir caja');
     expect(host.text).toContain('Pídelo a Ana, Luis o Caro');
@@ -248,7 +248,7 @@ describe('Mostrador', () => {
       leftForNext: 300,
       totals: null,
     };
-    const host = await CounterHost.open({ state: { lastDay } });
+    const host = await ShopHost.open({ state: { lastDay } });
     expect(host.text).toContain('Dejaste $300 en caja. ¿Está completo?');
 
     await host.tap('Sí, abrir con $300');
@@ -258,7 +258,7 @@ describe('Mostrador', () => {
   });
 
   it('un PIN equivocado no saca dinero', async () => {
-    const host = await CounterHost.open();
+    const host = await ShopHost.open();
     await host.openDay(1);
     await host.tap('Caja', 'Sacar dinero');
     await host.type('50');
@@ -271,14 +271,14 @@ describe('Mostrador', () => {
 
   it('sin menú dice qué hacer', async () => {
     const catalog = { ...EXAMPLE_SHOP.catalog, products: [] };
-    const host = await CounterHost.open({ state: { catalog } });
+    const host = await ShopHost.open({ state: { catalog } });
     await host.openDay(1);
 
     expect(host.text).toContain('Tu menú está vacío');
   });
 });
 
-async function openOrder(host: CounterHost, folio: number): Promise<void> {
+async function openOrder(host: ShopHost, folio: number): Promise<void> {
   const card = Array.from(host.app.page.querySelectorAll('app-order-card')).find(
     (one) => one.querySelector('.folio')?.textContent === String(folio),
   );

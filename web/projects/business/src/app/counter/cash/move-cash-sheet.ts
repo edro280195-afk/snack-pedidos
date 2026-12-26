@@ -15,8 +15,8 @@ import { NumberPad } from '../../ui/number-pad';
 import { ProblemNote } from '../../ui/problem-note';
 import { Sheet } from '../../ui/sheet';
 import { ConfirmPerson } from '../confirm-person';
-import { ReasonPicker } from '../reason-picker';
-import { MONEY_IN_REASONS, MONEY_OUT_REASONS } from '../reasons';
+import { ReasonPicker } from '../../ui/reason-picker';
+import { MONEY_IN_REASONS, MONEY_OUT_REASONS } from '../../shop/reasons';
 
 /** Sacar o meter dinero de la caja. Para sacarlo se confirma quién es. */
 @Component({

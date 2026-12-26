@@ -1,6 +1,7 @@
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Configuration;
+using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Platform;
 
 namespace SnackPedidos.Api.Sync;
@@ -18,6 +19,7 @@ public static class SyncEndpoints
         device.MapGet("/snapshot", SnapshotAsync);
         device.MapGet("/changes", ChangesAsync);
         device.MapPost("/commands", CommandsAsync);
+        device.MapGet("/orders/{id:guid}/history", HistoryAsync).RequirePermission(Permission.Sell);
         routes.MapHub<DeviceHub>(DeviceHub.Path).RequireDevice();
     }
 
@@ -41,6 +43,20 @@ public static class SyncEndpoints
         return since >= 0 && await state.ReadAsync(since, cancellationToken) is { } changes
             ? Results.Ok(changes)
             : Problems.Conflict("snapshot_required", "Vuelve a cargar los pedidos");
+    }
+
+    /// <summary>El historial dice cuánto se cobró: solo se ve donde se cobra.</summary>
+    private static async Task<IResult> HistoryAsync(
+        Guid id, CurrentAccess access, OrderHistoryReader history, CancellationToken cancellationToken)
+    {
+        if (access.RequiredDevice.Role != DeviceRole.Counter)
+        {
+            return Problems.Forbidden("wrong_device", "Eso se ve en el mostrador");
+        }
+
+        return await history.ReadAsync(id, cancellationToken) is { } entries
+            ? Results.Ok(entries)
+            : Problems.NotFound("No encontramos ese pedido");
     }
 
     private static async Task<IResult> CommandsAsync(

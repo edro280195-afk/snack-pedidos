@@ -1,0 +1,159 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Icon, Order, OrderItem } from 'shared';
+import { readProblem } from '../api/problem';
+import { PersonChip } from '../session/person-chip';
+import { openShop } from '../shop/open-shop';
+import { RequestList } from '../shop/request-list';
+import { pendingRequests } from '../shop/requests';
+import { ShopCover } from '../shop/shop-cover';
+import { Change, ShopStore } from '../shop/shop-store';
+import { Notices } from '../ui/notices';
+import { settleGuard } from '../ui/settle-guard';
+import { SoldOutSheet } from './sold-out-sheet';
+import { SoundSheet } from './sound-sheet';
+import { Sounds } from './sounds';
+import { Station } from './station';
+import { TicketCard } from './ticket-card';
+import { soundFor, Ticket, ticketsFor } from './tickets';
+
+/** La pantalla de cocina: qué preparar, en qué orden y qué cambió. */
+@Component({
+  selector: 'app-kitchen-page',
+  imports: [
+    Icon,
+    PersonChip,
+    RequestList,
+    RouterLink,
+    ShopCover,
+    SoldOutSheet,
+    SoundSheet,
+    TicketCard,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './kitchen-page.css',
+  templateUrl: './kitchen-page.html',
+})
+export class KitchenPage {
+  private readonly notices = inject(Notices);
+  private readonly station = inject(Station);
+  protected readonly shop = inject(ShopStore);
+  protected readonly sounds = inject(Sounds);
+
+  protected readonly sheet = signal<'sound' | 'sold-out' | null>(null);
+  protected readonly volume = computed(() => this.station.settings().volume);
+
+  /** Una categoría sin productos solo estorba. */
+  protected readonly categories = computed(() => {
+    const catalog = this.shop.state()?.catalog;
+    return (catalog?.categories ?? []).filter((category) =>
+      catalog?.products.some((product) => product.categoryId === category.id),
+    );
+  });
+
+  /** Si el dueño quitó esa categoría, se vuelve a ver todo: así ningún pedido queda escondido. */
+  protected readonly category = computed(() => {
+    const id = this.station.settings().categoryId;
+    return this.categories().find((category) => category.id === id) ?? null;
+  });
+  private readonly categoryId = computed(() => this.category()?.id ?? null);
+
+  private readonly orders = computed(() => this.shop.state()?.orders ?? null);
+  protected readonly tickets = computed(() => ticketsFor(this.orders() ?? [], this.categoryId()));
+  protected readonly requests = computed(() => pendingRequests(this.orders() ?? []));
+  protected readonly inLine = computed(
+    () => this.tickets().filter((ticket) => ticket.order.status !== 'cancelled').length,
+  );
+
+  private readonly isSettled = settleGuard(() =>
+    [
+      ...this.requests().map((request) => request.item.id),
+      ...this.tickets().map((ticket) => ticket.order.id),
+    ].join(),
+  );
+  private heard: readonly Order[] | null = null;
+
+  constructor() {
+    this.station.load();
+    inject(DestroyRef).onDestroy(this.sounds.prepare());
+    openShop();
+
+    effect(() => {
+      const orders = this.orders();
+      if (orders === null) {
+        return;
+      }
+
+      const sound =
+        this.heard === null
+          ? null
+          : soundFor(
+              this.heard,
+              orders,
+              untracked(() => this.categoryId()),
+            );
+      this.heard = orders;
+      if (sound !== null) {
+        this.sounds.play(sound);
+      }
+    });
+  }
+
+  protected showOnly(categoryId: string | null): void {
+    this.station.showOnly(categoryId);
+  }
+
+  protected async toggle(ticket: Ticket, item: OrderItem): Promise<void> {
+    if (!this.isSettled()) {
+      return;
+    }
+
+    const saving = this.send(this.setDone(ticket.order, item, item.doneAt === null));
+    // El cambio ya se ve sin esperar a la API: si la tarjeta se fue, terminó.
+    if (!this.tickets().some((left) => left.order.id === ticket.order.id)) {
+      const isReady = this.orders()?.find((order) => order.id === ticket.order.id)?.status;
+      this.notices.showUndoable(
+        `${nameOf(ticket.order)}: ${isReady === 'ready' ? 'listo' : 'tu parte está lista'}`,
+        () => void this.send(this.setDone(ticket.order, item, false)),
+      );
+    }
+
+    await saving;
+  }
+
+  protected async acknowledge(ticket: Ticket, items: readonly OrderItem[]): Promise<void> {
+    await this.send(
+      ...items.map((item): Change => ({
+        type: 'item.ackCancel',
+        payload: { orderId: ticket.order.id, itemId: item.id },
+      })),
+    );
+  }
+
+  private setDone(order: Order, item: OrderItem, done: boolean): Change {
+    return { type: 'item.setDone', payload: { orderId: order.id, itemId: item.id, done } };
+  }
+
+  private async send(...changes: readonly Change[]): Promise<void> {
+    try {
+      await this.shop.send(...changes);
+    } catch (error: unknown) {
+      this.notices.warn(readProblem(error).message);
+    }
+  }
+}
+
+function nameOf(order: Order): string {
+  return order.customerName === null
+    ? String(order.folio)
+    : `${String(order.folio)} ${order.customerName}`;
+}

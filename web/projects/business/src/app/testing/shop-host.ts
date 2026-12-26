@@ -1,9 +1,10 @@
 import { ShopState } from 'shared';
+import { Change } from '../shop/shop-store';
 import { AppHost, device, me, person } from './app-host';
 import { EXAMPLE_SHOP, FakeShop } from './fake-shop';
 
-/** El mostrador completo, usado como lo usa la gente: tocando lo que se ve. */
-export class CounterHost {
+/** El mostrador o la cocina completos, usados como los usa la gente: tocando lo que se ve. */
+export class ShopHost {
   /** Cuántas veces se tocó la pantalla. */
   taps = 0;
 
@@ -17,18 +18,20 @@ export class CounterHost {
       readonly state?: Partial<ShopState>;
       readonly staffId?: string;
       readonly path?: string;
+      readonly role?: 'counter' | 'kitchen';
     } = {},
-  ): Promise<CounterHost> {
+  ): Promise<ShopHost> {
     const state = { ...EXAMPLE_SHOP, ...options.state };
     const staff = state.people.find((one) => one.id === (options.staffId ?? '@owner'));
     if (!staff) {
       throw new Error('Esa persona no está en la tienda de ejemplo.');
     }
 
+    const role = options.role ?? 'counter';
     const app = await AppHost.open(
-      options.path ?? '/mostrador',
+      options.path ?? (role === 'counter' ? '/mostrador' : '/cocina'),
       me({
-        device: device('counter'),
+        device: device(role),
         person: person({
           id: staff.id,
           name: staff.name,
@@ -37,7 +40,7 @@ export class CounterHost {
         }),
       }),
     );
-    const host = new CounterHost(app, new FakeShop(app.http, state));
+    const host = new ShopHost(app, new FakeShop(app.http, state, role));
     await host.settle();
     return host;
   }
@@ -65,6 +68,27 @@ export class CounterHost {
       control.click();
       await this.settle();
     }
+  }
+
+  /** Algo que se hizo en un mostrador que no es esta pantalla. */
+  async fromCounter(...changes: readonly Change[]): Promise<void> {
+    for (const change of changes) {
+      const result = this.shop.apply(
+        {
+          commandId: crypto.randomUUID(),
+          staffMemberId: '@owner',
+          occurredAt: new Date().toISOString(),
+          ...change,
+        },
+        'counter',
+      );
+      if (result.status !== 'applied') {
+        throw new Error(`No se pudo ${change.type}: ${result.code ?? ''}`);
+      }
+    }
+
+    this.app.announce();
+    await this.settle();
   }
 
   async write(label: string, value: string): Promise<void> {

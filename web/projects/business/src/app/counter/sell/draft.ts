@@ -9,7 +9,10 @@ export interface DraftLine {
   readonly price: number;
 }
 
-/** El pedido que se está tomando. Sigue ahí si se va a Abiertos y se regresa. */
+/**
+ * El pedido que se está tomando. Sigue ahí si se va a Abiertos y se regresa. Al editar un pedido, otro borrador guarda lo
+ * que se le agrega.
+ */
 @Injectable({ providedIn: 'root' })
 export class Draft {
   private readonly current = signal<readonly DraftLine[]>([]);

@@ -42,7 +42,10 @@ class StoreHost {
         { provide: API_URL, useValue: 'https://api.ejemplo.test' },
         {
           provide: Session,
-          useValue: { person: signal({ id: '@owner' }), device: signal({ id: 'barra' }) },
+          useValue: {
+            person: signal({ id: '@owner' }),
+            device: signal({ id: 'barra', role: 'counter' }),
+          },
         },
         {
           provide: LiveChanges,

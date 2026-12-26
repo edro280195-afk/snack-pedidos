@@ -1,5 +1,6 @@
 import { Order, OrderItem, Payment, PaymentMethod } from 'shared';
-import { minutesSince, needsAttention, nextStep, refundAsPaid, sortOpen } from './open-orders';
+import { minutesSince } from '../../shop/minutes';
+import { needsAttention, nextStep, refundAsPaid, sortFinished, sortOpen } from './open-orders';
 
 const order = (changes: Partial<Order>): Order => ({
   id: 'pedido',
@@ -55,12 +56,25 @@ describe('Abiertos', () => {
     expect(sortOpen(orders).map((one) => one.folio)).toEqual([2, 1, 3]);
   });
 
-  const steps: readonly (readonly [string, Partial<Order>, boolean, string])[] = [
+  it('los terminados, del último al primero', () => {
+    const orders = [
+      order({ folio: 1, status: 'delivered', deliveredAt: '2026-12-26T20:30:00Z' }),
+      order({ folio: 2, status: 'cancelled', cancelledAt: '2026-12-26T20:40:00Z' }),
+      order({ folio: 3 }),
+      order({ folio: 4, status: 'delivered', deliveredAt: '2026-12-26T20:35:00Z' }),
+    ];
+    expect(sortFinished(orders).map((one) => one.folio)).toEqual([2, 4, 1]);
+  });
+
+  const waiting = { cancelledAt: null, requestState: 'none', doneAt: null } as OrderItem;
+  const done = { ...waiting, doneAt: '2026-12-26T20:05:00Z' } as OrderItem;
+  const steps: readonly (readonly [string, Partial<Order>, boolean, string | null])[] = [
     ['listo y pagado', { status: 'ready' }, false, 'deliver'],
     ['listo y debe', { status: 'ready', balance: 55 }, false, 'charge-deliver'],
     ['en cocina y debe', { balance: 55 }, false, 'charge'],
-    ['en cocina y pagado', {}, false, 'show-qr'],
-    ['sin pantalla de cocina', { balance: 55 }, true, 'make'],
+    ['en cocina y pagado', {}, false, null],
+    ['sin pantalla de cocina', { balance: 55, items: [waiting] }, true, 'make'],
+    ['sin cocina, hecho y con algo por contestar', { items: [done] }, true, null],
     ['pagó de más', { status: 'ready', balance: -20 }, false, 'refund'],
     ['cancelado y pagado', { status: 'cancelled', balance: -20 }, true, 'refund'],
   ];

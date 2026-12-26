@@ -1,0 +1,168 @@
+@if (order(); as order) {
+  @if (canEdit()) {
+    <h1 class="hidden">Editar pedido {{ order.folio }}</h1>
+    <app-menu-board (picked)="pick($event)" />
+
+    <section class="ticket" aria-label="Pedido">
+      <header>
+        <al-icon name="edit" [size]="26" />
+        <h2>
+          Editando el {{ order.folio }}{{ order.customerName ? ' de ' + order.customerName : '' }}
+        </h2>
+      </header>
+
+      <ul class="lines">
+        @for (line of lines(); track line.id) {
+          <li [class.removed]="line.kind === 'removed'" [class.fresh]="kindNames[line.kind]">
+            <button
+              type="button"
+              class="line"
+              [disabled]="
+                line.done ||
+                line.product === null ||
+                line.kind === 'removed' ||
+                line.kind === 'requested'
+              "
+              (click)="open.set({ sheet: 'line', line })"
+            >
+              <app-item-photo [item]="line" />
+              <span>
+                @if (kindNames[line.kind]; as name) {
+                  <em>{{ name }}</em>
+                } @else if (line.done) {
+                  <em class="done"><al-icon name="check" [size]="16" /> Hecho</em>
+                }
+                <strong>{{ line.name }}</strong>
+                @if (line.options.length > 0) {
+                  <small>{{ describe(line.options) }}</small>
+                }
+                @if (line.reason) {
+                  <small>{{ line.reason }}</small>
+                }
+                <span class="amount">{{
+                  money(line.kind === 'removed' ? line.oldPrice : line.price)
+                }}</span>
+              </span>
+            </button>
+            @if (line.kind === 'removed') {
+              <button
+                type="button"
+                class="button"
+                [attr.aria-label]="'Regresar ' + line.name"
+                (click)="keep(line)"
+              >
+                Regresar
+              </button>
+            } @else if (line.kind !== 'requested') {
+              <button
+                type="button"
+                class="take-off"
+                [attr.aria-label]="'Quitar ' + line.name"
+                (click)="takeOff(line)"
+              >
+                <al-icon name="minus" [size]="22" />
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (plan(); as plan) {
+        <p class="total">
+          Total {{ money(plan.total) }}
+          @if (plan.difference !== 0) {
+            <span
+              >{{ plan.difference > 0 ? '+' : '−'
+              }}{{ money(plan.difference > 0 ? plan.difference : -plan.difference) }}</span
+            >
+          }
+        </p>
+        <div class="actions">
+          @if (hasChanges()) {
+            <button type="button" class="button" (click)="discard()">Descartar</button>
+          } @else {
+            <button type="button" class="button" (click)="leave()">Regresar</button>
+          }
+          <button
+            type="button"
+            class="button button-primary"
+            [disabled]="!hasChanges()"
+            (click)="review()"
+          >
+            {{ plan.empties ? 'Cancelar pedido' : 'Guardar' }}
+          </button>
+        </div>
+      }
+    </section>
+  } @else if (open()?.sheet !== 'refund') {
+    <div class="closed">
+      <h1>
+        {{
+          order.status === 'delivered'
+            ? 'Este pedido ya se entregó'
+            : order.status === 'cancelled'
+              ? 'Este pedido está cancelado'
+              : 'No tienes permiso para editar'
+        }}
+      </h1>
+      <a class="button button-primary" routerLink="/mostrador/abiertos">Ver abiertos</a>
+    </div>
+  }
+
+  @if (open(); as open) {
+    @switch (open.sheet) {
+      @case ('new') {
+        <app-product-sheet
+          [product]="open.product"
+          (saved)="add(open.product, $event)"
+          (closed)="this.open.set(null)"
+        />
+      }
+      @case ('line') {
+        @if (open.line.product; as product) {
+          <app-product-sheet
+            [product]="product"
+            [current]="open.line.options"
+            (saved)="change(open.line, $event)"
+            (duplicated)="duplicate(open.line, product)"
+            (removed)="takeOff(open.line)"
+            (closed)="this.open.set(null)"
+          />
+        }
+      }
+      @case ('remove-done') {
+        <app-reason-sheet
+          [heading]="'Quitar ' + open.line.name"
+          question="Ya está hecho. ¿Por qué se quita?"
+          [reasons]="wasteReasons"
+          action="Quitar"
+          (confirmed)="remove(open.line, $event)"
+          (closed)="this.open.set(null)"
+        />
+      }
+      @case ('save') {
+        <app-save-edit-sheet
+          [plan]="open.plan"
+          [commands]="open.commands"
+          (saved)="finish($event)"
+          (closed)="this.open.set(null)"
+        />
+      }
+      @case ('cancel') {
+        <app-cancel-sheet
+          [order]="order"
+          (cancelled)="finish(false)"
+          (closed)="this.open.set(null)"
+        />
+      }
+      @case ('refund') {
+        <app-refund-sheet [order]="order" (closed)="leave()" />
+      }
+    }
+  }
+} @else {
+  <div class="closed">
+    <h1>No encontramos ese pedido</h1>
+    <a class="button button-primary" routerLink="/mostrador/abiertos">Ver abiertos</a>
+  </div>
+}

@@ -1,15 +1,6 @@
+/* Sus dos partes son columnas de la pantalla que lo usa. */
 :host {
-  display: grid;
-  grid-template-columns: 128px 1fr 372px;
-  height: 100%;
-}
-
-.hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  display: contents;
 }
 
 .categories {
@@ -144,116 +135,8 @@
   text-align: center;
 }
 
-.ticket {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: 16px;
-  border-left: 2px solid var(--linea);
-  background: var(--blanco);
-}
-
-.ticket header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-}
-
-.ticket h2 {
-  font-size: 28px;
-}
-
-.ticket .link {
-  margin-left: auto;
-  padding: 0 8px;
-}
-
-.soft {
-  color: var(--gris);
-  font-weight: 700;
-}
-
-.lines {
-  flex: 1;
-  min-height: 0;
-  margin: 4px 0 12px;
-  padding: 0;
-  overflow: auto;
-  list-style: none;
-}
-
-.lines li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-bottom: 2px solid var(--agua-suave);
-}
-
-.line {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  min-height: 76px;
-  padding: 8px 0;
-  background: transparent;
-  text-align: left;
-}
-
-.line strong,
-.line small {
-  display: block;
-  line-height: 1.2;
-}
-
-.line small {
-  color: var(--gris);
-  font-size: 16px;
-}
-
-.amount {
-  font-weight: 800;
-}
-
-.take-off {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-m);
-  background: var(--agua-suave);
-}
-
-.start {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  color: var(--gris);
-  text-align: center;
-}
-
-.charge {
-  flex: none;
-  min-height: 72px;
-  font-size: 25px;
-}
-
-@media (max-width: 1100px) {
-  :host {
-    grid-template-columns: 112px 1fr 320px;
-  }
-}
-
-/* En celular o tableta parada: categorías arriba, pedido abajo. */
+/* En celular o tableta parada, las categorías van arriba. */
 @media (max-width: 899px) {
-  :host {
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .categories {
     flex-direction: row;
     padding: 8px 12px;
@@ -266,19 +149,5 @@
 
   .categories .mark {
     margin: 0;
-  }
-
-  .ticket {
-    padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
-    border-top: 2px solid var(--linea);
-    border-left: 0;
-  }
-
-  .lines {
-    max-height: 24dvh;
-  }
-
-  .start {
-    padding-bottom: 12px;
   }
 }

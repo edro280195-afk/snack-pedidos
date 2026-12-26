@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ProductPhoto } from 'shared';
-import { ShopStore } from '../shop/shop-store';
+import { ShopStore } from './shop-store';
 
 /** La foto de un producto del menú o de un pedido. Sin foto, el dibujo de su categoría. */
 @Component({

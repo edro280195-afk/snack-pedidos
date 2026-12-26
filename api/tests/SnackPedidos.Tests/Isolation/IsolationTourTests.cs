@@ -28,7 +28,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
 
     /// <summary>Lo que se conoce del negocio B: justo lo que un curioso podría conseguir.</summary>
     private sealed record Foreign(
-        TestShop Shop, Guid CashierId, string CashierUsername, Guid DeviceId, Guid PendingPairingId, string UsedCode, TestStore Store, Guid PhotoId);
+        TestShop Shop, Guid CashierId, string CashierUsername, Guid DeviceId, Guid PendingPairingId, string UsedCode, TestStore Store, Guid PhotoId, Guid OrderId);
 
     private sealed record Case(string Path, object? Body, bool MustFail, string Query = "", string Method = "GET");
 
@@ -72,6 +72,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["GET /api/device/ping"] = _ => Harmless("/api/device/ping"),
         ["GET /api/device/snapshot"] = _ => Harmless("/api/device/snapshot"),
         ["GET /api/device/changes"] = _ => Harmless("/api/device/changes", query: "since=0"),
+
+        ["GET /api/device/orders/{id:guid}/history"] = b => Rejected($"/api/device/orders/{b.OrderId}/history"),
 
         // Responde bien porque el lote sí se procesa; que cada cambio se rechace lo revisa la prueba de los 19 comandos.
         ["POST /api/device/commands"] = b => Harmless("/api/device/commands", new CommandBatch(
@@ -231,6 +233,9 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         var reused = Assert.Single((await mine.Counter.SendAsync(add with { StaffMemberId = mine.CashierId })).Results);
         Assert.Equal((CommandStatus.Rejected, "order_not_found"), (reused.Status, reused.Code));
 
+        // El recorrido usa una tableta de administración; aquí se pregunta desde un mostrador, que sí puede ver historiales.
+        await ApiHost.ExpectAsync(HttpStatusCode.NotFound, mine.Counter.Http.GetAsync($"/api/device/orders/{orderId}/history", Token));
+
         Assert.True(before == await DumpAsync(theirs.Shop.BusinessId), "Cambiaron datos del negocio B.");
         Assert.DoesNotContain(Mark, (await mine.Counter.StateAsync()).ToJsonString(), StringComparison.Ordinal);
     }
@@ -279,7 +284,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
     private async Task<Foreign> CreateForeignAsync()
     {
         using var store = await TestStore.CreateAsync(api, name: $"{Mark} tienda");
-        await store.SellAsync(paid: 50);
+        var (orderId, _) = await store.SellAsync(paid: 50);
         var photo = new Photo { Status = PhotoStatus.Ready, DominantColor = Mark, CreatedAt = DateTimeOffset.UtcNow };
         await store.EditAsync(db => Task.FromResult(db.Add(photo)));
         var (shop, owner) = (store.Shop, store.Owner);
@@ -296,7 +301,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             HttpStatusCode.NoContent, owner.PutAsJsonAsync($"/api/admin/devices/{device.Id}", new RenameDeviceRequest($"{Mark} tele"), Token));
 
         // La tele nunca recoge su credencial: así queda una aprobación pendiente que alguien podría querer robar.
-        return new Foreign(shop, cashierId, username, device.Id, pairing.Id, pairing.Code, store, photo.Id);
+        return new Foreign(shop, cashierId, username, device.Id, pairing.Id, pairing.Code, store, photo.Id, orderId);
     }
 
     private async Task<HttpClient> LinkedOwnerAsync(HttpClient choosing, TestShop shop)

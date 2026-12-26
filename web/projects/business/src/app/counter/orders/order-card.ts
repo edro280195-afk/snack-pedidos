@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { formatMoney, isActive, Order } from 'shared';
+import { ItemPhoto } from '../../shop/item-photo';
+import { minutesSince } from '../../shop/minutes';
+import { pendingRequests } from '../../shop/requests';
 import { ShopStore } from '../../shop/shop-store';
 import { findPendingTransfers } from '../cash/pending-transfers';
-import { ItemPhoto } from '../item-photo';
-import { minutesSince, nextStep, OrderStep, progressOf } from './open-orders';
+import { nextStep, OrderStep, progressOf } from './open-orders';
 
 const STEP_NAMES: Readonly<Record<OrderStep, string>> = {
   refund: 'Devolver',
@@ -11,13 +14,12 @@ const STEP_NAMES: Readonly<Record<OrderStep, string>> = {
   'charge-deliver': 'Cobrar y entregar',
   deliver: 'Entregar',
   make: 'Ya está listo',
-  'show-qr': 'Ver QR',
 };
 
 /** Un pedido de Abiertos: se reconoce por número, nombre y fotos. */
 @Component({
   selector: 'app-order-card',
-  imports: [ItemPhoto],
+  imports: [ItemPhoto, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './order-card.css',
   template: `
@@ -57,15 +59,20 @@ const STEP_NAMES: Readonly<Record<OrderStep, string>> = {
       </p>
       <div class="actions">
         <button type="button" class="button" (click)="opened.emit()">Ver pedido</button>
-        <button
-          type="button"
-          class="button"
-          [class.button-primary]="step() === 'deliver' || step() === 'charge-deliver'"
-          [disabled]="busy()"
-          (click)="advanced.emit(step())"
-        >
-          {{ stepName() }}
-        </button>
+        @if (canEdit()) {
+          <a class="button" [routerLink]="['/mostrador/editar', order().id]">Editar</a>
+        }
+        @if (step(); as next) {
+          <button
+            type="button"
+            class="button"
+            [class.button-primary]="next === 'deliver' || next === 'charge-deliver'"
+            [disabled]="busy()"
+            (click)="advanced.emit(next)"
+          >
+            {{ stepNames[next] }}
+          </button>
+        }
       </div>
     </article>
   `,
@@ -105,6 +112,10 @@ export class OrderCard {
       case 'cancelled':
         return 'Cancelado';
       case 'open': {
+        if (pendingRequests([order]).length > 0) {
+          return 'El cliente pide algo más';
+        }
+
         const { done, total } = progressOf(order);
         return `${String(this.minutes())} min · ${String(done)} de ${String(total)} listos`;
       }
@@ -114,5 +125,10 @@ export class OrderCard {
   protected readonly step = computed(() =>
     nextStep(this.order(), !this.shop.hasKitchen() && this.shop.can('prepare')),
   );
-  protected readonly stepName = computed(() => STEP_NAMES[this.step()]);
+  protected readonly stepNames = STEP_NAMES;
+  protected readonly canEdit = computed(
+    () =>
+      (this.order().status === 'open' || this.order().status === 'ready') &&
+      this.shop.can('edit_orders'),
+  );
 }

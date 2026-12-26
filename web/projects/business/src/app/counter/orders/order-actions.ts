@@ -13,9 +13,22 @@ export class OrderActions {
   async deliver(order: Order): Promise<void> {
     if (await this.try({ type: 'order.deliver', payload: { orderId: order.id } })) {
       this.notices.showUndoable(`Pedido ${String(order.folio)} entregado`, () => {
-        void this.try({ type: 'order.undoDeliver', payload: { orderId: order.id } });
+        void this.undoDeliver(order);
       });
     }
+  }
+
+  async undoDeliver(order: Order): Promise<void> {
+    await this.try({ type: 'order.undoDeliver', payload: { orderId: order.id } });
+  }
+
+  async undoCancel(order: Order): Promise<void> {
+    await this.try({ type: 'order.undoCancel', payload: { orderId: order.id } });
+  }
+
+  /** Regresa al pedido un producto que se acaba de quitar. */
+  async recover(order: Order, itemId: string): Promise<void> {
+    await this.try({ type: 'item.undoCancel', payload: { orderId: order.id, itemId } });
   }
 
   /** Quien vende solo, sin pantalla de cocina, marca aquí que ya lo preparó. */
@@ -37,7 +50,7 @@ export class OrderActions {
 
   offerUndoCancel(order: Order): void {
     this.notices.showUndoable(`Pedido ${String(order.folio)} cancelado`, () => {
-      void this.try({ type: 'order.undoCancel', payload: { orderId: order.id } });
+      void this.undoCancel(order);
     });
   }
 
