@@ -2,7 +2,11 @@
   <h1>¿Quién eres?</h1>
   <p class="soft">{{ session.business()?.name }} · {{ session.device()?.name }}</p>
 
-  @if (people.error()) {
+  @if (people.error() && known().length > 0) {
+    <p class="soft" role="status">Sin internet. Entra quien ya usó su PIN aquí.</p>
+  }
+
+  @if (people.error() && withPin().length === 0) {
     <p>No pudimos cargar los nombres.</p>
     <button type="button" class="button" (click)="people.reload()">Reintentar</button>
   } @else if (people.isLoading()) {

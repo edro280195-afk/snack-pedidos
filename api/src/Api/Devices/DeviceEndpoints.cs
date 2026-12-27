@@ -43,7 +43,7 @@ public static class DeviceEndpoints
 
         var person = access.RequiredPerson;
         var (deviceId, token) = await devices.LinkAsync(request.Role, access.Device?.Id, cancellationToken);
-        AccessCookies.SetDevice(http.Response, token);
+        AccessTokens.SetDevice(http.Response, token);
 
         // La tableta del mostrador pasa por muchas manos: la sesión del dueño no se queda abierta ahí.
         if (request.Role == DeviceRole.Admin)
@@ -53,7 +53,7 @@ public static class DeviceEndpoints
         }
         else
         {
-            AccessCookies.Clear(http.Response, AccessCookies.Session);
+            AccessTokens.Clear(http.Response, AccessTokens.Session);
         }
 
         await devices.EndSessionAsync(person.SessionId, cancellationToken);
@@ -102,8 +102,8 @@ public static class DeviceEndpoints
             case PairingState.Waiting:
                 return Results.Ok(new PairingClaimed(false));
             case PairingState.Linked:
-                AccessCookies.SetDevice(http.Response, token!);
-                AccessCookies.Clear(http.Response, AccessCookies.Session);
+                AccessTokens.SetDevice(http.Response, token!);
+                AccessTokens.Clear(http.Response, AccessTokens.Session);
                 return Results.Ok(new PairingClaimed(true));
             default:
                 return Problems.NotFound("El código venció. Pide otro");

@@ -76,7 +76,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         context.Add(new StaffMember { Id = shop.StaffId, Name = "Dueño", Role = StaffRole.Owner, CreatedAt = now });
         context.Add(new Category { Id = shop.CategoryId, Name = "Elotes", ArtKey = "elote" });
         context.Add(new Product { Id = shop.ProductId, CategoryId = shop.CategoryId, Name = "Elote en vaso", BasePrice = 55 });
-        context.Add(new Device { Id = shop.DeviceId, Name = "Mostrador", Role = DeviceRole.Counter, TokenHash = shop.Slug, CreatedAt = now });
+        context.Add(new Device { Id = shop.DeviceId, Name = "Mostrador", Role = DeviceRole.Counter, Letter = "A", TokenHash = shop.Slug, CreatedAt = now });
         context.Add(new SalesDay
         {
             Id = shop.SalesDayId,

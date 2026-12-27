@@ -9,6 +9,9 @@ internal static class DayCommands
 {
     private const int MaxAttempts = 2;
 
+    /// <summary>El mismo texto que pone la tableta.</summary>
+    private const string OfflineDifference = "Se cerró sin internet";
+
     public static async Task<Rejection?> OpenAsync(CommandScope scope, DayOpenPayload payload, CancellationToken cancellationToken)
     {
         if (payload.SalesDayId == Guid.Empty)
@@ -26,9 +29,9 @@ internal static class DayCommands
             return problem;
         }
 
-        if (await scope.FindOpenDayAsync(cancellationToken) is not null)
+        if (await scope.FindOpenDayAsync(cancellationToken) is { } open)
         {
-            return Rejections.DayAlreadyOpen;
+            return payload.Offline ? await JoinAsync(scope, open, payload, cancellationToken) : Rejections.DayAlreadyOpen;
         }
 
         // Sin internet no hay cómo confirmarlo: se acepta, porque todas las ventas del día dependen de esto, y queda marcado.
@@ -62,6 +65,35 @@ internal static class DayCommands
             IsPractice = scope.Business.PlanStatus == PlanStatus.Practice,
         });
         AddCounts(scope, payload.SalesDayId, CashCountKind.Opening, payload.Counts);
+        return null;
+    }
+
+    /// <summary>
+    /// Dos mostradores abrieron caja sin saber uno del otro: vale el primero que llegó. Las ventas del segundo se unen a
+    /// ese día y su caja chica entra como dinero que entró, para que el corte cuadre.
+    /// </summary>
+    private static async Task<Rejection?> JoinAsync(
+        CommandScope scope, SalesDay open, DayOpenPayload payload, CancellationToken cancellationToken)
+    {
+        // Si es la misma tableta, es el mismo cajón: ese dinero ya se contó cuando abrió.
+        if (open.OpenedDeviceId == scope.Device.Id || payload.OpeningCash == 0)
+        {
+            return null;
+        }
+
+        var actor = await scope.GetActorAsync(cancellationToken);
+        scope.Db.Add(new CashMovement
+        {
+            Id = payload.SalesDayId,
+            SalesDayId = open.Id,
+            Kind = CashMovementKind.In,
+            Reason = $"Caja chica de {scope.Device.Name}",
+            Amount = payload.OpeningCash,
+            StaffMemberId = actor.StaffMemberId,
+            DeviceId = actor.DeviceId,
+            SignedIn = actor.SignedIn,
+            CreatedAt = scope.At,
+        });
         return null;
     }
 
@@ -118,7 +150,13 @@ internal static class DayCommands
         var counted = new DayTotals(payload.CountedCash, payload.CountedCard, payload.CountedTransfer);
         if (expected != counted && differenceReason is null)
         {
-            return Rejections.DifferenceReasonMissing;
+            // Sin internet la tableta creyó que cuadraba. Ya no hay a quién preguntarle: se guarda el corte tal como se contó.
+            if (!payload.Offline)
+            {
+                return Rejections.DifferenceReasonMissing;
+            }
+
+            differenceReason = OfflineDifference;
         }
 
         day.ClosedAt = scope.At > day.OpenedAt ? scope.At : day.OpenedAt;

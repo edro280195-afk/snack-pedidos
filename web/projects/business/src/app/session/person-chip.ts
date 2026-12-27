@@ -65,6 +65,8 @@ export class PersonChip {
   private readonly notices = inject(Notices);
 
   protected async changePerson(): Promise<void> {
+    // El "Deshacer" de una persona no se queda para la siguiente.
+    this.notices.hide();
     try {
       await this.session.signOut();
     } catch {

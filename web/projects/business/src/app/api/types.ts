@@ -14,6 +14,8 @@ export interface MeDevice {
   readonly id: string;
   readonly name: string;
   readonly role: DeviceRole;
+  /** Solo en un mostrador: va junto al número de los pedidos que toma sin internet. */
+  readonly letter: string | null;
 }
 
 export interface MePerson {
@@ -243,6 +245,7 @@ export interface CollectedBy {
 export interface ClosingPayment {
   readonly id: string;
   readonly folio: number;
+  readonly folioLetter: string | null;
   readonly orderDate: string | null;
   readonly customerName: string | null;
   readonly kind: 'payment' | 'refund';

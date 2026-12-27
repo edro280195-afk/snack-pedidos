@@ -121,6 +121,15 @@ public sealed class ApiHost : IAsyncDisposable
         return client;
     }
 
+    /// <summary>La app instalada en una tableta: sin cookies, con sus credenciales en encabezados.</summary>
+    public HttpClient OpenInstalledApp()
+    {
+        var client = _factory.CreateDefaultClient(Address, new InstalledAppHandler());
+        client.DefaultRequestHeaders.Add(IpHeader, Unique("ip"));
+        client.DefaultRequestHeaders.Add("Origin", InstalledApp.Origin);
+        return client;
+    }
+
     /// <summary>Negocio nuevo cuyo dueño ya cambió la contraseña temporal.</summary>
     public async Task<TestShop> CreateShopAsync(string name = "Elotes de prueba")
     {

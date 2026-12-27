@@ -70,17 +70,6 @@ nav {
   outline-color: var(--elote);
 }
 
-.offline {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px 16px;
-  background: var(--rojo);
-  font-weight: 700;
-}
-
 main {
   display: flex;
   flex: 1;

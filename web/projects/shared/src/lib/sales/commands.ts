@@ -58,8 +58,11 @@ export interface CommandPayloads {
     readonly amount: number;
   };
   readonly 'order.create': OrderRef & {
+    /** El día que tenía abierto la tableta. Si ese ya se cerró o se unió a otro, la venta entra al que está abierto. */
     readonly salesDayId: string;
     readonly folio: number;
+    /** Letra de la tableta, si lo tomó sin internet y hay más de un mostrador. */
+    readonly folioLetter?: string | null;
     readonly publicToken: string;
     readonly customerName?: string | null;
     readonly items: readonly ItemPayload[];

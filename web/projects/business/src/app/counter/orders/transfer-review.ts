@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { formatMoney, Order, Payment } from 'shared';
+import { formatMoney, Order, OrderNumberPipe, Payment } from 'shared';
 import { ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { ProblemNote } from '../../ui/problem-note';
@@ -7,7 +7,7 @@ import { ProblemNote } from '../../ui/problem-note';
 /** Una transferencia que quedó en "Revisar después". */
 @Component({
   selector: 'app-transfer-review',
-  imports: [ProblemNote],
+  imports: [OrderNumberPipe, ProblemNote],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .row {
@@ -41,7 +41,8 @@ import { ProblemNote } from '../../ui/problem-note';
     <div class="row">
       <span class="text">
         <strong>{{ money(payment().amount) }}</strong>
-        Pedido {{ order().folio }}{{ order().customerName ? ', ' + order().customerName : '' }}
+        Pedido {{ order() | orderNumber
+        }}{{ order().customerName ? ', ' + order().customerName : '' }}
       </span>
       <button type="button" class="button" [disabled]="action.busy()" (click)="resolve(false)">
         No cayó

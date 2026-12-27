@@ -6,7 +6,19 @@ using SnackPedidos.Domain.Sales;
 namespace SnackPedidos.Api.Sync;
 
 /// <param name="KitchenSeenAt">Última señal de una pantalla de cocina. Vacío si no hay ninguna vinculada.</param>
-public sealed record PingResponse(DateTimeOffset ServerTime, long Revision, DateTimeOffset? KitchenSeenAt);
+/// <param name="OtherCounters">Solo para un mostrador: los demás. Si no hay, puede hacer el corte sin internet.</param>
+public sealed record PingResponse(
+    DateTimeOffset ServerTime, long Revision, DateTimeOffset? KitchenSeenAt, IReadOnlyList<CounterSignal> OtherCounters);
+
+/// <param name="SeenAt">Su última señal. Si lleva rato, puede tener ventas sin enviar.</param>
+public sealed record CounterSignal(Guid Id, string Name, DateTimeOffset SeenAt);
+
+/// <summary>Un rato sin internet que ya terminó. El identificador lo pone la tableta, para poder repetirlo sin duplicarlo.</summary>
+public sealed record ConnectivityReport(Guid Id, DateTimeOffset WentOfflineAt, DateTimeOffset CameBackAt, int PendingCommands);
+
+public sealed record ConnectivityRequest(IReadOnlyList<ConnectivityReport> Events);
+
+public sealed record LivePass(string Token);
 
 /// <summary>
 /// Lo que un equipo necesita para trabajar. "snapshot" lo manda completo; "changes" manda solo los pedidos que cambiaron
@@ -36,6 +48,7 @@ public sealed record BusinessView(
     string PhotosUrl);
 
 /// <param name="CheckedInAt">Hora de entrada, si no ha marcado su salida.</param>
+/// <param name="AccessStamp">Cambia con su PIN o su contraseña. Vacío si no tiene ninguno.</param>
 public sealed record PersonView(
     Guid Id,
     string Name,
@@ -43,7 +56,8 @@ public sealed record PersonView(
     StaffRole Role,
     bool HasPin,
     IReadOnlyList<Permission> Permissions,
-    DateTimeOffset? CheckedInAt);
+    DateTimeOffset? CheckedInAt,
+    string? AccessStamp);
 
 public sealed record CatalogView(
     IReadOnlyList<CategoryView> Categories, IReadOnlyList<ProductView> Products, IReadOnlyList<OptionGroupView> OptionGroups);
@@ -90,6 +104,7 @@ public sealed record OrderView(
     Guid Id,
     Guid SalesDayId,
     int Folio,
+    string? FolioLetter,
     string? CustomerName,
     OrderStatus Status,
     string? PublicToken,
@@ -149,4 +164,10 @@ public sealed record TvState(DateTimeOffset ServerTime, long Revision, TvBusines
 public sealed record TvBusiness(string Name, string? LogoKey);
 
 public sealed record TvOrder(
-    Guid Id, int Folio, string? CustomerName, OrderStatus Status, DateTimeOffset CreatedAt, DateTimeOffset? ReadyAt);
+    Guid Id,
+    int Folio,
+    string? FolioLetter,
+    string? CustomerName,
+    OrderStatus Status,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ReadyAt);

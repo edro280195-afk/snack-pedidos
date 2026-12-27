@@ -1,6 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { describeOptions, formatMoney, Icon, isActive, isPastUndo, Order, OrderItem } from 'shared';
+import {
+  describeOptions,
+  formatMoney,
+  Icon,
+  isActive,
+  isPastUndo,
+  Order,
+  OrderItem,
+  OrderNumberPipe,
+} from 'shared';
 import { ItemPhoto } from '../../shop/item-photo';
 import { ShopStore } from '../../shop/shop-store';
 import { Sheet } from '../../ui/sheet';
@@ -13,7 +22,7 @@ export type DetailStep = 'charge' | 'refund' | 'cancel' | 'history';
 /** Todo lo de un pedido: qué lleva, cómo va, su QR y lo que se puede hacer con él. */
 @Component({
   selector: 'app-order-detail',
-  imports: [Icon, ItemPhoto, OrderQr, RouterLink, Sheet],
+  imports: [Icon, ItemPhoto, OrderNumberPipe, OrderQr, RouterLink, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './order-detail.css',
   templateUrl: './order-detail.html',

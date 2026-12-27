@@ -6,7 +6,8 @@ namespace SnackPedidos.Domain.Sales;
 /// <param name="SignedIn">El servidor confirmó que esa persona había entrado en ese equipo.</param>
 public sealed record Actor(Guid StaffMemberId, Guid DeviceId, bool SignedIn, DateTimeOffset At);
 
-public sealed record NewOrder(Guid Id, Guid SalesDayId, int Folio, string PublicToken, string? CustomerName, bool IsPractice);
+public sealed record NewOrder(
+    Guid Id, Guid SalesDayId, int Folio, string? FolioLetter, string PublicToken, string? CustomerName, bool IsPractice);
 
 /// <summary>Producto con lo que decía el menú al pedirlo. A partir de aquí el menú ya no lo cambia.</summary>
 public sealed record NewItem(

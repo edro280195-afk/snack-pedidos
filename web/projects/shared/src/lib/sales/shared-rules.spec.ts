@@ -1,8 +1,10 @@
 import cash from '../../../../../../rules/cash.json';
 import commands from '../../../../../../rules/commands.json';
+import offline from '../../../../../../rules/offline.json';
 import options from '../../../../../../rules/options.json';
 import prices from '../../../../../../rules/prices.json';
 import rejections from '../../../../../../rules/rejections.json';
+import { OFFLINE_PERMISSIONS } from '../access/offline-permissions';
 import { CountedPayment, expectedTotals } from './cash-rules';
 import { COMMAND_RULES } from './commands';
 import { unitPrice } from './money';
@@ -41,6 +43,10 @@ describe('Reglas que la API calcula igual', () => {
 
   it('los motivos de rechazo dicen lo mismo', () => {
     expect(REJECTIONS).toEqual(rejections.device);
+  });
+
+  it('sin internet cada pantalla permite lo mismo', () => {
+    expect(OFFLINE_PERMISSIONS).toEqual(offline);
   });
 
   it('los 19 comandos piden lo mismo', () => {

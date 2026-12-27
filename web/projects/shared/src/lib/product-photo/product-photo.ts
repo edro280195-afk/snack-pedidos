@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 
 /** Medidas que publica la API. */
-const WIDTHS = [160, 320, 640] as const;
+export const PHOTO_WIDTHS = [160, 320, 640] as const;
 
 /**
  * La foto de un producto en cuadro. Mientras carga se ve su color; si no tiene foto o no se pudo bajar, el dibujo de
@@ -54,14 +54,18 @@ export class ProductPhoto {
   /** Ancho en pantalla, para bajar la medida justa. */
   readonly sizes = input('180px');
 
-  protected readonly failed = linkedSignal({ source: this.photoId, computation: () => false });
+  /** Si la foto se guardó en la tableta después de fallar, se vuelve a intentar desde ahí. */
+  protected readonly failed = linkedSignal({
+    source: () => `${this.photosUrl()}/${this.photoId() ?? ''}`,
+    computation: () => false,
+  });
   protected readonly photo = computed(() => {
     const id = this.photoId();
     return id === null || this.failed() ? null : `${this.photosUrl()}/${id}`;
   });
   protected readonly srcset = computed(() =>
-    WIDTHS.map((width) => `${this.photo() ?? ''}-${String(width)}.webp ${String(width)}w`).join(
-      ', ',
-    ),
+    PHOTO_WIDTHS.map(
+      (width) => `${this.photo() ?? ''}-${String(width)}.webp ${String(width)}w`,
+    ).join(', '),
   );
 }

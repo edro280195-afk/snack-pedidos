@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226215723_SimplerPhotos";
+    public override string LastMigrationId => "20261227051158_OfflineCounters";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -709,6 +709,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_seen_at");
 
+                b.Property<string>("Letter")
+                    .HasColumnType("text")
+                    .HasColumnName("letter");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasColumnType("text")
@@ -738,8 +742,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_device_token_hash");
 
+                b.HasIndex("BusinessId", "Letter")
+                    .IsUnique()
+                    .HasDatabaseName("ix_device_business_id_letter")
+                    .HasFilter("revoked_at IS NULL");
+
                 b.ToTable("device", t =>
                     {
+                        t.HasCheckConstraint("ck_device_letter_counter", "(role = 'counter') = (letter IS NOT NULL)");
+
                         t.HasCheckConstraint("ck_device_role", "role IN ('counter', 'kitchen', 'tv', 'admin')");
                     });
             });
@@ -1172,6 +1183,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("folio");
 
+                b.Property<string>("FolioLetter")
+                    .HasColumnType("text")
+                    .HasColumnName("folio_letter");
+
                 b.Property<bool>("IsPractice")
                     .HasColumnType("boolean")
                     .HasColumnName("is_practice");
@@ -1214,12 +1229,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("BusinessId", "Revision")
                     .HasDatabaseName("ix_customer_order_business_id_revision");
 
-                b.HasIndex("BusinessId", "SalesDayId", "Folio")
-                    .IsUnique()
-                    .HasDatabaseName("ix_customer_order_business_id_sales_day_id_folio");
-
                 b.HasIndex("BusinessId", "Status", "CreatedAt")
                     .HasDatabaseName("ix_customer_order_business_id_status_created_at");
+
+                var index = b.HasIndex("BusinessId", "SalesDayId", "Folio", "FolioLetter")
+                    .IsUnique()
+                    .HasDatabaseName("ix_customer_order_business_id_sales_day_id_folio_folio_letter");
+
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
 
                 b.HasIndex(new[] { "BusinessId" }, "ix_customer_order_with_balance")
                     .HasDatabaseName("ix_customer_order_with_balance")

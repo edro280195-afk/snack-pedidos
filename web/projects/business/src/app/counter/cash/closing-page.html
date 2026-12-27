@@ -23,6 +23,12 @@
     <p>Pídelo a {{ shop.whoCan('run_sales_day') }}.</p>
     <a class="button" routerLink="/mostrador/caja">Volver a Caja</a>
   </section>
+} @else if (waitsForInternet() && !action.busy()) {
+  <section>
+    <h1>El corte espera al internet</h1>
+    <p>Falta saber qué vendió {{ otherNames() }}. Puedes seguir vendiendo.</p>
+    <a class="button button-primary" routerLink="/mostrador">Seguir vendiendo</a>
+  </section>
 } @else if (blocked() && !action.busy()) {
   <section>
     <h1>Antes del corte</h1>
@@ -49,6 +55,12 @@
 } @else if (step() === 'person') {
   <section>
     <h1>Hacer corte</h1>
+    @if (silent(); as names) {
+      <div class="blocker">
+        <al-icon name="warning" [size]="28" />
+        <span>{{ names }} sin conexión. Puede tener ventas sin enviar.</span>
+      </div>
+    }
     <app-confirm-person (confirmed)="step.set('cash')" />
     <a class="link" routerLink="/mostrador/caja">Volver a Caja</a>
   </section>

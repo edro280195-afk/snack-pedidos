@@ -30,11 +30,7 @@
   <app-person-chip />
 </header>
 
-@if (!shop.online()) {
-  <p class="offline" role="alert">
-    <al-icon name="wifi" [size]="22" /> Sin internet. No se pueden tomar pedidos hasta que vuelva.
-  </p>
-}
+<app-connection-bar screen="counter" />
 
 @if (shop.state(); as state) {
   @if (state.day !== null || closing()) {

@@ -1,7 +1,13 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  HttpHeaders,
+  HttpInterceptorFn,
+  HttpResponse,
+} from '@angular/common/http';
 import { inject, Injector } from '@angular/core';
 import { tap } from 'rxjs';
 import { API_URL } from '../api-base-url';
+import { SafeStore } from '../session/safe-store';
 import { Session } from '../session/session';
 import { readProblem } from './problem';
 
@@ -13,16 +19,40 @@ const STALE_SESSION = new Set([
   'password_sign_in_required',
 ]);
 
-/** Manda las rutas /api a nuestro servidor con las cookies, y vuelve a leer la sesión si dejó de valer. */
+/** Cómo viajan las credenciales de la app instalada: vive en otra dirección y ahí no hay cookies. */
+const TOKEN_HEADERS = ['X-Session-Token', 'X-Device-Token', 'X-Choice-Token'] as const;
+
+/** Lo que manda la API para que se olvide una credencial. */
+const FORGOTTEN = '-';
+
+/**
+ * Manda las rutas /api a nuestro servidor con sus credenciales, y vuelve a leer la sesión si dejó de valer. En el
+ * navegador las credenciales son cookies; en la app instalada salen del almacén seguro de la tableta.
+ */
 export const apiInterceptor: HttpInterceptorFn = (request, next) => {
   if (!request.url.startsWith('/api/')) {
     return next(request);
   }
 
   const injector = inject(Injector);
-  return next(request.clone({ url: inject(API_URL) + request.url, withCredentials: true })).pipe(
+  const safe = inject(SafeStore, { optional: true });
+  const url = inject(API_URL) + request.url;
+  const sent =
+    safe === null
+      ? request.clone({ url, withCredentials: true })
+      : request.clone({ url, setHeaders: readTokens(safe) });
+  return next(sent).pipe(
     tap({
+      next: (event) => {
+        if (safe !== null && event instanceof HttpResponse) {
+          keepTokens(safe, event.headers);
+        }
+      },
       error: (error: unknown) => {
+        if (safe !== null && error instanceof HttpErrorResponse) {
+          keepTokens(safe, error.headers);
+        }
+
         if (STALE_SESSION.has(readProblem(error).code)) {
           void injector.get(Session).recover();
         }
@@ -30,3 +60,21 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
     }),
   );
 };
+
+function readTokens(safe: SafeStore): Record<string, string> {
+  return Object.fromEntries(
+    TOKEN_HEADERS.flatMap((name) => {
+      const token = safe.read(name);
+      return token === null ? [] : [[name, token]];
+    }),
+  );
+}
+
+function keepTokens(safe: SafeStore, headers: HttpHeaders): void {
+  for (const name of TOKEN_HEADERS) {
+    const token = headers.get(name);
+    if (token !== null && token !== safe.read(name)) {
+      void safe.write(name, token === FORGOTTEN ? null : token);
+    }
+  }
+}

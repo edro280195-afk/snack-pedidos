@@ -184,9 +184,17 @@ public sealed partial class ScenarioShop
     {
         foreach (var role in new[] { DeviceRole.Counter, DeviceRole.Kitchen, DeviceRole.Admin })
         {
-            var device = new Device { Name = role.ToString(), Role = role, TokenHash = ApiHost.Unique("equipo"), CreatedAt = Opened };
+            var letter = role == DeviceRole.Counter ? "A" : null;
+            var device = new Device
+            {
+                Name = role.ToString(),
+                Role = role,
+                Letter = letter,
+                TokenHash = ApiHost.Unique("equipo"),
+                CreatedAt = Opened,
+            };
             db.Add(device);
-            _devices.Add(role, new AccessDevice(device.Id, device.Name, role));
+            _devices.Add(role, new AccessDevice(device.Id, device.Name, role, letter));
         }
 
         foreach (var (position, person) in people.Index())

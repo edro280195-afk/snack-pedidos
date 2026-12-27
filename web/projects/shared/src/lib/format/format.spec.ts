@@ -1,4 +1,4 @@
-import { formatMoney, formatTime, monthName, weekdayName } from './format';
+import { formatDateTime, formatMoney, formatTime, monthName, weekdayName } from './format';
 
 describe('Cómo se escriben cantidades y fechas', () => {
   it.each([
@@ -16,6 +16,12 @@ describe('Cómo se escriben cantidades y fechas', () => {
 
     expect(formatTime(at, 'America/Matamoros').replace(/\s/g, ' ')).toBe('8:05 p.m.');
     expect(formatTime(at, 'America/Tijuana').replace(/\s/g, ' ')).toBe('6:05 p.m.');
+  });
+
+  it('lo de otro día lleva su fecha, también en la hora de la tienda', () => {
+    const at = '2026-12-27T02:05:00Z';
+
+    expect(formatDateTime(at, 'America/Matamoros').replace(/\s/g, ' ')).toBe('26 dic, 8:05 p.m.');
   });
 
   it('el mes y el día no se recorren por la zona horaria', () => {

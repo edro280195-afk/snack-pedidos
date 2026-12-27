@@ -4,77 +4,28 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { apiInterceptor } from '../api/api.interceptor';
-import { DeviceRole, Me, MeDevice, MePerson, Permission } from '../api/types';
+import { Me } from '../api/types';
 import { API_URL } from '../api-base-url';
 import { routes } from '../app.routes';
 import { CUSTOMER_PAGE_URL } from '../customer-url';
+import { TabletVault } from '../native/tablet-vault';
+import { SafeStore } from '../session/safe-store';
 import { Session } from '../session/session';
 import { LiveChanges } from '../shop/live-changes';
+import { ShopVault } from '../shop/shop-vault';
+import { MemorySafe } from './memory-safe';
+import { NodeDatabases } from './node-database';
+
+export { cashier, device, manager, me, NOBODY, person } from './people';
 
 export const API = 'https://api.ejemplo.test';
 
-const OWNER_PERMISSIONS: readonly Permission[] = [
-  'sell',
-  'manage_operation',
-  'see_reports',
-  'manage_business',
-];
-
-export function person(changes: Partial<MePerson> = {}): MePerson {
-  return {
-    id: 'persona-ana',
-    name: 'Ana',
-    color: 'elote',
-    role: 'owner',
-    signedInWith: 'password',
-    hasUser: true,
-    hasPin: true,
-    mustChangePassword: false,
-    permissions: OWNER_PERMISSIONS,
-    ...changes,
-  };
-}
-
-export const cashier = (changes: Partial<MePerson> = {}): MePerson =>
-  person({
-    id: 'persona-beto',
-    name: 'Beto',
-    role: 'cashier',
-    signedInWith: 'pin',
-    hasUser: false,
-    permissions: ['sell'],
-    ...changes,
-  });
-
-export const manager = (changes: Partial<MePerson> = {}): MePerson =>
-  person({
-    id: 'persona-luis',
-    name: 'Luis',
-    role: 'manager',
-    permissions: ['sell', 'manage_operation', 'see_reports'],
-    ...changes,
-  });
-
-export const device = (role: DeviceRole): MeDevice => ({
-  id: `equipo-${role}`,
-  name: 'Barra',
-  role,
-});
-
-export const NOBODY: Me = { business: null, device: null, person: null };
-
-export function me(changes: Partial<Me>): Me {
-  return {
-    business: {
-      name: 'Elotes Luna',
-      slug: 'elotes-luna',
-      timezone: 'America/Matamoros',
-      pinEnabled: true,
-    },
-    device: null,
-    person: null,
-    ...changes,
-  };
+/** Lo que queda en la tableta aunque se reinicie. */
+export interface Tablet {
+  readonly safe: MemorySafe;
+  readonly databases: NodeDatabases;
+  /** Se abre sin internet. */
+  readonly offline?: boolean;
 }
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
@@ -90,7 +41,8 @@ export class AppHost {
     readonly announce: () => void,
   ) {}
 
-  static async open(path: string, current: Me): Promise<AppHost> {
+  /** Con almacén seguro es la app instalada en una tableta; sin él, un navegador. */
+  static async open(path: string, current: Me, tablet: Tablet | null = null): Promise<AppHost> {
     // jsdom conoce <dialog>, pero no sabe abrirlo.
     HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement): void {
       this.setAttribute('open', '');
@@ -103,6 +55,12 @@ export class AppHost {
         provideRouter(routes, withComponentInputBinding()),
         { provide: API_URL, useValue: API },
         { provide: CUSTOMER_PAGE_URL, useValue: 'https://pedido.ejemplo.test' },
+        ...(tablet === null
+          ? []
+          : [
+              { provide: SafeStore, useValue: tablet.safe },
+              { provide: ShopVault, useValue: new TabletVault(tablet.databases.open) },
+            ]),
         {
           provide: LiveChanges,
           useValue: {
@@ -123,7 +81,12 @@ export class AppHost {
     const host = new AppHost(harness, () => {
       notify();
     });
-    await host.answer('GET', '/api/auth/me', current);
+    if (tablet?.offline === true) {
+      host.fail('GET', '/api/auth/me');
+    } else {
+      await host.answer('GET', '/api/auth/me', current);
+    }
+
     await opening;
     await host.settle();
     return host;
@@ -159,6 +122,11 @@ export class AppHost {
     call.flush(body);
     await this.settle();
     return call.request.body;
+  }
+
+  /** Sin internet. */
+  fail(method: string, path: string): void {
+    this.http.expectOne({ method, url: API + path }).error(new ProgressEvent('error'));
   }
 
   async reject(

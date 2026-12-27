@@ -1,6 +1,8 @@
 <app-sheet
   [wide]="true"
-  [heading]="'Pedido ' + order().folio + (order().customerName ? ', ' + order().customerName : '')"
+  [heading]="
+    'Pedido ' + (order() | orderNumber) + (order().customerName ? ', ' + order().customerName : '')
+  "
   (closed)="closed.emit()"
 >
   <div class="body">
@@ -57,7 +59,13 @@
     <aside>
       @if (order().publicToken; as token) {
         <app-order-qr [token]="token" />
-        <p>Que lo escanee para ver su pedido</p>
+        <p>
+          {{
+            shop.online()
+              ? 'Que lo escanee para ver su pedido'
+              : 'Que lo escanee. Abre al volver el internet'
+          }}
+        </p>
       }
     </aside>
   </div>

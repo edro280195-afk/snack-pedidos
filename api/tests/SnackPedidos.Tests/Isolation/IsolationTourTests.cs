@@ -11,6 +11,7 @@ using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Devices;
+using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Platform;
@@ -72,6 +73,10 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["GET /api/device/ping"] = _ => Harmless("/api/device/ping"),
         ["GET /api/device/snapshot"] = _ => Harmless("/api/device/snapshot"),
         ["GET /api/device/changes"] = _ => Harmless("/api/device/changes", query: "since=0"),
+
+        ["POST /api/device/live-pass"] = _ => Harmless("/api/device/live-pass"),
+        ["POST /api/device/connectivity"] = _ => Harmless("/api/device/connectivity", new ConnectivityRequest(
+            [new(Guid.CreateVersion7(), DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow, 3)])),
 
         ["GET /api/device/orders/{id:guid}/history"] = b => Rejected($"/api/device/orders/{b.OrderId}/history"),
 

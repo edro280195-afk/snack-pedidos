@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Domain.Access;
+using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
 
 namespace SnackPedidos.Api.Commands;
@@ -12,19 +13,16 @@ internal static partial class OrderCommands
     {
         if (payload.OrderId == Guid.Empty || payload.Folio <= 0 || !PublicTokenFormat().IsMatch(payload.PublicToken)
             || !CommandText.TryClean(payload.CustomerName, CommandText.MaxCustomerName, out var customerName)
+            || !(payload.FolioLetter is null || CounterLetters.IsValid(payload.FolioLetter))
             || !TryReadPayments(payload.Payments, out var payments))
         {
             return Rejections.InvalidPayload;
         }
 
+        // La venta ya ocurrió. Si el día en que se tomó ya se cortó, o se unió al de otro mostrador, entra al que está abierto.
         if (await scope.FindOpenDayAsync(cancellationToken) is not { } day)
         {
             return Rejections.DayNotOpen;
-        }
-
-        if (day.Id != payload.SalesDayId)
-        {
-            return Rejections.DayClosed;
         }
 
         var orders = scope.Db.Set<CustomerOrder>();
@@ -41,13 +39,13 @@ internal static partial class OrderCommands
 
         // El número choca si la tableta perdió su cuenta. La venta ya ocurrió: se queda, con el siguiente número libre.
         var dayOrders = orders.Where(order => order.SalesDayId == day.Id);
-        var folio = await dayOrders.AnyAsync(order => order.Folio == payload.Folio, cancellationToken)
+        var folio = await dayOrders.AnyAsync(order => order.Folio == payload.Folio && order.FolioLetter == payload.FolioLetter, cancellationToken)
             ? await dayOrders.MaxAsync(order => order.Folio, cancellationToken) + 1
             : payload.Folio;
 
         var actor = await scope.GetActorAsync(cancellationToken);
         var ticket = OrderTicket.Start(
-            new NewOrder(payload.OrderId, day.Id, folio, payload.PublicToken, customerName, day.IsPractice), actor);
+            new NewOrder(payload.OrderId, day.Id, folio, payload.FolioLetter, payload.PublicToken, customerName, day.IsPractice), actor);
         if (ticket.AddItems(items, payments, day.Id, actor) is { } problem)
         {
             return problem;

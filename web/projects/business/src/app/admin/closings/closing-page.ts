@@ -3,9 +3,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import {
   dayLabel,
+  formatDateTime,
   formatMoney,
   formatTime,
   Icon,
+  orderNumber,
   subtractMoney,
   sumMoney,
   weekdayName,
@@ -53,7 +55,7 @@ export class ClosingPage {
         ],
         payments: day.payments.map((payment) => ({
           ...payment,
-          order: `${String(payment.folio)} ${payment.customerName ?? ''}`.trim(),
+          order: `${orderNumber(payment)} ${payment.customerName ?? ''}`.trim(),
           from: payment.orderDate && dayLabel({ labelDate: payment.orderDate, sequence: 1 }),
           method: METHOD_NAMES[payment.method],
         })),
@@ -67,8 +69,12 @@ export class ClosingPage {
   protected readonly money = formatMoney;
   protected readonly total = total;
 
+  /** Lo vendido sin internet que llegó cuando su día ya se había cortado lleva también su fecha. */
   protected time(at: string): string {
-    return formatTime(at, this.timezone);
+    const openedAt = this.day()?.opened.at;
+    return openedAt !== undefined && Date.parse(at) < Date.parse(openedAt)
+      ? formatDateTime(at, this.timezone)
+      : formatTime(at, this.timezone);
   }
 
   protected where(moment: ClosingMoment): string {

@@ -1,93 +1,7 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
-import { API_URL } from '../api-base-url';
-import { Session } from '../session/session';
-import { FakeShop } from '../testing/fake-shop';
-import { LiveChanges } from './live-changes';
-import { Change, ShopStore } from './shop-store';
-
-const OPEN: Change = {
-  type: 'day.open',
-  payload: { salesDayId: 'dia', openingCash: 500 },
-};
-
-const sell = (orderId: string): Change => ({
-  type: 'order.create',
-  payload: {
-    orderId,
-    salesDayId: 'dia',
-    folio: 1,
-    publicToken: 'enlace',
-    items: [{ itemId: `${orderId}-a`, productId: '@chips', optionIds: [], unitPrice: 40 }],
-  },
-});
-
-/** El estado de la tableta contra un servidor en memoria, con el reloj en la mano. */
-class StoreHost {
-  readonly server: FakeShop;
-  readonly store: ShopStore;
-  private notify: (revision: number | null) => void = () => undefined;
-
-  constructor(server?: FakeShop) {
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([]),
-        { provide: API_URL, useValue: 'https://api.ejemplo.test' },
-        {
-          provide: Session,
-          useValue: {
-            person: signal({ id: '@owner' }),
-            device: signal({ id: 'barra', role: 'counter' }),
-          },
-        },
-        {
-          provide: LiveChanges,
-          useValue: {
-            connect: (onChange: (revision: number | null) => void) => {
-              this.notify = onChange;
-              return () => undefined;
-            },
-          },
-        },
-      ],
-    });
-    this.server = new FakeShop(TestBed.inject(HttpTestingController), server?.state);
-    this.store = TestBed.inject(ShopStore);
-  }
-
-  async start(): Promise<void> {
-    const starting = this.store.start();
-    await this.run(0);
-    await starting;
-  }
-
-  /** Avanza el reloj contestando lo que se vaya pidiendo. */
-  async run(milliseconds: number): Promise<void> {
-    for (let passed = 0; passed <= milliseconds; passed += 500) {
-      await this.serve();
-      if (passed + 500 <= milliseconds) {
-        await vi.advanceTimersByTimeAsync(500);
-      }
-    }
-  }
-
-  announce(): void {
-    this.notify(this.server.state.revision);
-  }
-
-  private async serve(): Promise<void> {
-    do {
-      await vi.advanceTimersByTimeAsync(0);
-    } while (this.server.serve());
-  }
-}
+import { OPEN, sell, StoreHost } from '../testing/store-host';
+import { ShopStore } from './shop-store';
 
 describe('Estado del mostrador', () => {
   beforeEach(() => {
@@ -159,8 +73,13 @@ describe('Estado del mostrador', () => {
     host.server.network = 'down';
     await host.run(10_000);
     expect(host.store.online()).toBe(true);
-
+    host.server.network = 'ok';
     await host.run(10_000);
+    expect(host.store.online()).toBe(true);
+    expect(host.server.outages).toHaveLength(0);
+
+    host.server.network = 'down';
+    await host.run(12_000);
     expect(host.store.online()).toBe(false);
   });
 
@@ -172,7 +91,8 @@ describe('Estado del mostrador', () => {
     await before.run(0);
     before.store.stop();
 
-    const after = new StoreHost(before.server);
+    const after = new StoreHost({ server: before.server });
+    after.server.network = 'ok';
     await after.start();
 
     expect(after.server.state.day?.id).toBe('dia');

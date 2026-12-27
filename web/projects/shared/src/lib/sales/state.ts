@@ -44,6 +44,8 @@ export interface Person {
   readonly hasPin: boolean;
   readonly permissions: readonly Permission[];
   readonly checkedInAt: string | null;
+  /** Cambia con su PIN o su contraseña. Dice si lo que la tableta recuerda de esa persona todavía sirve. */
+  readonly accessStamp: string | null;
 }
 
 export interface Catalog {
@@ -137,6 +139,8 @@ export interface Order {
   readonly id: string;
   readonly salesDayId: string;
   readonly folio: number;
+  /** La del mostrador que lo tomó sin internet, si había más de uno. */
+  readonly folioLetter: string | null;
   readonly customerName: string | null;
   readonly status: OrderStatus;
   readonly publicToken: string | null;

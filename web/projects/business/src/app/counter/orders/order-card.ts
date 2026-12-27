@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatMoney, isActive, Order } from 'shared';
+import { formatMoney, isActive, Order, OrderNumberPipe } from 'shared';
 import { ItemPhoto } from '../../shop/item-photo';
 import { minutesSince } from '../../shop/minutes';
 import { pendingRequests } from '../../shop/requests';
@@ -19,13 +19,13 @@ const STEP_NAMES: Readonly<Record<OrderStep, string>> = {
 /** Un pedido de Abiertos: se reconoce por número, nombre y fotos. */
 @Component({
   selector: 'app-order-card',
-  imports: [ItemPhoto, RouterLink],
+  imports: [ItemPhoto, OrderNumberPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './order-card.css',
   template: `
     <article [class.ready]="order().status === 'ready'">
       <header>
-        <strong class="folio">{{ order().folio }}</strong>
+        <strong class="folio">{{ order() | orderNumber }}</strong>
         <span class="who">
           <b>{{ order().customerName || 'Sin nombre' }}</b>
           <small>{{ situation() }}</small>
@@ -122,9 +122,11 @@ export class OrderCard {
     }
   });
 
-  protected readonly step = computed(() =>
-    nextStep(this.order(), !this.shop.hasKitchen() && this.shop.can('prepare')),
+  /** Sin internet, la pantalla de Cocina no se entera: se marca aquí. */
+  private readonly marksHere = computed(
+    () => (!this.shop.hasKitchen() || !this.shop.online()) && this.shop.can('prepare'),
   );
+  protected readonly step = computed(() => nextStep(this.order(), this.marksHere()));
   protected readonly stepNames = STEP_NAMES;
   protected readonly canEdit = computed(
     () =>

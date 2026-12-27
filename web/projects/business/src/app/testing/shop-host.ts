@@ -1,6 +1,7 @@
+import { TestBed } from '@angular/core/testing';
 import { ShopState } from 'shared';
-import { Change } from '../shop/shop-store';
-import { AppHost, device, me, person } from './app-host';
+import { Change, ShopStore } from '../shop/shop-store';
+import { AppHost, device, me, person, Tablet } from './app-host';
 import { EXAMPLE_SHOP, FakeShop } from './fake-shop';
 
 /** El mostrador o la cocina completos, usados como los usa la gente: tocando lo que se ve. */
@@ -19,6 +20,9 @@ export class ShopHost {
       readonly staffId?: string;
       readonly path?: string;
       readonly role?: 'counter' | 'kitchen';
+      /** La app instalada: se vende sin internet. */
+      readonly tablet?: Tablet;
+      readonly shop?: FakeShop;
     } = {},
   ): Promise<ShopHost> {
     const state = { ...EXAMPLE_SHOP, ...options.state };
@@ -39,8 +43,18 @@ export class ShopHost {
           permissions: staff.permissions,
         }),
       }),
+      options.tablet,
     );
-    const host = new ShopHost(app, new FakeShop(app.http, state, role));
+    const shop = options.shop ?? new FakeShop(app.http, state, role);
+    shop.http = app.http;
+    const host = new ShopHost(app, shop);
+    if (options.tablet) {
+      // En la app instalada los pedidos están al día desde que se abre, antes de que alguien entre.
+      const starting = TestBed.inject(ShopStore).start();
+      await host.settle();
+      await starting;
+    }
+
     await host.settle();
     return host;
   }
@@ -99,6 +113,15 @@ export class ShopHost {
   async type(keys: string): Promise<void> {
     await this.app.pressPin(keys);
     await this.settle();
+  }
+
+  /** Se va o vuelve el internet, y la app ya se dio cuenta. */
+  async setNetwork(network: 'ok' | 'down'): Promise<void> {
+    this.shop.network = network;
+    for (let signal = 0; signal < 2; signal++) {
+      window.dispatchEvent(new Event(network === 'ok' ? 'online' : 'offline'));
+      await this.settle();
+    }
   }
 
   isDisabled(label: string): boolean {

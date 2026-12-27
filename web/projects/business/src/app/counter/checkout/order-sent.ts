@@ -7,6 +7,7 @@ import {
   output,
 } from '@angular/core';
 import { formatMoney } from 'shared';
+import { ShopStore } from '../../shop/shop-store';
 import { Sheet } from '../../ui/sheet';
 import { OrderQr } from '../order-qr';
 
@@ -70,10 +71,14 @@ const CLOSES_AFTER_MS = 20_000;
     }
   `,
   template: `
-    <app-sheet [wide]="true" heading="Pedido enviado" (closed)="closed.emit()">
+    <app-sheet
+      [wide]="true"
+      [heading]="shop.online() ? 'Pedido enviado' : 'Pedido guardado'"
+      (closed)="closed.emit()"
+    >
       <div class="body">
         <div>
-          <p class="number">{{ folio() }}</p>
+          <p class="number">{{ number() }}</p>
           <p class="name">{{ name() || 'Sin nombre' }}</p>
           @if (change() > 0) {
             <p class="change">Dale {{ money(change()) }} de cambio</p>
@@ -81,7 +86,13 @@ const CLOSES_AFTER_MS = 20_000;
         </div>
         <div class="qr">
           <app-order-qr [token]="token()" />
-          <p>Que lo escanee para ver su pedido</p>
+          <p>
+            {{
+              shop.online()
+                ? 'Que lo escanee para ver su pedido'
+                : 'Que lo escanee. Abre al volver el internet'
+            }}
+          </p>
         </div>
       </div>
       <button type="button" class="button button-primary" (click)="closed.emit()">
@@ -91,12 +102,13 @@ const CLOSES_AFTER_MS = 20_000;
   `,
 })
 export class OrderSent {
-  readonly folio = input.required<number>();
+  readonly number = input.required<string>();
   readonly name = input.required<string>();
   readonly change = input.required<number>();
   readonly token = input.required<string>();
   readonly closed = output();
 
+  protected readonly shop = inject(ShopStore);
   protected readonly money = formatMoney;
 
   constructor() {

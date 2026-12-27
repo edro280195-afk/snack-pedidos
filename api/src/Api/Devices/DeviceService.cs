@@ -33,6 +33,7 @@ public sealed class DeviceService(
                 {
                     Name = await SuggestNameAsync(role, token),
                     Role = role,
+                    Letter = role == DeviceRole.Counter ? await FindFreeLetterAsync(token) : null,
                     TokenHash = secret.Hash,
                     CreatedAt = clock.GetUtcNow(),
                 };
@@ -83,6 +84,15 @@ public sealed class DeviceService(
         return Enumerable.Range(1, taken.Count + 1)
             .Select(number => number == 1 ? name : $"{name} {number}")
             .First(candidate => !taken.Contains(candidate, StringComparer.CurrentCultureIgnoreCase));
+    }
+
+    private async Task<string> FindFreeLetterAsync(CancellationToken cancellationToken)
+    {
+        var taken = await db.Set<Device>()
+            .Where(device => device.Role == DeviceRole.Counter && device.RevokedAt == null)
+            .Select(device => device.Letter)
+            .ToListAsync(cancellationToken);
+        return CounterLetters.All.First(letter => !taken.Contains(letter));
     }
 
     private async Task<bool> RevokeInTransactionAsync(Guid deviceId, CancellationToken cancellationToken)

@@ -64,6 +64,7 @@ const DETAIL: ClosingDetail = {
     {
       id: 'pago',
       folio: 12,
+      folioLetter: null,
       orderDate: null,
       customerName: 'Lupita',
       kind: 'payment',
@@ -143,6 +144,22 @@ describe('Cortes', () => {
     expect(app.text).toMatch(/12 Lupita\s*\$200\s*Pagó con \$500, cambio \$300/);
     expect(app.text).toContain('Al cerrar, segundo conteo');
     expect(app.page.querySelectorAll('.tag.attention')).toHaveLength(1);
+  });
+
+  it('lo vendido sin internet que llegó tarde lleva la fecha en que se vendió', async () => {
+    const app = await AppHost.open('/administrar/cortes/corte-26', me({ person: manager() }));
+    const [payment] = DETAIL.payments;
+    const late = { ...payment, id: 'tarde', createdAt: '2026-12-26T05:40:00Z' };
+    await app.answer('GET', '/api/admin/closings/corte-26', {
+      ...DETAIL,
+      payments: [late, payment],
+    });
+
+    const [first, second] = Array.from(app.page.querySelectorAll('td:first-child')).filter((cell) =>
+      /[ap]\.m\./.test(cell.textContent),
+    );
+    expect(first.textContent).toMatch(/^25 dic, 11:40\sp\.m\.$/);
+    expect(second.textContent).not.toContain('dic');
   });
 
   it('con el día abierto no adelanta lo que debe haber', async () => {

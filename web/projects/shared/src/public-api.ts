@@ -1,12 +1,19 @@
+export { OFFLINE_PERMISSIONS } from './lib/access/offline-permissions';
 export type { DeviceRole, Permission, StaffRole } from './lib/access/roles';
 export { APP_NAME } from './lib/app-name';
 export { Brand } from './lib/brand/brand';
-export { formatMoney, formatTime, monthName, weekdayName } from './lib/format/format';
+export {
+  formatMoney,
+  formatDateTime,
+  formatTime,
+  monthName,
+  weekdayName,
+} from './lib/format/format';
 export { Icon } from './lib/icon/icon';
 export type { IconName } from './lib/icon/icons';
 export { DRAWINGS } from './lib/product-photo/drawings';
 export type { Drawing } from './lib/product-photo/drawings';
-export { ProductPhoto } from './lib/product-photo/product-photo';
+export { PHOTO_WIDTHS, ProductPhoto } from './lib/product-photo/product-photo';
 export { applyCommand } from './lib/sales/apply-command';
 export type { CommandOutcome } from './lib/sales/apply-command';
 export { expectedTotals, sameTotals } from './lib/sales/cash-rules';
@@ -24,7 +31,8 @@ export {
   unitPrice,
 } from './lib/sales/money';
 export { describeOptions, isActive, isPastUndo, optionLabel } from './lib/sales/order-rules';
-export { compareArrival, countAhead, nextFolio } from './lib/sales/queue-rules';
+export { OrderNumberPipe } from './lib/sales/order-number.pipe';
+export { compareArrival, countAhead, nextFolio, orderNumber } from './lib/sales/queue-rules';
 export { REJECTIONS } from './lib/sales/rejections';
 export type { RejectionCode } from './lib/sales/rejections';
 export type * from './lib/sales/state';

@@ -10,6 +10,7 @@ public enum CredentialKind : byte
     Session = 1,
     Device = 2,
     BusinessChoice = 3,
+    LivePass = 4,
 }
 
 /// <summary>Lo que se entrega una vez (<see cref="Token"/>) y lo único que se guarda (<see cref="Hash"/>).</summary>
@@ -26,6 +27,7 @@ public sealed class CredentialService(AccessKeys keys)
     private const int SecretLength = 32;
     private const int CredentialLength = 1 + 16 + SecretLength;
     private const int ChoiceLength = 1 + 16 + 8 + 1;
+    private const int LivePassLength = 1 + 16 + 16 + 8;
 
     public (IssuedSecret Secret, byte[] Raw) NewSecret()
     {
@@ -74,6 +76,30 @@ public sealed class CredentialService(AccessKeys keys)
         var expiresAt = BinaryPrimitives.ReadInt64BigEndian(content.AsSpan(17, 8));
         return expiresAt > now.ToUnixTimeSeconds() ? (new Guid(content.AsSpan(1, 16)), content[25] == 1) : null;
     }
+
+    /// <summary>Pase breve para que un equipo abra su conexión en vivo sin poner su credencial en la dirección.</summary>
+    public string IssueLivePass(Guid businessId, Guid deviceId, DateTimeOffset expiresAt)
+    {
+        Span<byte> content = stackalloc byte[LivePassLength];
+        content[0] = (byte)CredentialKind.LivePass;
+        businessId.TryWriteBytes(content[1..17]);
+        deviceId.TryWriteBytes(content[17..33]);
+        BinaryPrimitives.WriteInt64BigEndian(content[33..], expiresAt.ToUnixTimeSeconds());
+        return Sign(content);
+    }
+
+    public (Guid BusinessId, Guid DeviceId)? ReadLivePass(string? token, DateTimeOffset now) =>
+        Open(token, LivePassLength) is { } content && content[0] == (byte)CredentialKind.LivePass
+            && BinaryPrimitives.ReadInt64BigEndian(content.AsSpan(33)) > now.ToUnixTimeSeconds()
+                ? (new Guid(content.AsSpan(1, 16)), new Guid(content.AsSpan(17, 16)))
+                : null;
+
+    /// <summary>
+    /// Cambia cuando cambia el PIN o la contraseña de alguien, y no dice nada de ellos. Una tableta lo compara para saber
+    /// si lo que recuerda de esa persona, para cuando no hay internet, sigue sirviendo.
+    /// </summary>
+    public string StampOf(string? pinHash, Guid? userId, DateTimeOffset? passwordChangedAt) =>
+        Fingerprint(Encoding.UTF8.GetBytes($"stamp:{pinHash}:{userId}:{passwordChangedAt?.ToUnixTimeMilliseconds()}"))[..16];
 
     /// <summary>Huella de un secreto que llega como texto: enlaces de un solo uso y teles por vincular.</summary>
     public string? FingerprintOf(string? token) =>

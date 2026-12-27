@@ -377,8 +377,8 @@ Funciona en tableta, computadora y celular. Requiere internet.
 
 - Empieza en 1 con cada apertura.
 - Lo asigna la tableta de mostrador, para vender sin internet. Puede haber **los mostradores que quieran** y todos siguen la misma cuenta.
-- El servidor exige que no se repita en el día. Si choca, asigna el siguiente y regresa el corregido.
-- Sin internet y con más de un mostrador, el número lleva la letra de la tableta: "B12". Así dos clientes nunca oyen el mismo (sección 13).
+- El servidor exige que no se repita en el día, contando la letra. Si choca, asigna el siguiente, regresa el corregido y la tableta avisa: "El pedido 12 ahora es el 13".
+- Sin internet y con más de un mostrador, el número lleva la letra de la tableta: "B12". Así dos clientes nunca oyen el mismo (sección 13). La letra se asigna al vincular la tableta y no se repite entre los mostradores activos del negocio.
 
 ### Dinero
 
@@ -582,7 +582,7 @@ Reglas:
 Notas:
 
 - **.NET 11 tiene soporte hasta el 14 de noviembre de 2028.** Conviene pasar a .NET 12 (LTS) cuando salga, a finales de 2027.
-- Node 22.22.3 sirve para Angular 22, pero la herramienta de Capacitor 9 pide **Node 24 o posterior**. Hay que actualizarlo antes de la Fase 6.
+- La web usa **Node 24**, que es lo que pide la herramienta de Capacitor 9. `pnpm` lo descarga solo, sin cambiar el Node de la computadora.
 - Deja que Angular CLI fije la versión de TypeScript.
 - **La base está en Ohio (`us-east-2`), así que la API se crea en la región Ohio de Render.** Render no permite cambiar la región después.
 - La API escucha en `0.0.0.0` y en el puerto de la variable `PORT`.
@@ -656,7 +656,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `user_session` | `user_id`, `staff_member_id`, `device_id`, `method` (contraseña o PIN), `token_hash`, `expires_at`, `revoked_at` |
 | `pin_attempt` | `staff_member_id`, `device_id`, `failed_attempts`, `locked_until` |
 | `password_reset` | `user_id`, `token_hash`, `expires_at`, `used_at`. Sin `business_id`. |
-| `device` | `name`, `role`, `token_hash`, `last_seen_at`, `revoked_at` |
+| `device` | `name`, `role`, `letter`, `token_hash`, `last_seen_at`, `revoked_at` |
 | `pairing_request` | `code_hash`, `secret_hash`, `expires_at`, `approved_at`, `claimed_at`, `device_id`. Su `business_id` es nulo hasta que se aprueba. |
 
 ### Menú
@@ -677,7 +677,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `sales_day` | `label_date`, `sequence`, `opened_at`, `opened_by`, `opened_device_id`, `opened_signed_in`, `opening_cash`, `closed_at`, `closed_by`, `closed_device_id`, `closed_signed_in`, `expected_cash`, `counted_cash`, `expected_card`, `counted_card`, `expected_transfer`, `counted_transfer`, `difference_reason`, `left_for_next`, `is_practice` |
 | `cash_count` | `sales_day_id`, `kind` (`opening`, `closing`), `attempt`, `denomination`, `quantity` |
 | `cash_movement` | `sales_day_id`, `kind` (`in`, `out`), `reason`, `amount`, `staff_member_id`, `device_id`, `signed_in`, `created_at` |
-| `customer_order` | `sales_day_id`, `folio int`, `customer_name`, `status`, `public_token`, `balance`, `revision bigint`, `created_by`, `cancel_reason`, `created_at`, `first_done_at`, `ready_at`, `delivered_at`, `cancelled_at`, `is_practice` |
+| `customer_order` | `sales_day_id`, `folio int`, `folio_letter`, `customer_name`, `status`, `public_token`, `balance`, `revision bigint`, `created_by`, `cancel_reason`, `created_at`, `first_done_at`, `ready_at`, `delivered_at`, `cancelled_at`, `is_practice` |
 | `order_item` | `order_id`, `sort_order`, `product_id`, `category_id`, `product_name`, `photo_id`, `unit_price`, `source` (`counter`, `customer`), `added_later`, `changed_at`, `previous_summary`, `request_state` (`none`, `pending`, `accepted`, `rejected`), `reject_reason`, `created_at`, `done_at`, `done_changed_at`, `cancelled_at`, `cancel_reason`, `cancel_seen_at` |
 | `order_item_option` | `order_item_id`, `option_item_id`, `sort_order`, `name`, `kind`, `price_delta` |
 | `payment` | `order_id`, `sales_day_id`, `kind` (`payment`, `refund`), `method` (`cash`, `card`, `transfer`), `amount`, `tendered`, `change_given`, `verified_at`, `voided_at`, `staff_member_id`, `device_id`, `signed_in`, `created_at` |
@@ -722,7 +722,7 @@ Detalles que importan:
 
 - **Cada unidad es un renglón.** Dos elotes son dos `order_item`, para marcarlos por separado.
 - `unit_price` ya incluye las opciones. Nombres y precios se copian al pedido; no se leen del menú después.
-- Únicos: `(business_id, sales_day_id, folio)`, `(business_id, label_date, sequence)`, `(business_id, public_token)` y `(business_id, command_id)`. Que el comando sea único **por negocio** evita que uno reciba el resultado de otro.
+- Únicos: `(business_id, sales_day_id, folio_letter, folio)` (sin letra también cuenta como un valor), `(business_id, label_date, sequence)`, `(business_id, public_token)` y `(business_id, command_id)`. Que el comando sea único **por negocio** evita que uno reciba el resultado de otro.
 - Un índice único parcial garantiza un solo `sales_day` abierto por negocio.
 - `customer_order.balance` lo escribe la misma función que decide el estado. Sirve para encontrar qué pedidos deben algo sin sumar sus pagos.
 - `signed_in` dice si esa persona tenía su sesión abierta en ese equipo a esa hora.
@@ -754,7 +754,7 @@ Todo cambio de pedido o de caja viaja así:
 | `day.open` | `salesDayId`, `openingCash`, `counts[]`, `offline` | Ya hay un día abierto, la persona no entró en esa tableta, o el plan está suspendido. Lo segundo y lo tercero, solo con internet |
 | `day.close` | `salesDayId`, `countedCash`, `countedCard`, `countedTransfer`, `leftForNext`, `differenceReason`, `counts[]`, `offline` | Hay pedidos sin cerrar, saldos o transferencias por revisar, hay diferencia sin motivo, o la persona no entró en esa tableta y hay internet |
 | `cash.move` | `movementId`, `kind`, `reason`, `amount` | No hay día abierto o el monto no es mayor que cero |
-| `order.create` | `orderId`, `salesDayId`, `folio`, `publicToken`, `customerName`, `items[]`, `payments[]` | No hay productos o no hay día abierto |
+| `order.create` | `orderId`, `salesDayId`, `folio`, `folioLetter`, `publicToken`, `customerName`, `items[]`, `payments[]` | No hay productos o no hay día abierto |
 | `order.addItems` | `orderId`, `items[]`, `payments[]` | Está entregado o cancelado |
 | `order.deliver` | `orderId` | No está listo, o hay saldo pendiente o a favor |
 | `order.undoDeliver` | `orderId` | Pasaron más de 60 segundos o el día ya se cerró |
@@ -802,7 +802,8 @@ Reglas de aplicación:
 | `POST /api/device/link` | Vincula la tableta con la sesión del dueño |
 | `POST /api/device/pairing`, `POST /api/device/pairing/{id}/claim` | Código para la tele; entrega la credencial una sola vez, a quien presente el secreto |
 | `GET /api/device/people` | Nombres para "¿Quién eres?" |
-| `GET /api/device/ping` | Hora del servidor, revisión y última señal de cocina |
+| `GET /api/device/ping` | Hora del servidor, revisión, última señal de cocina y de los otros mostradores |
+| `POST /api/device/live-pass` | Pase corto para el tiempo real de la app instalada, que no puede mandar encabezados por ahí |
 | `GET /api/device/snapshot` | Negocio, menú, personas, día abierto y sus pedidos |
 | `GET /api/device/changes?since={revision}` | Lo que cambió desde esa revisión |
 | `POST /api/device/commands` | Hasta 100 comandos |
@@ -856,7 +857,7 @@ Si un equipo pide `changes` desde una revisión que no existe, por ejemplo tras 
 
 | Pantalla | Sin internet |
 |---|---|
-| Mostrador (app instalada) | Abre caja, toma pedidos, cobra, edita, entrega y hace corte. Todo queda en la tableta. |
+| Mostrador (app instalada) | Abre caja, toma pedidos, cobra, edita, entrega y hace corte. Todo queda en la tableta, aunque se reinicie. |
 | Cocina | Conserva los pedidos que ya tenía y permite marcarlos. **No recibe nuevos.** |
 | Tele | Muestra "Pregunta en el mostrador". |
 | Cliente | No se actualiza. El QR funciona en cuanto vuelve la conexión. |
@@ -865,26 +866,29 @@ Si un equipo pide `changes` desde una revisión que no existe, por ejemplo tras 
 
 ### Modo un solo equipo
 
-Cuando el mostrador pierde la conexión muestra: "Sin internet. Cocina no recibe pedidos." con el botón **"Ver cocina aquí"**. La misma tableta alterna entre Mostrador y Cocina con sus datos locales.
+Cuando el mostrador pierde la conexión muestra: "Sin internet. Cocina no recibe pedidos." con el botón **"Ver cocina aquí"**. La misma tableta alterna entre Mostrador y Cocina con sus datos locales. En Abiertos, cada pedido lleva además el botón **"Ya está listo"**, porque la pantalla de Cocina no se entera.
 
 ### Varios mostradores
 
 - Sin internet no se ven entre sí. Cada pedido nuevo lleva la letra de su tableta ("B12") y la conserva hasta que se entrega.
 - Si dos abrieron caja sin internet, vale la primera que se sincroniza. Las ventas de la otra se unen a ese día y su caja chica entra como dinero que entró, con motivo "Caja chica de Mostrador 2".
-- El corte sin internet solo se permite si es el único mostrador. Con internet, avisa si otro lleva rato sin conexión: "Mostrador 2 tiene ventas sin enviar".
+- El corte sin internet solo se permite si es el único mostrador. Con internet, avisa si otro que trabajó ese día lleva más de 2 minutos sin dar señal: "Mostrador 2 sin conexión. Puede tener ventas sin enviar.". Se puede seguir.
 - Una venta que llega cuando su día ya se cortó entra al día abierto, marcada con su fecha.
 
 Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "Todo al corriente".
 
 ### Implementación
 
-- La conexión se mide con `GET /api/device/ping` cada 10 segundos. `navigator.onLine` no sirve, porque puede haber Wi-Fi sin internet. Dos fallas seguidas significan sin conexión.
+- La conexión se mide con `GET /api/device/ping` cada 10 segundos. `navigator.onLine` no sirve, porque puede haber Wi-Fi sin internet. Si uno falla se repite a los 1.5 segundos; dos fallas seguidas significan sin conexión. Una señal que tarda más de 5 segundos cuenta como falla.
 - **En el navegador, sin la app instalada:** sin conexión no se toman pedidos. Lo que ya se había tocado se guarda en ese equipo y se manda solo al volver, siempre con el mismo `commandId` para no repetirlo.
-- Tablas locales: `local_order`, `local_day`, `local_catalog`, `local_photo`, `local_staff`, `outbox` y `meta`. Un comando se guarda en `outbox` y se aplica a los datos locales en la **misma transacción**.
+- Hay una base local por negocio, con cuatro tablas: `meta` (negocio, menú, personal, día), `local_order`, `outbox` y `refused`. Se guarda lo último que confirmó el servidor y, aparte, los comandos pendientes. Lo que se ve en pantalla **siempre se calcula** aplicando los segundos sobre lo primero, así que nunca se contradicen aunque la tableta se apague a la mitad.
+- Un comando queda en disco antes de que la pantalla diga que se hizo. Si no se pudo guardar, lo dice y no se aplica.
+- Las fotos del menú se bajan solas en sus tres medidas a la carpeta de la app, y se borran las que ya no se usan.
 - Las reglas de la sección 5 viven en `projects/shared` como funciones puras. Las mismas pruebas en JSON corren contra C# y TypeScript, para que servidor y tableta calculen igual.
 - El `outbox` se vacía en lotes de hasta 100, con esperas de 1, 2, 5, 10 y 30 segundos entre fallas.
-- Un comando rechazado al sincronizar no se pierde: se muestra en "Por revisar" con su motivo.
-- El PIN sin internet se valida contra una huella guardada en la tableta. Solo identifica a la persona: no da más permisos que los del equipo.
+- Un comando rechazado al sincronizar no se pierde: se muestra en "Por revisar" con su motivo. Ahí se vuelve a enviar o se descarta, y descartar pide confirmarlo.
+- El PIN sin internet se valida contra una huella guardada en el almacén seguro de Android. Solo entra quien ya lo usó en esa tableta, cinco fallas bloquean 15 minutos, y la huella deja de servir en cuanto cambia el PIN o se quita el acceso. Solo identifica a la persona: devolver dinero, cancelar lo entregado y ver diferencias esperan a que vuelva el internet y ponga su PIN.
+- Al volver el internet, quien entró sin él sigue trabajando y la barra le dice "Pon tu PIN". Lo que hizo mientras tanto queda "Sin confirmar".
 - Cada corte de internet se registra en `connectivity_event`.
 
 **Plan B para el negocio:** compartir internet desde un celular. Debe venir en la guía rápida.
@@ -894,7 +898,7 @@ Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "
 ## 14. Seguridad y datos personales
 
 - Contraseñas y PIN con hash y sal (PBKDF2). Credenciales de equipo y sesión: 256 bits aleatorios; el servidor solo guarda su huella.
-- En navegador, la sesión viaja en cookie `HttpOnly`, `Secure` y `SameSite=Lax`. En la app instalada se guarda en el almacén seguro de Android.
+- En navegador, la sesión viaja en cookie `HttpOnly`, `Secure` y `SameSite=Lax`. En la app instalada se guarda en el almacén seguro de Android y viaja en los encabezados `X-Session-Token` y `X-Device-Token`, que la API solo acepta desde el origen de la app instalada.
 - Desactivar una persona o un equipo corta su conexión de inmediato.
 - `public_token`: 128 bits aleatorios, nunca derivado del número. Deja de responder 12 horas después de cerrar el pedido.
 - Límites por IP en rutas públicas: 60 lecturas y 10 solicitudes por minuto. Cada negocio puede capturar 5 códigos de tele cada 10 minutos.
@@ -1098,6 +1102,7 @@ Sección 13.
 Sección 9.
 - **Primero, una prueba corta en un iPhone y un Android reales** del permiso, "Agregar a inicio" y la unión con Safari. Si algo no se comporta como se espera, se ajusta esta sección antes de construir.
 - Página en vivo, solicitudes, avisos y pasos para iPhone.
+- Lo que el cliente pida desde su página solo se acepta si algún mostrador dio señal hace poco. Si no, le dice que lo pida en el mostrador.
 
 **Listo cuando:** funciona en Safari y Chrome reales; el aviso llega una sola vez y en menos de 20 segundos; deshacer dentro de los 10 segundos lo evita; la misma persona en dos tiendas recibe solo lo de cada una; y la página pesa menos de 300 KB comprimida, sin contar fotos.
 

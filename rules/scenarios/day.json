@@ -225,7 +225,7 @@
   },
 
   {
-    "name": "No se vende en un día que ya cerró",
+    "name": "Lo vendido en un día que ya cerró entra al día abierto",
     "setup": ["day"],
     "steps": [
       {
@@ -259,8 +259,7 @@
               "unitPrice": 20.5
             }
           ]
-        },
-        "expect": "day_closed"
+        }
       },
       {
         "at": "21:02:00",
@@ -275,7 +274,49 @@
         "expect": "day_closed"
       }
     ],
-    "then": { "day": { "id": "@day2" }, "orders": [] }
+    "then": {
+      "day": { "id": "@day2" },
+      "orders": [{ "id": "@o1", "salesDayId": "@day2", "folio": 1 }]
+    }
+  },
+
+  {
+    "name": "Si ya hay un día abierto, lo que se abrió sin internet se une a ese",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:10:00",
+        "type": "day.open",
+        "payload": { "salesDayId": "@day2", "openingCash": 300 },
+        "expect": "day_already_open"
+      },
+      {
+        "at": "20:11:00",
+        "type": "day.open",
+        "payload": { "salesDayId": "@day2", "openingCash": 300, "offline": true }
+      },
+      {
+        "at": "20:12:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o1",
+          "salesDayId": "@day2",
+          "folio": 1,
+          "items": [
+            {
+              "itemId": "@i1",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "day": { "id": "@day", "openingCash": 500, "movements": [] },
+      "orders": [{ "id": "@o1", "salesDayId": "@day" }]
+    }
   },
 
   {
@@ -447,6 +488,35 @@
           "expectedCash": 500,
           "countedCash": 480,
           "differenceReason": "Di mal el cambio"
+        }
+      }
+    }
+  },
+
+  {
+    "name": "Sin internet, un corte que no cuadró se guarda como se contó",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:30:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 480,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 0,
+          "offline": true
+        }
+      }
+    ],
+    "then": {
+      "day": null,
+      "lastDay": {
+        "totals": {
+          "expectedCash": 500,
+          "countedCash": 480,
+          "differenceReason": "Se cerró sin internet"
         }
       }
     }

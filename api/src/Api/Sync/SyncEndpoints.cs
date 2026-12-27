@@ -1,8 +1,11 @@
+using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Configuration;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Platform;
+using SnackPedidos.Infrastructure.Access;
+using SnackPedidos.Infrastructure.Persistence;
 
 namespace SnackPedidos.Api.Sync;
 
@@ -12,6 +15,9 @@ namespace SnackPedidos.Api.Sync;
 /// </summary>
 public static class SyncEndpoints
 {
+    private const int MaxConnectivityEvents = 100;
+    private static readonly TimeSpan LivePassLifetime = TimeSpan.FromMinutes(1);
+
     public static void MapSync(this IEndpointRouteBuilder routes)
     {
         var device = routes.MapGroup("/api/device").RequireDevice();
@@ -19,12 +25,55 @@ public static class SyncEndpoints
         device.MapGet("/snapshot", SnapshotAsync);
         device.MapGet("/changes", ChangesAsync);
         device.MapPost("/commands", CommandsAsync);
+        device.MapPost("/live-pass", LivePassFor);
+        device.MapPost("/connectivity", ConnectivityAsync);
         device.MapGet("/orders/{id:guid}/history", HistoryAsync).RequirePermission(Permission.Sell);
         routes.MapHub<DeviceHub>(DeviceHub.Path).RequireDevice();
     }
 
     private static async Task<IResult> PingAsync(StateReader state, CancellationToken cancellationToken) =>
         Results.Ok(await state.PingAsync(cancellationToken));
+
+    /// <summary>Lo usa la app instalada. El navegador se identifica solo, con su cookie.</summary>
+    private static LivePass LivePassFor(CurrentAccess access, CredentialService credentials, TimeProvider clock) =>
+        new(credentials.IssueLivePass(access.BusinessId, access.RequiredDevice.Id, clock.GetUtcNow() + LivePassLifetime));
+
+    /// <summary>Se avisa después, cuando ya volvió. Repetir el mismo aviso no lo registra dos veces.</summary>
+    private static async Task<IResult> ConnectivityAsync(
+        ConnectivityRequest request, CurrentAccess access, AppDbContext db, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        if (request.Events.Count is 0 or > MaxConnectivityEvents
+            || request.Events.Any(entry => entry is null || entry.Id == Guid.Empty || entry.PendingCommands < 0 || entry.CameBackAt < entry.WentOfflineAt)
+            || request.Events.DistinctBy(entry => entry.Id).Count() != request.Events.Count)
+        {
+            return Problems.Invalid("No se entendió el registro");
+        }
+
+        await db.InTransactionAsync(
+            async token =>
+            {
+                foreach (var entry in request.Events)
+                {
+                    // El reloj de la tableta puede ir adelantado.
+                    var cameBackAt = Earliest(entry.CameBackAt.ToUniversalTime(), now);
+                    var wentOfflineAt = Earliest(entry.WentOfflineAt.ToUniversalTime(), cameBackAt);
+                    await db.Database.ExecuteSqlAsync(
+                        $"""
+                        INSERT INTO connectivity_event (id, business_id, device_id, went_offline_at, came_back_at, pending_commands)
+                        VALUES ({entry.Id}, {access.BusinessId}, {access.RequiredDevice.Id}, {wentOfflineAt}, {cameBackAt}, {entry.PendingCommands})
+                        ON CONFLICT DO NOTHING
+                        """,
+                        token);
+                }
+
+                return request.Events.Count;
+            },
+            cancellationToken);
+        return Results.NoContent();
+    }
+
+    private static DateTimeOffset Earliest(DateTimeOffset one, DateTimeOffset other) => one < other ? one : other;
 
     private static async Task<IResult> SnapshotAsync(CurrentAccess access, StateReader state, CancellationToken cancellationToken) =>
         access.RequiredDevice.Role == DeviceRole.Tv

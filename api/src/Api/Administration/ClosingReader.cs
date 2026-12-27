@@ -99,7 +99,7 @@ public sealed class ClosingReader(AppDbContext db)
             join orderDay in db.Set<SalesDay>() on order.SalesDayId equals orderDay.Id
             where payment.SalesDayId == day.Id
             orderby payment.CreatedAt, payment.Id
-            select new { Payment = payment, order.Folio, order.CustomerName, OrderDayId = orderDay.Id, orderDay.LabelDate })
+            select new { Payment = payment, order.Folio, order.FolioLetter, order.CustomerName, OrderDayId = orderDay.Id, orderDay.LabelDate })
             .AsNoTracking()
             .ToListAsync(cancellationToken);
         var valid = payments.Select(row => row.Payment).Where(payment => payment.VoidedAt is null).ToList();
@@ -142,6 +142,7 @@ public sealed class ClosingReader(AppDbContext db)
                 .. payments.Select(row => new ClosingPayment(
                     row.Payment.Id,
                     row.Folio,
+                    row.FolioLetter,
                     row.OrderDayId == day.Id ? null : row.LabelDate,
                     row.CustomerName,
                     row.Payment.Kind,

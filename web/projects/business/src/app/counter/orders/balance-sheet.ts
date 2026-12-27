@@ -7,7 +7,7 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
-import { formatMoney, Order } from 'shared';
+import { formatMoney, Order, OrderNumberPipe } from 'shared';
 import { Change, ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
@@ -25,7 +25,7 @@ import { PaymentPanel } from '../checkout/payment-panel';
 /** Cobrar lo que falta de un pedido y, si ya está listo, entregarlo de una vez. */
 @Component({
   selector: 'app-balance-sheet',
-  imports: [PaymentPanel, ProblemNote, Sheet],
+  imports: [OrderNumberPipe, PaymentPanel, ProblemNote, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .total {
@@ -55,7 +55,7 @@ import { PaymentPanel } from '../checkout/payment-panel';
     }
   `,
   template: `
-    <app-sheet [heading]="'Cobrar pedido ' + order().folio" (closed)="close()">
+    <app-sheet [heading]="'Cobrar pedido ' + (order() | orderNumber)" (closed)="close()">
       <p class="total">{{ money(due()) }}</p>
       <app-payment-panel [(draft)]="payment" />
       <div class="actions">

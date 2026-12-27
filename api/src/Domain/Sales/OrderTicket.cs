@@ -45,6 +45,7 @@ public sealed class OrderTicket(CustomerOrder order, IEnumerable<TicketItem> ite
             Id = data.Id,
             SalesDayId = data.SalesDayId,
             Folio = data.Folio,
+            FolioLetter = data.FolioLetter,
             PublicToken = data.PublicToken,
             CustomerName = data.CustomerName,
             IsPractice = data.IsPractice,

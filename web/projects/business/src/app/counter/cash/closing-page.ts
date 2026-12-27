@@ -21,7 +21,7 @@ import { ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { NumberPad } from '../../ui/number-pad';
 import { ProblemNote } from '../../ui/problem-note';
-import { ConfirmPerson } from '../confirm-person';
+import { ConfirmPerson } from '../../session/confirm-person';
 import { needsAttention } from '../orders/open-orders';
 import { TransferReview } from '../orders/transfer-review';
 import { ReasonPicker } from '../../ui/reason-picker';
@@ -34,6 +34,8 @@ import { findPendingTransfers } from './pending-transfers';
 type Step = 'person' | 'cash' | 'card' | 'transfer' | 'result' | 'leave';
 
 const STEPS: readonly Step[] = ['cash', 'card', 'transfer', 'result', 'leave'];
+
+const SILENT_MS = 2 * 60_000;
 
 /** El corte, paso a paso. Primero se cuenta y solo después se ve si cuadra. */
 @Component({
@@ -85,6 +87,30 @@ export class ClosingPage {
   protected readonly blocked = computed(
     () => this.waitingOrders() > 0 || this.transfers().length > 0,
   );
+
+  /** Sin internet no se sabe qué vendieron los demás: el corte saldría incompleto. */
+  protected readonly waitsForInternet = computed(
+    () => !this.shop.online() && this.shop.otherCounters().length > 0,
+  );
+  protected readonly otherNames = computed(() =>
+    this.shop
+      .otherCounters()
+      .map((counter) => counter.name)
+      .join(', '),
+  );
+
+  /** Mostradores que trabajaron hoy y llevan rato sin dar señal: pueden tener ventas que aquí no se ven. */
+  protected readonly silent = computed(() => {
+    const openedAt = Date.parse(this.shop.state()?.day?.openedAt ?? '');
+    return this.shop
+      .otherCounters()
+      .filter(
+        ({ seenAt }) =>
+          Date.parse(seenAt) > openedAt && this.shop.time() - Date.parse(seenAt) > SILENT_MS,
+      )
+      .map((counter) => counter.name)
+      .join(', ');
+  });
 
   protected readonly count = signal<CashCount>({});
   protected readonly countedCash = computed(() => countTotal(this.count()));
@@ -180,6 +206,7 @@ export class ClosingPage {
           leftForNext: this.left() ?? 0,
           differenceReason: this.matches() ? null : this.reason().trim(),
           counts,
+          offline: this.shop.unconfirmed(),
         },
       });
     });

@@ -1,10 +1,14 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
-import { applyCommand, Command, CommandResult, DeviceRole, ShopState } from 'shared';
+import { applyCommand, Command, CommandResult, DeviceRole, REJECTIONS, ShopState } from 'shared';
+import { Me } from '../api/types';
+import { OtherCounter } from '../shop/shop-vault';
+import { device, me, person } from './people';
 import example from '../../../../../../rules/shop.json';
 
 /** La tienda de ejemplo que usan los casos compartidos con la API. */
 export const EXAMPLE_SHOP = example.state as unknown as ShopState;
 export const PIN = '1234';
+const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
 
 /**
  * El servidor de una pantalla, en memoria. Decide con las reglas compartidas, que ya se prueban contra la API de verdad, y
@@ -12,15 +16,33 @@ export const PIN = '1234';
  */
 export class FakeShop {
   readonly received: Command[] = [];
+  /** Cuántos cambios traía cada envío. */
+  readonly batches: number[] = [];
   readonly paths: string[] = [];
+  /** Los cortes de internet que reportó la pantalla. */
+  readonly outages: {
+    readonly id: string;
+    readonly wentOfflineAt: string;
+    readonly cameBackAt: string;
+  }[] = [];
   kitchenSeenAt: string | null = null;
+  otherCounters: readonly OtherCounter[] = [];
 
   /** Qué pasa con cada llamada: "lost" la aplica pero la respuesta no llega. */
   network: 'ok' | 'down' | 'lost' = 'ok';
+
+  /** El pedido con un dato que la API no entiende. */
+  malformed: string | null = null;
+
+  /** De quién es la sesión que el servidor tiene abierta en esta pantalla. */
+  signedIn: string | null = null;
+
+  /** El dueño quitó esta pantalla. */
+  unlinked = false;
   private readonly results = new Map<string, CommandResult>();
 
   constructor(
-    private readonly http: HttpTestingController,
+    public http: HttpTestingController,
     public state: ShopState = EXAMPLE_SHOP,
     /** Desde qué pantalla se le habla. */
     private readonly role: DeviceRole = 'counter',
@@ -56,7 +78,7 @@ export class FakeShop {
           ? (state.orders.find((order) => order.id === command.payload.orderId)?.folio ?? null)
           : null,
       code: rejection,
-      reason: rejection,
+      reason: rejection && REJECTIONS[rejection],
     };
     this.results.set(command.commandId, result);
     return result;
@@ -70,34 +92,88 @@ export class FakeShop {
       return;
     }
 
+    if (this.unlinked) {
+      call.flush({ code: 'device_not_linked', title: 'Vincula esta tableta' }, UNAUTHORIZED);
+      return;
+    }
+
     const body = this.read(path, call.request.body);
     if (this.network === 'lost') {
       call.error(new ProgressEvent('error'));
-    } else if (body === 'wrong_pin') {
+    } else if (body === 'malformed') {
       call.flush(
-        { code: body, title: 'PIN incorrecto' },
-        { status: 401, statusText: 'Unauthorized' },
+        { code: 'invalid', title: 'No se entendió' },
+        { status: 400, statusText: 'Bad Request' },
       );
+    } else if (body === 'wrong_pin') {
+      call.flush({ code: body, title: 'PIN incorrecto' }, UNAUTHORIZED);
     } else {
       call.flush(body);
     }
+  }
+
+  private whoIsHere(): Me {
+    const known = this.state.people.find((one) => one.id === this.signedIn);
+    return me({
+      device: device(this.role),
+      person: known
+        ? person({
+            id: known.id,
+            name: known.name,
+            role: known.role,
+            permissions: known.permissions,
+            signedInWith: 'pin',
+          })
+        : null,
+    });
   }
 
   private read(path: string, body: unknown): object | string | null {
     const serverTime = new Date().toISOString();
     switch (path) {
       case '/api/device/ping':
-        return { serverTime, revision: this.state.revision, kitchenSeenAt: this.kitchenSeenAt };
+        return {
+          serverTime,
+          revision: this.state.revision,
+          kitchenSeenAt: this.kitchenSeenAt,
+          otherCounters: this.otherCounters,
+        };
       case '/api/device/snapshot':
       case '/api/device/changes':
         return { ...(this.role === 'kitchen' ? withoutMoney(this.state) : this.state), serverTime };
       case '/api/device/commands': {
         const { commands } = body as { commands: readonly Command[] };
+        if (
+          commands.some(({ payload }) => 'orderId' in payload && payload.orderId === this.malformed)
+        ) {
+          return 'malformed';
+        }
+
+        this.batches.push(commands.length);
         const results = commands.map((command) => this.apply(command));
         return { serverTime, revision: this.state.revision, results };
       }
+      case '/api/device/connectivity':
+        this.outages.push(...(body as { events: FakeShop['outages'] }).events);
+        return null;
       case '/api/auth/confirm':
         return (body as { pin?: string }).pin === PIN ? null : 'wrong_pin';
+      case '/api/device/people':
+        return this.state.people.filter((person) => person.hasPin);
+      case '/api/auth/pin': {
+        const { staffMemberId, pin } = body as { staffMemberId: string; pin: string };
+        if (pin !== PIN) {
+          return 'wrong_pin';
+        }
+
+        this.signedIn = staffMemberId;
+        return null;
+      }
+      case '/api/auth/logout':
+        this.signedIn = null;
+        return null;
+      case '/api/auth/me':
+        return this.whoIsHere();
       case '/api/device/orders/pedido/history':
         return [
           {

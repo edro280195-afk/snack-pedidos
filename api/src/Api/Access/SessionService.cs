@@ -50,9 +50,9 @@ public sealed class SessionService(BusinessDatabase database, CredentialService 
         // Una tableta que se desvinculó conserva su credencial vieja y estorbaría a esta sesión.
         if (deviceId is null)
         {
-            AccessCookies.Clear(response, AccessCookies.Device);
+            AccessTokens.Clear(response, AccessTokens.Device);
         }
 
-        AccessCookies.SetSession(response, secret.Token, deviceId is not null || remember ? TrustedLifetime : null);
+        AccessTokens.SetSession(response, secret.Token, deviceId is not null || remember ? TrustedLifetime : null);
     }
 }

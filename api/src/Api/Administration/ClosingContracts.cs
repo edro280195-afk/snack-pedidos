@@ -62,6 +62,7 @@ public sealed record CollectedBy(Guid Id, string Name, int Payments, decimal Cas
 public sealed record ClosingPayment(
     Guid Id,
     int Folio,
+    string? FolioLetter,
     DateOnly? OrderDate,
     string? CustomerName,
     PaymentKind Kind,

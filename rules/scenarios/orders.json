@@ -717,6 +717,56 @@
   },
 
   {
+    "name": "Con letra, dos mostradores pueden dar el mismo número",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o2",
+          "salesDayId": "@day",
+          "folio": 1,
+          "folioLetter": "B",
+          "items": [
+            {
+              "itemId": "@a",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      },
+      {
+        "at": "20:03:00",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o3",
+          "salesDayId": "@day",
+          "folio": 1,
+          "folioLetter": "B",
+          "items": [
+            {
+              "itemId": "@b",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        { "id": "@o1", "folio": 1, "folioLetter": null },
+        { "id": "@o2", "folio": 1, "folioLetter": "B" },
+        { "id": "@o3", "folio": 2, "folioLetter": "B" }
+      ]
+    }
+  },
+
+  {
     "name": "Un pedido necesita al menos un producto",
     "setup": ["day"],
     "steps": [

@@ -6,6 +6,7 @@ using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
 using SnackPedidos.Domain.Schedules;
+using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Infrastructure.Photos;
 
@@ -14,7 +15,8 @@ namespace SnackPedidos.Api.Sync;
 /// <summary>
 /// Lee el estado del negocio como una sola foto: todo pertenece al mismo instante, aunque alguien esté vendiendo.
 /// </summary>
-public sealed class StateReader(AppDbContext db, CurrentAccess access, PhotoStorage photos, TimeProvider clock)
+public sealed class StateReader(
+    AppDbContext db, CurrentAccess access, PhotoStorage photos, CredentialService credentials, TimeProvider clock)
 {
     public Task<PingResponse> PingAsync(CancellationToken cancellationToken) =>
         db.InTransactionAsync(
@@ -23,7 +25,8 @@ public sealed class StateReader(AppDbContext db, CurrentAccess access, PhotoStor
                 await db.Set<Business>().Select(business => business.Revision).SingleAsync(token),
                 await db.Set<Device>()
                     .Where(device => device.Role == DeviceRole.Kitchen && device.RevokedAt == null)
-                    .MaxAsync(device => device.LastSeenAt ?? (DateTimeOffset?)device.CreatedAt, token)),
+                    .MaxAsync(device => device.LastSeenAt ?? (DateTimeOffset?)device.CreatedAt, token),
+                await ReadOtherCountersAsync(token)),
             cancellationToken);
 
     /// <param name="since">Revisión que ya tiene el equipo. Vacío para mandar todo.</param>
@@ -43,6 +46,7 @@ public sealed class StateReader(AppDbContext db, CurrentAccess access, PhotoStor
                     .Select(order => new TvOrder(
                         order.Id,
                         order.Folio,
+                        order.FolioLetter,
                         business.ShowNamesOnTv ? order.CustomerName : null,
                         order.Status,
                         order.CreatedAt,
@@ -51,6 +55,18 @@ public sealed class StateReader(AppDbContext db, CurrentAccess access, PhotoStor
                 return new TvState(clock.GetUtcNow(), business.Revision, new TvBusiness(business.Name, business.LogoKey), orders);
             },
             cancellationToken);
+
+    private async Task<IReadOnlyList<CounterSignal>> ReadOtherCountersAsync(CancellationToken cancellationToken)
+    {
+        var current = access.RequiredDevice;
+        return current.Role != DeviceRole.Counter
+            ? []
+            : await db.Set<Device>()
+                .Where(device => device.Role == DeviceRole.Counter && device.RevokedAt == null && device.Id != current.Id)
+                .OrderBy(device => device.CreatedAt)
+                .Select(device => new CounterSignal(device.Id, device.Name, device.LastSeenAt ?? device.CreatedAt))
+                .ToListAsync(cancellationToken);
+    }
 
     private async Task<DeviceState?> ReadStateAsync(long? since, CancellationToken cancellationToken)
     {
@@ -89,6 +105,8 @@ public sealed class StateReader(AppDbContext db, CurrentAccess access, PhotoStor
     {
         var people = await (
             from staff in db.Set<StaffMember>()
+            join user in db.Set<AppUser>() on staff.UserId equals user.Id into users
+            from user in users.DefaultIfEmpty()
             where staff.Active
             orderby staff.CreatedAt, staff.Id
             select new
@@ -98,7 +116,9 @@ public sealed class StateReader(AppDbContext db, CurrentAccess access, PhotoStor
                 staff.Color,
                 staff.Role,
                 staff.CanRunSalesDay,
-                HasPin = staff.PinHash != null,
+                staff.PinHash,
+                staff.UserId,
+                PasswordChangedAt = user == null ? null : (DateTimeOffset?)user.PasswordChangedAt,
                 CheckedInAt = db.Set<Attendance>()
                     .Where(attendance => attendance.StaffMemberId == staff.Id && attendance.CheckOutAt == null)
                     .Select(attendance => (DateTimeOffset?)attendance.CheckInAt)
@@ -111,10 +131,13 @@ public sealed class StateReader(AppDbContext db, CurrentAccess access, PhotoStor
                 person.Name,
                 person.Color,
                 person.Role,
-                person.HasPin,
+                person.PinHash is not null,
                 RolePermissions.For(
                     person.Role, new CashierGrants(business.CashierCanRefund, business.CashierSeesDifference, person.CanRunSalesDay)),
-                person.CheckedInAt)),
+                person.CheckedInAt,
+                person.PinHash is null && person.UserId is null
+                    ? null
+                    : credentials.StampOf(person.PinHash, person.UserId, person.PasswordChangedAt))),
         ];
     }
 
@@ -258,6 +281,7 @@ public sealed class StateReader(AppDbContext db, CurrentAccess access, PhotoStor
             order.Id,
             order.SalesDayId,
             order.Folio,
+            order.FolioLetter,
             order.CustomerName,
             order.Status,
             seesMoney ? order.PublicToken : null,

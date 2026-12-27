@@ -126,7 +126,7 @@ public sealed class SyncTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Equal(["serverTime", "revision", "business", "orders"], state.Select(entry => entry.Key));
         Assert.Equal(["name", "logoKey"], state["business"]!.AsObject().Select(entry => entry.Key));
         var order = Assert.Single(state["orders"]!.AsArray())!.AsObject();
-        Assert.Equal(["id", "folio", "customerName", "status", "createdAt", "readyAt"], order.Select(entry => entry.Key));
+        Assert.Equal(["id", "folio", "folioLetter", "customerName", "status", "createdAt", "readyAt"], order.Select(entry => entry.Key));
         Assert.Equal("Ana", order["customerName"]!.GetValue<string>());
 
         await store.EditAsync(db => db.Set<Business>().ExecuteUpdateAsync(set => set.SetProperty(business => business.ShowNamesOnTv, false), Token));

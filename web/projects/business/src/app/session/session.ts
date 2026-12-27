@@ -1,18 +1,44 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { BusinessOption, Me, Permission } from '../api/types';
+import { AppProblem } from '../api/problem';
+import { BusinessOption, Me, MePerson, Permission } from '../api/types';
+import { OfflineAccess, Proof } from './offline-access';
+import { SafeStore } from './safe-store';
 import { startPath } from './start-path';
 
 const NOBODY: Me = { business: null, device: null, person: null };
+const STORED_AS = 'sesion';
+
+/** Con algo guardado con qué seguir, no se espera más que esto a un servidor que no contesta. */
+const PATIENCE_MS = 4_000;
+
+/** Lo que recuerda la app instalada para abrir sin internet. */
+interface Remembered {
+  readonly me: Me;
+  readonly standIn: StandIn | null;
+}
+
+/** Quién tomó la tableta sin que la API se enterara. Vacío si alguien salió y nadie ha entrado. */
+interface StandIn {
+  readonly person: MePerson | null;
+}
 
 /** Quién está usando la app, en qué equipo y en qué negocio. El servidor es quien lo sabe. */
 @Injectable({ providedIn: 'root' })
 export class Session {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
-  private readonly current = signal<Me>(NOBODY);
+  private readonly safe = inject(SafeStore, { optional: true });
+  private readonly offline = inject(OfflineAccess);
+
+  /** Lo último que dijo la API. */
+  private readonly confirmed = signal<Me>(NOBODY);
+  private readonly standIn = signal<StandIn | null>(null);
+  /** Se abrió con lo guardado, o alguien entró o salió, y la API todavía no lo sabe. */
+  private isBehind = false;
+  private catching: Promise<void> | null = null;
   private readonly status = signal<'loading' | 'offline' | 'ready'>('loading');
   private markLoaded: () => void = () => undefined;
   private readonly loaded = new Promise<void>((resolve) => {
@@ -23,10 +49,16 @@ export class Session {
   private temporaryPassword: string | null = null;
 
   readonly state = this.status.asReadonly();
-  readonly me = this.current.asReadonly();
-  readonly business = computed(() => this.current().business);
-  readonly device = computed(() => this.current().device);
-  readonly person = computed(() => this.current().person);
+  readonly me = computed((): Me => {
+    const standIn = this.standIn();
+    return standIn === null ? this.confirmed() : { ...this.confirmed(), person: standIn.person };
+  });
+  readonly business = computed(() => this.me().business);
+  readonly device = computed(() => this.me().device);
+  readonly person = computed(() => this.me().person);
+
+  /** Entró sin internet: la API todavía no sabe que es esa persona. */
+  readonly unconfirmed = computed(() => (this.standIn()?.person ?? null) !== null);
 
   constructor() {
     void this.load();
@@ -39,17 +71,49 @@ export class Session {
 
   async load(): Promise<void> {
     this.status.set('loading');
+    const remembered = this.recall();
     try {
-      await this.refresh();
-      this.status.set('ready');
-      this.markLoaded();
+      await this.refresh(remembered !== null);
     } catch {
-      this.status.set('offline');
+      if (remembered === null) {
+        this.status.set('offline');
+        return;
+      }
+
+      this.confirmed.set(remembered.me);
+      this.standIn.set(remembered.standIn);
+      this.isBehind = true;
     }
+
+    this.status.set('ready');
+    this.markLoaded();
   }
 
-  async refresh(): Promise<void> {
-    this.current.set(await firstValueFrom(this.http.get<Me>('/api/auth/me')));
+  async refresh(canGoOn = false): Promise<void> {
+    const me = await firstValueFrom(
+      this.http.get<Me>('/api/auth/me', canGoOn ? { timeout: PATIENCE_MS } : {}),
+    );
+    this.confirmed.set(me);
+    if (me.device === null) {
+      this.standIn.set(null);
+      await this.offline.forget();
+    }
+
+    await this.remember();
+  }
+
+  /**
+   * Volvió el internet. A quien entró sin él no se le saca: la sesión que hubiera quedado de otra persona se cierra y
+   * la pantalla le pide su PIN cuando pueda.
+   */
+  catchUp(): Promise<void> {
+    if (this.isBehind) {
+      this.catching ??= this.settle().finally(() => {
+        this.catching = null;
+      });
+    }
+
+    return this.catching ?? Promise.resolve();
   }
 
   can(permission: Permission): boolean {
@@ -71,7 +135,7 @@ export class Session {
     );
     this.temporaryPassword = password;
     if (businesses.length === 0) {
-      await this.refresh();
+      await this.enter({ password });
       this.forgetUnlessTemporary();
     }
 
@@ -80,13 +144,57 @@ export class Session {
 
   async chooseBusiness(businessId: string): Promise<void> {
     await firstValueFrom(this.http.post('/api/auth/select-business', { businessId }));
-    await this.refresh();
+    await this.enter(this.temporaryPassword === null ? null : { password: this.temporaryPassword });
     this.forgetUnlessTemporary();
   }
 
   async enterPin(staffMemberId: string, pin: string): Promise<void> {
-    await firstValueFrom(this.http.post('/api/auth/pin', { staffMemberId, pin }));
-    await this.refresh();
+    try {
+      await firstValueFrom(
+        this.http.post('/api/auth/pin', { staffMemberId, pin }, this.patience()),
+      );
+    } catch (error: unknown) {
+      if (!this.canGoOnWithout(error)) {
+        throw error;
+      }
+
+      await this.goOnAs(await this.offline.verify(staffMemberId, { pin }));
+      return;
+    }
+
+    await this.enter({ pin });
+  }
+
+  /** ¿Quien tiene la tableta es quien entró? Sin internet se compara con lo que la tableta recuerda. */
+  async confirm(proof: Proof): Promise<void> {
+    const person = this.person();
+    if (person === null) {
+      throw new AppProblem('sign_in_required', 'Entra otra vez');
+    }
+
+    if (this.unconfirmed()) {
+      if (!('pin' in proof)) {
+        await this.offline.verify(person.id, proof);
+        return;
+      }
+
+      // De paso la API se entera de quién es.
+      await this.enterPin(person.id, proof.pin);
+      return;
+    }
+
+    try {
+      await firstValueFrom(this.http.post('/api/auth/confirm', proof, this.patience()));
+    } catch (error: unknown) {
+      if (!this.canGoOnWithout(error)) {
+        throw error;
+      }
+
+      await this.offline.verify(person.id, proof);
+      return;
+    }
+
+    void this.offline.remember(person, proof);
   }
 
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
@@ -104,22 +212,108 @@ export class Session {
   }
 
   async signOut(): Promise<void> {
-    await firstValueFrom(this.http.post('/api/auth/logout', null));
-    await this.goToStart();
+    try {
+      await firstValueFrom(this.http.post('/api/auth/logout', null, this.patience()));
+      this.standIn.set(null);
+      await this.refresh(this.safe !== null);
+    } catch (error: unknown) {
+      if (!this.canGoOnWithout(error)) {
+        throw error;
+      }
+
+      await this.goOnAs(null);
+    }
+
+    await this.router.navigateByUrl(startPath(this.me()));
   }
 
   /** La sesión cambió por fuera: la desactivaron, venció o se desvinculó el equipo. */
   async recover(): Promise<void> {
+    const wasUnconfirmed = this.unconfirmed();
     try {
-      await this.goToStart();
-    } catch {
-      this.status.set('offline');
+      await this.refresh();
+    } catch (error: unknown) {
+      if (!this.canGoOnWithout(error)) {
+        this.status.set('offline');
+      }
+
+      return;
+    }
+
+    // A quien entró sin internet la API no lo conoce: es lo normal hasta que ponga su PIN.
+    if (!(wasUnconfirmed && this.unconfirmed())) {
+      await this.router.navigateByUrl(startPath(this.me()));
     }
   }
 
   async goToStart(): Promise<void> {
     await this.refresh();
-    await this.router.navigateByUrl(startPath(this.current()));
+    await this.router.navigateByUrl(startPath(this.me()));
+  }
+
+  private async enter(proof: Proof | null): Promise<void> {
+    this.standIn.set(null);
+    await this.refresh();
+    const { person, device } = this.confirmed();
+    if (person !== null && device !== null && proof !== null) {
+      void this.offline.remember(person, proof);
+    }
+  }
+
+  /** Alguien tomó la tableta, o la dejó, sin que la API se entere. */
+  private async goOnAs(person: MePerson | null): Promise<void> {
+    this.standIn.set({ person });
+    this.isBehind = true;
+    await this.remember();
+  }
+
+  private async settle(): Promise<void> {
+    const before = this.me();
+    try {
+      if (this.standIn() !== null && this.confirmed().person !== null) {
+        await firstValueFrom(this.http.post('/api/auth/logout', null));
+      }
+
+      await this.refresh();
+    } catch {
+      // La siguiente señal lo vuelve a intentar.
+      return;
+    }
+
+    this.isBehind = false;
+    if (this.standIn() !== null && this.person() === null) {
+      this.standIn.set(null);
+    } else if (this.person() === null && this.device() !== null && before.person !== null) {
+      // Su sesión venció mientras no había internet: sigue trabajando y pone su PIN cuando pueda.
+      this.standIn.set({ person: before.person });
+    }
+
+    await this.remember();
+  }
+
+  /** En la app instalada, que no haya internet no detiene a nadie en una tableta ya vinculada. */
+  private canGoOnWithout(error: unknown): boolean {
+    return (
+      this.safe !== null &&
+      this.device() !== null &&
+      error instanceof HttpErrorResponse &&
+      error.status === 0
+    );
+  }
+
+  private patience(): { readonly timeout?: number } {
+    return this.safe === null ? {} : { timeout: PATIENCE_MS };
+  }
+
+  private recall(): Remembered | null {
+    const text = this.safe?.read(STORED_AS) ?? null;
+    return text === null ? null : (JSON.parse(text) as Remembered);
+  }
+
+  private async remember(): Promise<void> {
+    const me = this.confirmed();
+    const remembered: Remembered = { me, standIn: this.standIn() };
+    await this.safe?.write(STORED_AS, me.device === null ? null : JSON.stringify(remembered));
   }
 
   private forgetUnlessTemporary(): void {

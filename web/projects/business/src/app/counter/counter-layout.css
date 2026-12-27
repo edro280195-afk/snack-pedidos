@@ -66,18 +66,6 @@ nav .active {
   background: var(--elote);
 }
 
-.offline {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px 16px;
-  background: var(--rojo);
-  color: var(--blanco);
-  font-weight: 700;
-}
-
 main {
   flex: 1;
   min-height: 0;

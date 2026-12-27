@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Siempre claro: la app no cambia de colores con el modo oscuro de la tableta. -->
+    <!-- Capacitor pide este nombre. -->
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/agua</item>
+        <item name="colorPrimaryDark">@color/agua</item>
+        <item name="colorAccent">@color/noche</item>
+        <item name="android:windowBackground">@color/agua</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="29" xmlns:tools="http://schemas.android.com/tools">false</item>
+    </style>
+
+    <!-- Lo que se ve mientras abre. -->
+    <style name="Launch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/noche</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>

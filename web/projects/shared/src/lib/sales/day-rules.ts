@@ -7,6 +7,9 @@ import { isLive } from './queue-rules';
 import { Checked } from './rejections';
 import { ShopState } from './state';
 
+/** El mismo texto que pone la API cuando un corte sin internet no cuadró y nadie escribió por qué. */
+const OFFLINE_DIFFERENCE = 'Se cerró sin internet';
+
 /** Abrir caja, mover dinero y hacer corte. */
 export function openDay(
   state: ShopState,
@@ -20,7 +23,8 @@ export function openDay(
     return 'count_mismatch';
   }
   if (state.day !== null) {
-    return 'day_already_open';
+    // Otro mostrador abrió primero: lo vendido aquí se une a su día. Si traía caja chica, la API la suma como entrada.
+    return payload.offline === true ? state : 'day_already_open';
   }
   // Si abrió sin internet ya está vendiendo: ese día se respeta hasta su corte.
   if (state.business.planStatus === 'suspended' && payload.offline !== true) {
@@ -78,7 +82,7 @@ export function closeDay(
   const expected = expectedForDay(state);
   const counted = { cash: countedCash, card: countedCard, transfer: countedTransfer };
   const matches = sameTotals(expected, counted);
-  if (!matches && reason === null) {
+  if (!matches && reason === null && payload.offline !== true) {
     return 'difference_reason_missing';
   }
   return {
@@ -98,7 +102,7 @@ export function closeDay(
             countedCard,
             expectedTransfer: expected.transfer,
             countedTransfer,
-            differenceReason: matches ? null : reason,
+            differenceReason: matches ? null : (reason ?? OFFLINE_DIFFERENCE),
           }
         : null,
     },

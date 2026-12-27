@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Configuration;
+using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
@@ -29,7 +30,8 @@ public sealed record LoginResponse(IReadOnlyList<BusinessOption> Businesses);
 
 public sealed record MeBusiness(string Name, string Slug, string Timezone, bool PinEnabled);
 
-public sealed record MeDevice(Guid Id, string Name, DeviceRole Role);
+/// <param name="Letter">Solo en un mostrador: va junto al número de los pedidos que toma sin internet.</param>
+public sealed record MeDevice(Guid Id, string Name, DeviceRole Role, string? Letter);
 
 public sealed record MePerson(
     Guid Id,
@@ -58,23 +60,24 @@ public static class AuthEndpoints
         auth.MapPost("/select-business", SelectBusinessAsync).AllowAnonymous().RequireRateLimiting(RateLimits.SignIn);
         auth.MapPost("/logout", LogoutAsync).AllowAnonymous();
         auth.MapPost("/reset-password", ResetPasswordAsync).AllowAnonymous().RequireRateLimiting(RateLimits.SignIn);
-        auth.MapPost("/change-password", ChangePasswordAsync).RequirePerson(allowsTemporaryPassword: true).RequireRateLimiting(RateLimits.SignIn);
+        auth.MapPost("/change-password", ChangePasswordAsync).RequirePerson(allowsTemporaryPassword: true).RequireRateLimiting(RateLimits.SignIn)
+            .AddEndpointFilter<AnnounceChange>();
         auth.MapPost("/pin", PinAsync).RequireDevice().RequireRateLimiting(RateLimits.Pin);
         auth.MapPost("/confirm", ConfirmAsync).RequirePerson().RequireRateLimiting(RateLimits.Pin);
-        auth.MapPut("/my-pin", SetMyPinAsync).RequirePerson();
+        auth.MapPut("/my-pin", SetMyPinAsync).RequirePerson().AddEndpointFilter<AnnounceChange>();
     }
 
     private static MeResponse Me(HttpContext http, CurrentAccess access)
     {
         // Cada visita renueva la cookie del equipo para que nunca llegue a su vencimiento.
-        if (access.Device is not null && http.Request.Cookies[AccessCookies.Device] is { } deviceToken)
+        if (access.Device is not null && AccessTokens.Read(http.Request, AccessTokens.Device) is { } deviceToken)
         {
-            AccessCookies.SetDevice(http.Response, deviceToken);
+            AccessTokens.SetDevice(http.Response, deviceToken);
         }
 
         return new MeResponse(
             access.Business is { } business ? new MeBusiness(business.Name, business.Slug, business.Timezone, business.PinEnabled) : null,
-            access.Device is { } device ? new MeDevice(device.Id, device.Name, device.Role) : null,
+            access.Device is { } device ? new MeDevice(device.Id, device.Name, device.Role, device.Letter) : null,
             access.Person is { } person
                 ? new MePerson(
                     person.StaffMemberId,
@@ -128,7 +131,7 @@ public static class AuthEndpoints
         }
 
         var choice = credentials.IssueBusinessChoice(user.Id, request.Remember, clock.GetUtcNow() + ChoiceLifetime);
-        AccessCookies.SetBusinessChoice(http.Response, choice, ChoiceLifetime);
+        AccessTokens.SetBusinessChoice(http.Response, choice, ChoiceLifetime);
         return Results.Ok(new LoginResponse([.. options.Select(option => new BusinessOption(option.BusinessId, option.BusinessName))]));
     }
 
@@ -142,7 +145,7 @@ public static class AuthEndpoints
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        if (credentials.ReadBusinessChoice(http.Request.Cookies[AccessCookies.BusinessChoice], clock.GetUtcNow()) is not { } choice)
+        if (credentials.ReadBusinessChoice(AccessTokens.Read(http.Request, AccessTokens.BusinessChoice), clock.GetUtcNow()) is not { } choice)
         {
             return Problems.Unauthorized("sign_in_required", "Vuelve a entrar");
         }
@@ -157,7 +160,7 @@ public static class AuthEndpoints
 
         await sessions.StartAsync(
             http.Response, option.BusinessId, option.StaffMemberId, choice.UserId, access.Device?.Id, choice.Remember, cancellationToken);
-        AccessCookies.Clear(http.Response, AccessCookies.BusinessChoice);
+        AccessTokens.Clear(http.Response, AccessTokens.BusinessChoice);
         return Results.NoContent();
     }
 
@@ -174,8 +177,8 @@ public static class AuthEndpoints
                 cancellationToken);
         }
 
-        AccessCookies.Clear(http.Response, AccessCookies.Session);
-        AccessCookies.Clear(http.Response, AccessCookies.BusinessChoice);
+        AccessTokens.Clear(http.Response, AccessTokens.Session);
+        AccessTokens.Clear(http.Response, AccessTokens.BusinessChoice);
         return Results.NoContent();
     }
 

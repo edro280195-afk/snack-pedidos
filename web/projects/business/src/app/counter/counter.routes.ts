@@ -4,6 +4,13 @@ import { CounterLayout } from './counter-layout';
 
 export const counterRoutes: Routes = [
   {
+    // Sin internet, Cocina no recibe lo que se vende aquí: se ve en esta misma tableta.
+    path: 'cocina',
+    title: titled('Cocina'),
+    data: { atCounter: true },
+    loadComponent: () => import('../kitchen/kitchen-page').then((file) => file.KitchenPage),
+  },
+  {
     path: '',
     component: CounterLayout,
     children: [

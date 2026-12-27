@@ -1,0 +1,12 @@
+{
+  "appId": "mx.antojolisto.negocio",
+  "appName": "Antojo Listo",
+  "webDir": "dist/business/browser",
+  "loggingBehavior": "none",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "style": "LIGHT"
+    }
+  }
+}

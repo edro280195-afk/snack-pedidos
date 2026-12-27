@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { formatTime, Order } from 'shared';
+import { formatTime, Order, OrderNumberPipe } from 'shared';
 import { OrderHistoryEntry } from '../../api/types';
 import { ShopStore } from '../../shop/shop-store';
 import { Sheet } from '../../ui/sheet';
@@ -8,7 +8,7 @@ import { Sheet } from '../../ui/sheet';
 /** Quién hizo qué en un pedido, a qué hora y desde qué pantalla. */
 @Component({
   selector: 'app-history-sheet',
-  imports: [Sheet],
+  imports: [OrderNumberPipe, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     ol {
@@ -38,7 +38,7 @@ import { Sheet } from '../../ui/sheet';
     }
   `,
   template: `
-    <app-sheet [heading]="'Historial del ' + order().folio" (closed)="closed.emit()">
+    <app-sheet [heading]="'Historial del ' + (order() | orderNumber)" (closed)="closed.emit()">
       @if (entries.hasValue()) {
         <ol>
           @for (entry of entries.value(); track entry.id) {

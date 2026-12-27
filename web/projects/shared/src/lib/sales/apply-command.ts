@@ -167,12 +167,10 @@ function createOrder(
   payload: CommandPayloads['order.create'],
   actor: Actor,
 ): Checked<ShopState> {
+  // La venta ya ocurrió: entra al día abierto aunque la tableta la haya tomado en otro.
   const day = state.day;
   if (day === null) {
     return 'day_not_open';
-  }
-  if (day.id !== payload.salesDayId) {
-    return 'day_closed';
   }
   if (state.orders.some((order) => order.id === payload.orderId)) {
     return 'order_already_exists';
@@ -182,13 +180,16 @@ function createOrder(
     return items;
   }
 
+  const letter = payload.folioLetter ?? null;
   const taken = state.orders.some(
-    (order) => order.salesDayId === day.id && order.folio === payload.folio,
+    (order) =>
+      order.salesDayId === day.id && order.folio === payload.folio && order.folioLetter === letter,
   );
   const empty: Order = {
     id: payload.orderId,
     salesDayId: day.id,
     folio: taken ? nextFolio(day.id, state.orders) : payload.folio,
+    folioLetter: letter,
     customerName: clean(payload.customerName),
     status: 'open',
     publicToken: payload.publicToken,

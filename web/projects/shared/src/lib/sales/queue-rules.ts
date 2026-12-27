@@ -16,6 +16,11 @@ export function countAhead(order: Order, orders: readonly Order[]): number {
   ).length;
 }
 
+/** El número como se dice y se muestra: "12", o "B12" si se tomó sin internet habiendo otro mostrador. */
+export function orderNumber(order: Pick<Order, 'folio' | 'folioLetter'>): string {
+  return `${order.folioLetter ?? ''}${String(order.folio)}`;
+}
+
 export function nextFolio(dayId: string, orders: readonly Order[]): number {
   return orders
     .filter((order) => order.salesDayId === dayId)

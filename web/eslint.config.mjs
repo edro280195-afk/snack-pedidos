@@ -12,7 +12,7 @@ const selectors = (prefix) => ({
 });
 
 export default defineConfig(
-  { ignores: ['dist/', '.angular/', 'coverage/', 'node_modules/'] },
+  { ignores: ['android/', 'dist/', '.angular/', 'coverage/', 'node_modules/'] },
   {
     files: ['**/*.ts'],
     extends: [

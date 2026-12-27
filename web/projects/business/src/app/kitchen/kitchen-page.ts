@@ -5,13 +5,15 @@ import {
   DestroyRef,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Icon, Order, OrderItem } from 'shared';
+import { Icon, Order, OrderItem, orderNumber } from 'shared';
 import { readProblem } from '../api/problem';
 import { PersonChip } from '../session/person-chip';
+import { ConnectionBar } from '../shop/connection-bar';
 import { openShop } from '../shop/open-shop';
 import { RequestList } from '../shop/request-list';
 import { pendingRequests } from '../shop/requests';
@@ -30,6 +32,7 @@ import { soundFor, Ticket, ticketsFor } from './tickets';
 @Component({
   selector: 'app-kitchen-page',
   imports: [
+    ConnectionBar,
     Icon,
     PersonChip,
     RequestList,
@@ -44,6 +47,9 @@ import { soundFor, Ticket, ticketsFor } from './tickets';
   templateUrl: './kitchen-page.html',
 })
 export class KitchenPage {
+  /** Cocina abierta en la tableta del mostrador. */
+  readonly atCounter = input(false);
+
   private readonly notices = inject(Notices);
   private readonly station = inject(Station);
   protected readonly shop = inject(ShopStore);
@@ -154,6 +160,6 @@ export class KitchenPage {
 
 function nameOf(order: Order): string {
   return order.customerName === null
-    ? String(order.folio)
-    : `${String(order.folio)} ${order.customerName}`;
+    ? orderNumber(order)
+    : `${orderNumber(order)} ${order.customerName}`;
 }

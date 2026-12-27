@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { describeOptions, Icon, OrderItem, optionLabel } from 'shared';
+import { describeOptions, Icon, OrderItem, OrderNumberPipe, optionLabel } from 'shared';
 import { ItemPhoto } from '../shop/item-photo';
 import { minutesSince } from '../shop/minutes';
 import { ShopStore } from '../shop/shop-store';
@@ -14,13 +14,16 @@ const MARK_NAMES: Readonly<Record<LineMark, string>> = {
 /** Un pedido por preparar. Cada producto es un botón de lado a lado. */
 @Component({
   selector: 'app-ticket-card',
-  imports: [Icon, ItemPhoto],
+  imports: [Icon, ItemPhoto, OrderNumberPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './ticket-card.css',
   template: `
-    <article [attr.aria-label]="'Pedido ' + order().folio" [class.cancelled]="isCancelled()">
+    <article
+      [attr.aria-label]="'Pedido ' + (order() | orderNumber)"
+      [class.cancelled]="isCancelled()"
+    >
       <header>
-        <strong class="folio">{{ order().folio }}</strong>
+        <strong class="folio">{{ order() | orderNumber }}</strong>
         <b class="name">{{ order().customerName }}</b>
         @if (isCancelled()) {
           <span class="tag late">Cancelado</span>

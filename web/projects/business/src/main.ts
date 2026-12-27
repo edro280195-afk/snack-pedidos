@@ -1,7 +1,24 @@
+import { ApplicationConfig } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
 import { App } from './app/app';
+import { appConfig } from './app/app.config';
 
-bootstrapApplication(App, appConfig).catch((error: unknown) => {
-  console.error(error);
-});
+/** La pone Android antes de que cargue la página. En un navegador no existe. */
+const { Capacitor } = window as {
+  readonly Capacitor?: { readonly isNativePlatform?: () => boolean };
+};
+
+async function configure(): Promise<ApplicationConfig> {
+  if (Capacitor?.isNativePlatform?.() !== true) {
+    return appConfig;
+  }
+
+  const { installedAppConfig } = await import('./app/native/installed-app');
+  return installedAppConfig();
+}
+
+configure()
+  .then((config) => bootstrapApplication(App, config))
+  .catch((error: unknown) => {
+    console.error(error);
+  });

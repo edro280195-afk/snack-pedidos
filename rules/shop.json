@@ -33,7 +33,8 @@
           "see_reports",
           "manage_business"
         ],
-        "checkedInAt": null
+        "checkedInAt": null,
+        "accessStamp": null
       },
       {
         "id": "@manager",
@@ -53,7 +54,8 @@
           "manage_operation",
           "see_reports"
         ],
-        "checkedInAt": null
+        "checkedInAt": null,
+        "accessStamp": null
       },
       {
         "id": "@cashier",
@@ -70,7 +72,8 @@
           "move_cash",
           "count_supplies"
         ],
-        "checkedInAt": null
+        "checkedInAt": null,
+        "accessStamp": null
       },
       {
         "id": "@cook",
@@ -79,7 +82,8 @@
         "role": "kitchen",
         "hasPin": false,
         "permissions": ["prepare", "count_supplies"],
-        "checkedInAt": null
+        "checkedInAt": null,
+        "accessStamp": null
       },
       {
         "id": "@helper",
@@ -95,7 +99,8 @@
           "move_cash",
           "count_supplies"
         ],
-        "checkedInAt": null
+        "checkedInAt": null,
+        "accessStamp": null
       }
     ],
     "catalog": {

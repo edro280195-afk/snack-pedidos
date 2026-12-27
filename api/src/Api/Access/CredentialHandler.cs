@@ -1,8 +1,10 @@
+using System.Linq.Expressions;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
@@ -37,8 +39,13 @@ public sealed class CredentialHandler(
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        var deviceCredential = credentials.Read(CredentialKind.Device, Request.Cookies[AccessCookies.Device]);
-        var sessionCredential = credentials.Read(CredentialKind.Session, Request.Cookies[AccessCookies.Session]);
+        if (AccessTokens.ComesFromInstalledApp(Request) && Request.Path.StartsWithSegments(DeviceHub.Path))
+        {
+            return await OpenLiveAsync();
+        }
+
+        var deviceCredential = credentials.Read(CredentialKind.Device, AccessTokens.Read(Request, AccessTokens.Device));
+        var sessionCredential = credentials.Read(CredentialKind.Session, AccessTokens.Read(Request, AccessTokens.Session));
 
         // Dos credenciales de negocios distintos nunca se combinan: manda la del equipo.
         if (deviceCredential is not null && sessionCredential is not null && deviceCredential.BusinessId != sessionCredential.BusinessId)
@@ -54,11 +61,33 @@ public sealed class CredentialHandler(
         await using var db = database.Open(any.BusinessId);
         var found = await db.InTransactionAsync(
             token => LoadAsync(db, deviceCredential?.Hash, sessionCredential?.Hash, token), Context.RequestAborted);
-        if (found is not { } current)
+        return found is { } current ? Accept(current) : AuthenticateResult.NoResult();
+    }
+
+    /// <summary>
+    /// Una conexión en vivo no puede llevar encabezados propios: su credencial iría en la dirección, que se queda en los
+    /// registros. Por eso la app instalada pide antes un pase que dura un minuto y no sirve para nada más.
+    /// </summary>
+    private async Task<AuthenticateResult> OpenLiveAsync()
+    {
+        var bearer = Request.Headers.Authorization.ToString();
+        var pass = bearer.StartsWith("Bearer ", StringComparison.Ordinal) ? bearer["Bearer ".Length..] : Request.Query["access_token"].ToString();
+        if (credentials.ReadLivePass(pass, clock.GetUtcNow()) is not { } opened)
         {
             return AuthenticateResult.NoResult();
         }
 
+        await using var db = database.Open(opened.BusinessId);
+        var found = await db.InTransactionAsync<(AccessBusiness, AccessDevice?, AccessPerson?)?>(
+            async token => await LoadDeviceAsync(db, device => device.Id == opened.DeviceId, clock.GetUtcNow(), token) is { } device
+                ? (await LoadBusinessAsync(db, token), device, null)
+                : null,
+            Context.RequestAborted);
+        return found is { } current ? Accept(current) : AuthenticateResult.NoResult();
+    }
+
+    private AuthenticateResult Accept((AccessBusiness Business, AccessDevice? Device, AccessPerson? Person) current)
+    {
         businessContext.Use(current.Business.Id);
         access.Set(current.Business, current.Device, current.Person);
 
@@ -81,14 +110,20 @@ public sealed class CredentialHandler(
         AppDbContext db, string? deviceHash, string? sessionHash, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var device = deviceHash is null ? null : await LoadDeviceAsync(db, deviceHash, now, cancellationToken);
+        var device = deviceHash is null
+            ? null
+            : await LoadDeviceAsync(db, device => device.TokenHash == deviceHash, now, cancellationToken);
         var person = sessionHash is null ? null : await LoadPersonAsync(db, sessionHash, device?.Id, now, cancellationToken);
         if (device is null && person is null)
         {
             return null;
         }
 
-        var business = await db.Set<Business>()
+        return (await LoadBusinessAsync(db, cancellationToken), device, person);
+    }
+
+    private static Task<AccessBusiness> LoadBusinessAsync(AppDbContext db, CancellationToken cancellationToken) =>
+        db.Set<Business>()
             .Select(entity => new AccessBusiness(
                 entity.Id,
                 entity.Name,
@@ -98,15 +133,14 @@ public sealed class CredentialHandler(
                 entity.CashierCanRefund,
                 entity.CashierSeesDifference))
             .SingleAsync(cancellationToken);
-        return (business, device, person);
-    }
 
     private static async Task<AccessDevice?> LoadDeviceAsync(
-        AppDbContext db, string hash, DateTimeOffset now, CancellationToken cancellationToken)
+        AppDbContext db, Expression<Func<Device, bool>> isTheOne, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var device = await db.Set<Device>()
-            .Where(entity => entity.TokenHash == hash && entity.RevokedAt == null)
-            .Select(entity => new { entity.Id, entity.Name, entity.Role, entity.LastSeenAt })
+            .Where(isTheOne)
+            .Where(entity => entity.RevokedAt == null)
+            .Select(entity => new { entity.Id, entity.Name, entity.Role, entity.Letter, entity.LastSeenAt })
             .SingleOrDefaultAsync(cancellationToken);
         if (device is null)
         {
@@ -120,7 +154,7 @@ public sealed class CredentialHandler(
                 .ExecuteUpdateAsync(set => set.SetProperty(entity => entity.LastSeenAt, now), cancellationToken);
         }
 
-        return new AccessDevice(device.Id, device.Name, device.Role);
+        return new AccessDevice(device.Id, device.Name, device.Role, device.Letter);
     }
 
     private static async Task<AccessPerson?> LoadPersonAsync(

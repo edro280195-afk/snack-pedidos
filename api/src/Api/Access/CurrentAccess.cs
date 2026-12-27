@@ -16,7 +16,7 @@ public sealed record AccessPerson(
     bool MustChangePassword,
     bool CanRunSalesDay);
 
-public sealed record AccessDevice(Guid Id, string Name, DeviceRole Role);
+public sealed record AccessDevice(Guid Id, string Name, DeviceRole Role, string? Letter);
 
 public sealed record AccessBusiness(
     Guid Id, string Name, string Slug, string Timezone, bool PinEnabled, bool CashierCanRefund, bool CashierSeesDifference);

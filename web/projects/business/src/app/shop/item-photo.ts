@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ProductPhoto } from 'shared';
+import { PhotoShelf } from './photo-shelf';
 import { ShopStore } from './shop-store';
 
 /** La foto de un producto del menú o de un pedido. Sin foto, el dibujo de su categoría. */
@@ -18,7 +19,7 @@ import { ShopStore } from './shop-store';
   `,
   template: `
     <al-product-photo
-      [photosUrl]="shop.state()?.business?.photosUrl ?? ''"
+      [photosUrl]="photosUrl()"
       [photoId]="item().photoId"
       [color]="item().photoColor ?? null"
       [drawing]="drawing()"
@@ -36,7 +37,14 @@ export class ItemPhoto {
   /** Ancho en pantalla, para bajar la medida justa. */
   readonly sizes = input('58px');
 
-  protected readonly shop = inject(ShopStore);
+  private readonly shop = inject(ShopStore);
+  private readonly shelf = inject(PhotoShelf, { optional: true });
+  protected readonly photosUrl = computed(
+    () =>
+      this.shelf?.folderOf(this.item().photoId ?? '') ??
+      this.shop.state()?.business.photosUrl ??
+      '',
+  );
   protected readonly drawing = computed(
     () =>
       this.shop

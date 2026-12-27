@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { formatMoney, nextFolio } from 'shared';
+import { formatMoney, nextFolio, orderNumber } from 'shared';
 import { newPublicToken } from '../../customer-url';
 import { ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
@@ -19,7 +19,7 @@ import { completeParts, PaymentPart, startPayment, toPayload, totalChange } from
 import { PaymentPanel } from './payment-panel';
 
 interface Sent {
-  readonly folio: number;
+  readonly number: string;
   readonly name: string;
   readonly change: number;
   readonly token: string;
@@ -81,6 +81,26 @@ interface Sent {
       font-size: 25px;
     }
 
+    /* Con el teclado abierto en una tableta acostada, el nombre se ve completo. */
+    @media (max-height: 479px) {
+      .total {
+        font-size: 34px;
+      }
+
+      .who {
+        margin-top: 6px;
+      }
+
+      .actions {
+        margin-top: 12px;
+        padding-top: 8px;
+      }
+
+      .actions .button {
+        min-height: 56px;
+      }
+    }
+
     @media (max-width: 899px) {
       .body {
         grid-template-columns: 1fr;
@@ -127,7 +147,7 @@ interface Sent {
   template: `
     @if (sent(); as order) {
       <app-order-sent
-        [folio]="order.folio"
+        [number]="order.number"
         [name]="order.name"
         [change]="order.change"
         [token]="order.token"
@@ -209,7 +229,7 @@ export class CheckoutSheet {
   protected readonly sent = signal<Sent | null>(null);
 
   protected readonly problem = computed(() =>
-    this.action.busy() && !this.shop.online()
+    this.action.busy() && !this.shop.online() && !this.shop.worksOffline
       ? 'Sin internet. Se envía solo en cuanto vuelva.'
       : this.action.problem(),
   );
@@ -226,6 +246,7 @@ export class CheckoutSheet {
       const state = this.shop.state();
       const salesDayId = state?.day?.id ?? '';
       const folio = nextFolio(salesDayId, state?.orders ?? []);
+      const folioLetter = this.shop.folioLetter();
       const name = this.customerName().trim();
       const token = newPublicToken();
       const results = await this.shop.send({
@@ -234,6 +255,7 @@ export class CheckoutSheet {
           orderId: crypto.randomUUID(),
           salesDayId,
           folio,
+          folioLetter,
           publicToken: token,
           customerName: name || null,
           items: this.draft.lines().map((line) => ({
@@ -246,7 +268,7 @@ export class CheckoutSheet {
         },
       });
       this.sent.set({
-        folio: results.at(0)?.folio ?? folio,
+        number: orderNumber({ folio: results.at(0)?.folio ?? folio, folioLetter }),
         name,
         change: totalChange(parts),
         token,

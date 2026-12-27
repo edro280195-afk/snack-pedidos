@@ -10,9 +10,9 @@ Plataforma de pedidos para tiendas de snacks: mostrador, cocina, tele, página d
 | Herramienta | Versión | Para revisar |
 |---|---|---|
 | .NET SDK | 11 | `dotnet --version` |
-| Node | 22.22.3 o posterior de la 22, 24.15 o 26 | `node -v` |
-| pnpm | 12 | `pnpm -v` (se instala con `npm i -g pnpm@12`) |
+| pnpm | 12 | `pnpm -v` (se instala con `npm i -g pnpm@12`). Descarga solo el Node 24 que usa la web |
 | Docker | Encendido | `docker info` |
+| Android Studio | Reciente | Solo para la app de las tabletas. Ya trae Java |
 
 ## Arrancar por primera vez
 
@@ -141,6 +141,44 @@ También desde `api`, con `dotnet run --project src/Admin --` y el comando. Act�
 | Crear una cuenta de plataforma | `platform create-admin --username …` |
 
 **Toda ruta nueva de la API** necesita su caso en `IsolationTourTests`, que la llama desde un negocio con datos de otro. Si falta, las pruebas fallan. Todo comando nuevo, también: necesita su ataque en esa misma prueba y su renglón en `rules/commands.json`.
+
+## App para tabletas
+
+En la tableta Android se instala la misma app del negocio. Guarda todo dentro del equipo: sin internet sigue vendiendo, y al volver manda lo pendiente sin repetirlo. Pide Android 8 o posterior.
+
+**La llave para firmar**, una sola vez. Android solo actualiza una app firmada con la misma llave: **si se pierde, hay que desinstalar y volver a instalar en cada tableta.** Guárdala con su contraseña en tu administrador de contraseñas. Desde `web/android`:
+
+```powershell
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore antojo-listo.jks -alias antojo-listo -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Crea ahí mismo `keystore.properties`. Git ignora los dos archivos:
+
+```text
+storeFile=antojo-listo.jks
+storePassword=
+keyAlias=antojo-listo
+keyPassword=
+```
+
+**Generar la app**, desde `web`. Queda en `web/dist/antojo-listo-(versión).apk`:
+
+```powershell
+$env:API_BASE_URL = 'https://api.ejemplo.com'; $env:CUSTOMER_URL = 'https://pedido.ejemplo.com'; pnpm build:tablet
+```
+
+Para una versión nueva sube antes `version` en `web/package.json`. Se instala encima de la anterior y conserva las ventas sin enviar. **Desinstalarla las borra**: antes revisa que la barra no diga que falta enviar algo.
+
+**Instalarla:** pasa el archivo a la tableta, ábrelo y permite instalar de esa fuente. Después entra el dueño, vincula la tableta como Mostrador o Cocina, y **cada persona pone su PIN una vez con internet**. Sin eso no podrá entrar cuando se corte.
+
+**Probarla contra esta computadora**, sin firmar, con la tableta conectada por USB:
+
+```powershell
+$env:API_BASE_URL = 'http://localhost:5080'; $env:CUSTOMER_URL = 'http://localhost:4201'; pnpm build:tablet --debug
+```
+```powershell
+adb reverse tcp:5080 tcp:5080; adb reverse tcp:9100 tcp:9100; adb install -r dist/antojo-listo-0.6.0-prueba.apk
+```
 
 ## Publicar
 

@@ -1,4 +1,3 @@
-import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,8 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
-import { Session } from '../session/session';
+import { Proof } from './offline-access';
+import { Session } from './session';
 import { Action } from '../ui/action';
 import { PasswordField } from '../ui/password-field';
 import { PinPad } from '../ui/pin-pad';
@@ -75,7 +74,6 @@ export class ConfirmPerson {
   readonly saving = input(false);
   readonly confirmed = output();
 
-  private readonly http = inject(HttpClient);
   protected readonly session = inject(Session);
   protected readonly action = new Action();
   protected readonly password = signal('');
@@ -85,10 +83,8 @@ export class ConfirmPerson {
   );
   private readonly pad = viewChild(PinPad);
 
-  protected async confirm(proof: { pin: string } | { password: string }): Promise<void> {
-    const matches = await this.action.run(async () => {
-      await firstValueFrom(this.http.post('/api/auth/confirm', proof));
-    });
+  protected async confirm(proof: Proof): Promise<void> {
+    const matches = await this.action.run(() => this.session.confirm(proof));
     this.pad()?.clear();
     this.password.set('');
     if (matches) {

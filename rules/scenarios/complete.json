@@ -162,7 +162,8 @@
             "see_reports",
             "manage_business"
           ],
-          "checkedInAt": null
+          "checkedInAt": null,
+          "accessStamp": null
         },
         {
           "id": "@manager",
@@ -182,7 +183,8 @@
             "manage_operation",
             "see_reports"
           ],
-          "checkedInAt": null
+          "checkedInAt": null,
+          "accessStamp": null
         },
         {
           "id": "@cashier",
@@ -199,7 +201,8 @@
             "move_cash",
             "count_supplies"
           ],
-          "checkedInAt": null
+          "checkedInAt": null,
+          "accessStamp": null
         },
         {
           "id": "@cook",
@@ -208,7 +211,8 @@
           "role": "kitchen",
           "hasPin": false,
           "permissions": ["prepare", "count_supplies"],
-          "checkedInAt": "20:09:00"
+          "checkedInAt": "20:09:00",
+          "accessStamp": null
         },
         {
           "id": "@helper",
@@ -224,7 +228,8 @@
             "move_cash",
             "count_supplies"
           ],
-          "checkedInAt": null
+          "checkedInAt": null,
+          "accessStamp": null
         }
       ],
       "catalog": {
@@ -357,6 +362,7 @@
           "id": "@o1",
           "salesDayId": "@day",
           "folio": 1,
+          "folioLetter": null,
           "customerName": "Ana",
           "status": "delivered",
           "isPractice": false,
@@ -480,6 +486,7 @@
           "id": "@o2",
           "salesDayId": "@day",
           "folio": 2,
+          "folioLetter": null,
           "customerName": null,
           "status": "open",
           "isPractice": false,

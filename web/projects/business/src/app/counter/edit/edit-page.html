@@ -1,13 +1,14 @@
 @if (order(); as order) {
   @if (canEdit()) {
-    <h1 class="hidden">Editar pedido {{ order.folio }}</h1>
+    <h1 class="hidden">Editar pedido {{ order | orderNumber }}</h1>
     <app-menu-board (picked)="pick($event)" />
 
     <section class="ticket" aria-label="Pedido">
       <header>
         <al-icon name="edit" [size]="26" />
         <h2>
-          Editando el {{ order.folio }}{{ order.customerName ? ' de ' + order.customerName : '' }}
+          Editando el {{ order | orderNumber
+          }}{{ order.customerName ? ' de ' + order.customerName : '' }}
         </h2>
       </header>
 

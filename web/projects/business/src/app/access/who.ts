@@ -9,12 +9,16 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DevicePerson } from '../api/types';
+import { OfflineAccess } from '../session/offline-access';
 import { Session } from '../session/session';
 import { startPath } from '../session/start-path';
 import { Action } from '../ui/action';
 import { PersonBadge } from '../ui/person-badge';
 import { PinPad } from '../ui/pin-pad';
 import { ProblemNote } from '../ui/problem-note';
+
+/** Si el servidor no contesta en este tiempo, no hay por qué dejar esperando a quien va a vender. */
+const PATIENCE_MS = 6_000;
 
 /** Pantalla de reposo de una tableta vinculada: tocas tu nombre y pones tu PIN. */
 @Component({
@@ -27,14 +31,23 @@ import { ProblemNote } from '../ui/problem-note';
 export class Who {
   private readonly router = inject(Router);
   protected readonly session = inject(Session);
-  protected readonly people = httpResource<DevicePerson[]>(() => '/api/device/people', {
-    defaultValue: [],
-  });
-  protected readonly withPin = computed(() =>
-    this.people.hasValue() && this.session.business()?.pinEnabled
-      ? this.people.value().filter((person) => person.hasPin)
-      : [],
+  private readonly offline = inject(OfflineAccess);
+  protected readonly people = httpResource<DevicePerson[]>(
+    () => ({ url: '/api/device/people', timeout: PATIENCE_MS }),
+    { defaultValue: [] },
   );
+
+  /** Sin internet, los que esta tableta ya conoce. */
+  protected readonly known = computed(() => (this.people.error() ? this.offline.people() : []));
+  protected readonly withPin = computed(() => {
+    if (!this.session.business()?.pinEnabled) {
+      return [];
+    }
+
+    return this.people.hasValue()
+      ? this.people.value().filter((person) => person.hasPin)
+      : this.known();
+  });
   protected readonly action = new Action();
   protected readonly selected = signal<DevicePerson | null>(null);
   private readonly pad = viewChild(PinPad);

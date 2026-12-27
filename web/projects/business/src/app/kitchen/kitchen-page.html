@@ -1,6 +1,10 @@
 <h1 class="hidden">Cocina</h1>
 <header>
-  <a class="chip" routerLink="/"><al-icon name="back" [size]="22" /> Inicio</a>
+  @if (atCounter()) {
+    <a class="chip" routerLink="/mostrador"><al-icon name="back" [size]="22" /> Mostrador</a>
+  } @else {
+    <a class="chip" routerLink="/"><al-icon name="back" [size]="22" /> Inicio</a>
+  }
   <nav aria-label="Qué ver">
     <button
       type="button"
@@ -40,11 +44,7 @@
   <app-person-chip />
 </header>
 
-@if (!shop.online()) {
-  <p class="offline" role="alert">
-    <al-icon name="wifi" [size]="22" /> Sin internet. No llegan pedidos nuevos hasta que vuelva.
-  </p>
-}
+<app-connection-bar screen="kitchen" [atCounter]="atCounter()" />
 
 @if (shop.state(); as state) {
   <main>

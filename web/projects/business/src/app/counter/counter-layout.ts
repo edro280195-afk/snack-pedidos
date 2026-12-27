@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { Icon } from 'shared';
 import { PersonChip } from '../session/person-chip';
 import { Session } from '../session/session';
+import { ConnectionBar } from '../shop/connection-bar';
 import { openShop } from '../shop/open-shop';
 import { ShopCover } from '../shop/shop-cover';
 import { ShopStore } from '../shop/shop-store';
@@ -33,7 +34,7 @@ const SECTIONS: readonly {
 /** El mostrador: la barra del negocio y la pantalla de turno. Sin caja abierta, lo único que hay es abrirla. */
 @Component({
   selector: 'app-counter-layout',
-  imports: [Icon, LongDay, OpenDay, PersonChip, RouterLink, RouterOutlet, ShopCover],
+  imports: [ConnectionBar, Icon, LongDay, OpenDay, PersonChip, RouterLink, RouterOutlet, ShopCover],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './counter-layout.css',
   templateUrl: './counter-layout.html',

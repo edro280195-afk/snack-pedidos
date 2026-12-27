@@ -1,11 +1,12 @@
 {
   "name": "snack-pedidos-web",
-  "version": "0.0.0",
+  "version": "0.6.0",
   "scripts": {
     "ng": "ng",
     "start:business": "ng serve business",
     "start:customer": "ng serve customer",
     "build:business": "node scripts/build.mjs",
+    "build:tablet": "node scripts/build-tablet.mjs",
     "build:customer": "ng build customer",
     "test": "ng test --watch=false",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
@@ -20,6 +21,13 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@aparajita/capacitor-secure-storage": "^9.0.0",
+    "@capacitor-community/sqlite": "^9.0.0",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/file-transfer": "^3.0.2",
+    "@capacitor/filesystem": "^9.0.0",
     "@microsoft/signalr": "^11.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
@@ -29,6 +37,7 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
+    "@capacitor/cli": "^9.2.1",
     "@eslint/js": "^10.0.1",
     "angular-eslint": "22.9.0",
     "eslint": "^10.17.0",
@@ -39,6 +48,13 @@
     "vitest": "^5.0.0"
   },
   "engines": {
-    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+    "node": ">=24.15.0 <25"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^24.15.0",
+      "onFail": "download"
+    }
   }
 }

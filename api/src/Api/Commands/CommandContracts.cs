@@ -54,6 +54,10 @@ public sealed record ItemPayload(Guid ItemId, Guid ProductId, IReadOnlyList<Guid
 public sealed record PaymentPayload(
     Guid PaymentId, PaymentMethod Method, decimal Amount, decimal? Tendered = null, bool Verified = false);
 
+/// <param name="SalesDayId">
+/// El día que tenía abierto la tableta. Si ese ya se cerró o se unió a otro, la venta entra al que está abierto.
+/// </param>
+/// <param name="FolioLetter">Letra de la tableta, si lo tomó sin internet y hay más de un mostrador.</param>
 public sealed record OrderCreatePayload(
     Guid OrderId,
     Guid SalesDayId,
@@ -61,7 +65,8 @@ public sealed record OrderCreatePayload(
     string PublicToken,
     IReadOnlyList<ItemPayload> Items,
     string? CustomerName = null,
-    IReadOnlyList<PaymentPayload>? Payments = null);
+    IReadOnlyList<PaymentPayload>? Payments = null,
+    string? FolioLetter = null);
 
 public sealed record OrderAddItemsPayload(
     Guid OrderId, IReadOnlyList<ItemPayload> Items, IReadOnlyList<PaymentPayload>? Payments = null);

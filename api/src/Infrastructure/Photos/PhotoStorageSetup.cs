@@ -1,5 +1,6 @@
 using Amazon.S3;
 using Amazon.S3.Model;
+using SnackPedidos.Infrastructure.Access;
 
 namespace SnackPedidos.Infrastructure.Photos;
 
@@ -26,7 +27,7 @@ public static class PhotoStorageSetup
                     [
                         new CORSRule
                         {
-                            AllowedOrigins = [.. appOrigins],
+                            AllowedOrigins = [.. appOrigins, InstalledApp.Origin],
                             AllowedMethods = ["PUT"],
                             AllowedHeaders = ["content-type"],
                             MaxAgeSeconds = 3600,

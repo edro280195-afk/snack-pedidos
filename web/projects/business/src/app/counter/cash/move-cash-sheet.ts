@@ -14,7 +14,7 @@ import { Notices } from '../../ui/notices';
 import { NumberPad } from '../../ui/number-pad';
 import { ProblemNote } from '../../ui/problem-note';
 import { Sheet } from '../../ui/sheet';
-import { ConfirmPerson } from '../confirm-person';
+import { ConfirmPerson } from '../../session/confirm-person';
 import { ReasonPicker } from '../../ui/reason-picker';
 import { MONEY_IN_REASONS, MONEY_OUT_REASONS } from '../../shop/reasons';
 

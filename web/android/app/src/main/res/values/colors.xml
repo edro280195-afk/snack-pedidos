@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los mismos de tokens.css. -->
+<resources>
+    <color name="agua">#85CED1</color>
+    <color name="noche">#16213D</color>
+</resources>

@@ -67,14 +67,15 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.RespectNullableAnnotations = true;
     options.SerializerOptions.RespectRequiredConstructorParameters = true;
 });
+string[] origins = [.. settings.AllowedOrigins, InstalledApp.Origin];
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
-    policy.WithOrigins(settings.AllowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+    policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders(AccessTokens.Headers)));
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-app.UseRequestGuard(settings.AllowedOrigins);
+app.UseRequestGuard(origins);
 app.UseRouting();
 app.UseCors();
 app.UseAuthentication();

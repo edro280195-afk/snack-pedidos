@@ -7,7 +7,7 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
-import { formatMoney } from 'shared';
+import { formatMoney, orderNumber, OrderNumberPipe } from 'shared';
 import { Change, ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
@@ -26,7 +26,7 @@ import { EditPlan } from './order-edit';
 /** Lo que va a cambiar y cuánto se cobra o se devuelve, antes de guardarlo. */
 @Component({
   selector: 'app-save-edit-sheet',
-  imports: [PaymentPanel, ProblemNote, Sheet],
+  imports: [OrderNumberPipe, PaymentPanel, ProblemNote, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .body {
@@ -113,7 +113,7 @@ import { EditPlan } from './order-edit';
   template: `
     <app-sheet
       [wide]="plan().balance > 0"
-      [heading]="'Cambios al ' + plan().order.folio"
+      [heading]="'Cambios al ' + (plan().order | orderNumber)"
       (closed)="close()"
     >
       <div class="body" [class.charging]="plan().balance > 0">
@@ -229,7 +229,8 @@ export class SaveEditSheet {
   }
 
   protected async save(parts: readonly PaymentPart[], refunds = false): Promise<void> {
-    const { id: orderId, folio } = this.plan().order;
+    const { order } = this.plan();
+    const orderId = order.id;
     const change = totalChange(parts);
     const payments = parts.map((part): Change => ({
       type: 'payment.add',
@@ -239,7 +240,7 @@ export class SaveEditSheet {
       await this.shop.send(...this.commands(), ...payments);
     });
     if (saved) {
-      const done = `Pedido ${String(folio)} guardado`;
+      const done = `Pedido ${orderNumber(order)} guardado`;
       this.notices.show(change > 0 ? `${done}. Dale ${formatMoney(change)} de cambio` : done);
       this.saved.emit(refunds);
     }

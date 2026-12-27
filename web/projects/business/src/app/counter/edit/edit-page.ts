@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { describeOptions, formatMoney, Icon, ItemOption, Product } from 'shared';
+import { describeOptions, formatMoney, Icon, ItemOption, OrderNumberPipe, Product } from 'shared';
 import { ItemPhoto } from '../../shop/item-photo';
 import { WASTE_REASONS } from '../../shop/reasons';
 import { Change, ShopStore } from '../../shop/shop-store';
@@ -44,6 +44,7 @@ type Open =
     Icon,
     ItemPhoto,
     MenuBoard,
+    OrderNumberPipe,
     ProductSheet,
     ReasonSheet,
     RefundSheet,

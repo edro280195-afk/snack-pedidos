@@ -6,6 +6,7 @@ const order = (changes: Partial<Order>): Order => ({
   id: 'pedido',
   salesDayId: 'dia',
   folio: 1,
+  folioLetter: null,
   customerName: null,
   status: 'open',
   publicToken: null,

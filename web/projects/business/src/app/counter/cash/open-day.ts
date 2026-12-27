@@ -138,7 +138,12 @@ export class OpenDay {
     await this.action.run(async () => {
       await this.shop.send({
         type: 'day.open',
-        payload: { salesDayId: crypto.randomUUID(), openingCash, ...(counts && { counts }) },
+        payload: {
+          salesDayId: crypto.randomUUID(),
+          openingCash,
+          ...(counts && { counts }),
+          offline: this.shop.unconfirmed(),
+        },
       });
     });
   }

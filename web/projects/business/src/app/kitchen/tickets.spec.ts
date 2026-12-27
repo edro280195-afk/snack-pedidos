@@ -36,6 +36,7 @@ const order = (
   id: `pedido-${String(folio)}`,
   salesDayId: 'dia',
   folio,
+  folioLetter: null,
   customerName: null,
   status: 'open',
   publicToken: null,

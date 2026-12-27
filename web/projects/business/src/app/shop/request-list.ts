@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
-import { describeOptions, Icon } from 'shared';
+import { describeOptions, Icon, orderNumber, OrderNumberPipe } from 'shared';
 import { readProblem } from '../api/problem';
 import { Action } from '../ui/action';
 import { Notices } from '../ui/notices';
@@ -13,7 +13,7 @@ import { ShopStore } from './shop-store';
 /** "45 Mariana quiere agregar: Elote en vaso, Chico". Se contesta aquí mismo. */
 @Component({
   selector: 'app-request-list',
-  imports: [Icon, ItemPhoto, ReasonSheet],
+  imports: [Icon, ItemPhoto, OrderNumberPipe, ReasonSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     ul {
@@ -71,7 +71,10 @@ import { ShopStore } from './shop-store';
           <li>
             <app-item-photo [item]="request.item" />
             <p>
-              <b>{{ request.order.folio }} {{ request.order.customerName }} quiere agregar:</b>
+              <b
+                >{{ request.order | orderNumber }} {{ request.order.customerName }} quiere
+                agregar:</b
+              >
               {{ request.item.productName }}
               @if (request.item.options.length > 0) {
                 <span>, {{ describe(request.item.options) }}</span>
@@ -128,7 +131,7 @@ export class RequestList {
         type: 'request.resolve',
         payload: { orderId: order.id, itemId: item.id, accepted: true },
       });
-      this.notices.show(`${item.productName} agregado al ${String(order.folio)}`);
+      this.notices.show(`${item.productName} agregado al ${orderNumber(order)}`);
     } catch (error: unknown) {
       this.notices.warn(readProblem(error).message);
     }

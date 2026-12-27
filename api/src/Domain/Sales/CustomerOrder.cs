@@ -6,6 +6,10 @@ public sealed class CustomerOrder : BusinessEntity
 {
     public Guid SalesDayId { get; set; }
     public int Folio { get; set; }
+
+    /// <summary>La del mostrador que lo tomó sin internet, si había más de uno. Se dice junto al número.</summary>
+    public string? FolioLetter { get; set; }
+
     public string? CustomerName { get; set; }
     public OrderStatus Status { get; set; }
     public required string PublicToken { get; set; }

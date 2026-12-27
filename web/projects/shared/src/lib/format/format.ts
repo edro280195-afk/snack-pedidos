@@ -21,6 +21,18 @@ export function formatTime(at: string, timezone: string): string {
   }).format(new Date(at));
 }
 
+/** Fecha y hora de la tienda, para lo que no pasó ese día: "25 dic, 11:40 p.m.". */
+export function formatDateTime(at: string, timezone: string): string {
+  const parts = new Intl.DateTimeFormat('es-MX', {
+    timeZone: timezone,
+    day: 'numeric',
+    month: 'short',
+  }).formatToParts(new Date(at));
+  const read = (type: 'day' | 'month'): string =>
+    parts.find((part) => part.type === type)?.value ?? '';
+  return `${read('day')} ${read('month')}, ${formatTime(at, timezone)}`;
+}
+
 const capitalize = (text: string): string =>
   text.charAt(0).toLocaleUpperCase('es-MX') + text.slice(1);
 

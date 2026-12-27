@@ -73,8 +73,8 @@ public static class DeviceAdministrationEndpoints
 
         if (access.Device?.Id == id)
         {
-            AccessCookies.Clear(http.Response, AccessCookies.Device);
-            AccessCookies.Clear(http.Response, AccessCookies.Session);
+            AccessTokens.Clear(http.Response, AccessTokens.Device);
+            AccessTokens.Clear(http.Response, AccessTokens.Session);
         }
 
         return Results.NoContent();

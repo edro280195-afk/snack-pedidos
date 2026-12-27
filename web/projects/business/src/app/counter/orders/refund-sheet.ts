@@ -7,13 +7,13 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { formatMoney, Order } from 'shared';
+import { formatMoney, Order, OrderNumberPipe } from 'shared';
 import { Change, ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
 import { Sheet } from '../../ui/sheet';
-import { ConfirmPerson } from '../confirm-person';
+import { ConfirmPerson } from '../../session/confirm-person';
 import { methodName, METHODS } from '../method-names';
 import { RefundPart, refundAsPaid } from './open-orders';
 import { TransferReview } from './transfer-review';
@@ -23,7 +23,7 @@ const LIST = new Intl.ListFormat('es-MX', { type: 'conjunction' });
 /** Devolver lo que sobra de un pedido. Pide confirmar quién es antes de sacar el dinero. */
 @Component({
   selector: 'app-refund-sheet',
-  imports: [ConfirmPerson, ProblemNote, Sheet, TransferReview],
+  imports: [ConfirmPerson, OrderNumberPipe, ProblemNote, Sheet, TransferReview],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .total {
@@ -47,7 +47,7 @@ const LIST = new Intl.ListFormat('es-MX', { type: 'conjunction' });
     }
   `,
   template: `
-    <app-sheet [heading]="'Devolver pedido ' + order().folio" (closed)="close()">
+    <app-sheet [heading]="'Devolver pedido ' + (order() | orderNumber)" (closed)="close()">
       <p class="total">{{ money(amount()) }}</p>
       <div class="stack">
         @if (!shop.can('refund')) {

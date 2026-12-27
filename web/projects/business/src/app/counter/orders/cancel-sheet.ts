@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { Order } from 'shared';
+import { Order, OrderNumberPipe } from 'shared';
 import { CANCEL_REASONS } from '../../shop/reasons';
 import { ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
@@ -9,11 +9,11 @@ import { OrderActions } from './order-actions';
 /** Cancelar un pedido completo, con su motivo. Se puede deshacer durante un minuto. */
 @Component({
   selector: 'app-cancel-sheet',
-  imports: [ReasonSheet],
+  imports: [OrderNumberPipe, ReasonSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-reason-sheet
-      [heading]="'Cancelar pedido ' + order().folio"
+      [heading]="'Cancelar pedido ' + (order() | orderNumber)"
       question="¿Por qué se cancela?"
       [reasons]="reasons"
       action="Cancelar pedido"

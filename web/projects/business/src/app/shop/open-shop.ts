@@ -7,12 +7,16 @@ import { ShopStore } from './shop-store';
 export function openShop(): void {
   const shop = inject(ShopStore);
   const session = inject(Session);
-  void shop.start();
   const release = keepAwake();
-  inject(DestroyRef).onDestroy(() => {
-    release();
-    shop.stop();
-  });
+  inject(DestroyRef).onDestroy(release);
+
+  // La app instalada no espera a que alguien entre: ahí los pedidos están al día desde que se abre.
+  if (!shop.worksOffline) {
+    void shop.start();
+    inject(DestroyRef).onDestroy(() => {
+      shop.stop();
+    });
+  }
 
   // El dueño le quitó el acceso mientras tenía la tableta.
   effect(() => {

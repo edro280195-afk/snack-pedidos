@@ -44,7 +44,9 @@ internal static class SalesModel
         {
             order.BelongsTo<SalesDay>(nameof(CustomerOrder.SalesDayId));
             order.BelongsTo<StaffMember>(nameof(CustomerOrder.CreatedBy));
-            order.HasIndex(entity => new { entity.BusinessId, entity.SalesDayId, entity.Folio }).IsUnique();
+            order.HasIndex(entity => new { entity.BusinessId, entity.SalesDayId, entity.Folio, entity.FolioLetter })
+                .IsUnique()
+                .AreNullsDistinct(false);
             order.HasIndex(entity => new { entity.BusinessId, entity.PublicToken }).IsUnique();
             order.HasIndex(entity => new { entity.BusinessId, entity.Status, entity.CreatedAt });
             order.HasIndex(entity => new { entity.BusinessId, entity.Revision });

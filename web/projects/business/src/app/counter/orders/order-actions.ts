@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { isActive, Order } from 'shared';
+import { isActive, Order, orderNumber } from 'shared';
 import { readProblem } from '../../api/problem';
 import { Change, ShopStore } from '../../shop/shop-store';
 import { Notices } from '../../ui/notices';
@@ -12,7 +12,7 @@ export class OrderActions {
 
   async deliver(order: Order): Promise<void> {
     if (await this.try({ type: 'order.deliver', payload: { orderId: order.id } })) {
-      this.notices.showUndoable(`Pedido ${String(order.folio)} entregado`, () => {
+      this.notices.showUndoable(`Pedido ${orderNumber(order)} entregado`, () => {
         void this.undoDeliver(order);
       });
     }
@@ -40,7 +40,7 @@ export class OrderActions {
         payload: { orderId: order.id, itemId: item.id, done: true },
       }));
     if (await this.try(...changes)) {
-      this.notices.show(`Pedido ${String(order.folio)} listo`);
+      this.notices.show(`Pedido ${orderNumber(order)} listo`);
     }
   }
 
@@ -49,7 +49,7 @@ export class OrderActions {
   }
 
   offerUndoCancel(order: Order): void {
-    this.notices.showUndoable(`Pedido ${String(order.folio)} cancelado`, () => {
+    this.notices.showUndoable(`Pedido ${orderNumber(order)} cancelado`, () => {
       void this.undoCancel(order);
     });
   }

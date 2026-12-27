@@ -26,7 +26,7 @@ public sealed class CommandScope(
 
     public long Revision => revision;
 
-    public Guid DeviceId => device.Id;
+    public AccessDevice Device => device;
 
     public Guid? OrderId { get; private set; }
 
