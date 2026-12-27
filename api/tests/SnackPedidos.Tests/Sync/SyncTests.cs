@@ -104,7 +104,7 @@ public sealed class SyncTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Equal(500, (await store.Counter.StateAsync())["lastDay"]!["totals"]!["expectedCash"]!.GetValue<decimal>());
 
         await ApiHost.ExpectAsync(
-            HttpStatusCode.NoContent, store.Owner.PutAsJsonAsync("/api/admin/settings", new BusinessSettings("Elotes", true, false, false), Token));
+            HttpStatusCode.NoContent, store.Owner.PutAsJsonAsync("/api/admin/settings", new BusinessSettings("Elotes", true, false, false, true), Token));
         var hidden = (await store.Counter.StateAsync())["lastDay"]!;
         Assert.Null(hidden["totals"]);
         Assert.Equal(100, hidden["leftForNext"]!.GetValue<decimal>());
@@ -183,7 +183,7 @@ public sealed class SyncTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Empty((await store.Counter.StateAsync())["orders"]!.AsArray());
 
         await ApiHost.ExpectAsync(
-            HttpStatusCode.NoContent, store.Owner.PutAsJsonAsync("/api/admin/settings", new BusinessSettings("Elotes", true, true, true), Token));
+            HttpStatusCode.NoContent, store.Owner.PutAsJsonAsync("/api/admin/settings", new BusinessSettings("Elotes", true, true, true, true), Token));
         await store.Counter.ApplyAsync(store.CashierId, "day.open", new { salesDayId = Guid.CreateVersion7(), openingCash = 0 });
         await store.Counter.ApplyAsync(store.CashierId, "item.cancel", new { orderId, itemId, reason = "Llegó frío" });
 

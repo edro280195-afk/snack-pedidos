@@ -195,16 +195,16 @@
 
 @if (open(); as sheet) {
   @if (sheet.kind === 'product') {
-    <app-sheet [heading]="sheet.product?.name ?? 'Agregar producto'" (closed)="open.set(null)">
+    <al-sheet [heading]="sheet.product?.name ?? 'Agregar producto'" (closed)="open.set(null)">
       <app-product-form
         [product]="sheet.product"
         [initialCategory]="sheet.categoryId ?? null"
         (finished)="open.set(null)"
       />
-    </app-sheet>
+    </al-sheet>
   } @else {
-    <app-sheet [heading]="sheet.category?.name ?? 'Agregar categoría'" (closed)="open.set(null)">
+    <al-sheet [heading]="sheet.category?.name ?? 'Agregar categoría'" (closed)="open.set(null)">
       <app-category-form [category]="sheet.category" (finished)="open.set(null)" />
-    </app-sheet>
+    </al-sheet>
   }
 }

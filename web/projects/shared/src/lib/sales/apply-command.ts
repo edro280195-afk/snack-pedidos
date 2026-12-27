@@ -206,6 +206,7 @@ function createOrder(
     total: 0,
     balance: 0,
     payments: [],
+    noticeFailed: false,
   };
   const order = addItems(empty, items, readPayments(payload.payments), day.id, actor);
   return isRejected(order)

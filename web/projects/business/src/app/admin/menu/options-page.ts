@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatMoney, Icon, optionLabel } from 'shared';
+import { formatMoney, Icon, optionLabel, Sheet } from 'shared';
 import { AdminOptionGroup } from '../../api/types';
-import { Sheet } from '../../ui/sheet';
 import { MenuStore } from './menu-store';
 import { OptionGroupForm } from './option-group-form';
 import { KINDS } from './option-kinds';
@@ -68,9 +67,9 @@ import { KINDS } from './option-kinds';
     </button>
 
     @if (open(); as sheet) {
-      <app-sheet [heading]="sheet.group?.name ?? 'Agregar opciones'" (closed)="open.set(null)">
+      <al-sheet [heading]="sheet.group?.name ?? 'Agregar opciones'" (closed)="open.set(null)">
         <app-option-group-form [group]="sheet.group" (finished)="open.set(null)" />
-      </app-sheet>
+      </al-sheet>
     }
   `,
 })

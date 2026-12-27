@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
@@ -39,6 +40,13 @@ public sealed class CredentialHandler(
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        // La página del cliente nunca usa la sesión del negocio. Si el dueño de una tienda abre el pedido de otra en el
+        // mismo navegador, manda el enlace.
+        if (Request.Path.StartsWithSegments(CustomerEndpoints.BasePath) || Request.Path.StartsWithSegments(OrderHub.Path))
+        {
+            return AuthenticateResult.NoResult();
+        }
+
         if (AccessTokens.ComesFromInstalledApp(Request) && Request.Path.StartsWithSegments(DeviceHub.Path))
         {
             return await OpenLiveAsync();

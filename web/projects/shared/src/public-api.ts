@@ -11,6 +11,15 @@ export {
 } from './lib/format/format';
 export { Icon } from './lib/icon/icon';
 export type { IconName } from './lib/icon/icons';
+export { groupsOf, priceOf } from './lib/menu/menu';
+export {
+  defaultChoice,
+  isFull,
+  quickChoice,
+  readChoice,
+  toggleOption,
+} from './lib/menu/option-choice';
+export { OptionPicker } from './lib/menu/option-picker';
 export { DRAWINGS } from './lib/product-photo/drawings';
 export type { Drawing } from './lib/product-photo/drawings';
 export { PHOTO_WIDTHS, ProductPhoto } from './lib/product-photo/product-photo';
@@ -36,3 +45,7 @@ export { compareArrival, countAhead, nextFolio, orderNumber } from './lib/sales/
 export { REJECTIONS } from './lib/sales/rejections';
 export type { RejectionCode } from './lib/sales/rejections';
 export type * from './lib/sales/state';
+export { keepAwake } from './lib/ui/keep-awake';
+export { playMelody } from './lib/ui/melody';
+export type { Note } from './lib/ui/melody';
+export { Sheet } from './lib/ui/sheet';

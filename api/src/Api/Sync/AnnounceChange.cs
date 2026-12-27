@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Access;
+using SnackPedidos.Api.Customers;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Persistence;
 
@@ -40,6 +41,7 @@ public sealed class AnnounceChange(bool catalog = false) : IEndpointFilter
             },
             CancellationToken.None);
         await services.GetRequiredService<DeviceNotifier>().ChangedAsync(businessId, revision, []);
+        services.GetRequiredService<OrderPageUpdates>().Changed(businessId, [], everyone: true);
         return result;
     }
 }

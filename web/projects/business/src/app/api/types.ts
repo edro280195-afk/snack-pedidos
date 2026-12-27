@@ -82,6 +82,8 @@ export interface BusinessSettings {
   readonly pinEnabled: boolean;
   readonly cashierCanRefund: boolean;
   readonly cashierSeesDifference: boolean;
+  /** Desde la página de su pedido. */
+  readonly allowCustomerAddons: boolean;
 }
 
 /** Todo el menú, incluido lo que ya no se ofrece. */

@@ -158,6 +158,8 @@ export interface Order {
   /** Positivo: falta cobrar. Negativo: hay que devolver. */
   readonly balance: number | null;
   readonly payments: readonly Payment[] | null;
+  /** El cliente pidió que le avisaran y no se pudo: hay que llamarlo. Solo lo sabe el servidor. */
+  readonly noticeFailed: boolean;
 }
 
 export interface OrderItem {

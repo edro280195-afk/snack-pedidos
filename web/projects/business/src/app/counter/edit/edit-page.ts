@@ -8,7 +8,15 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { describeOptions, formatMoney, Icon, ItemOption, OrderNumberPipe, Product } from 'shared';
+import {
+  describeOptions,
+  formatMoney,
+  Icon,
+  ItemOption,
+  OrderNumberPipe,
+  Product,
+  quickChoice,
+} from 'shared';
 import { ItemPhoto } from '../../shop/item-photo';
 import { WASTE_REASONS } from '../../shop/reasons';
 import { Change, ShopStore } from '../../shop/shop-store';
@@ -17,7 +25,6 @@ import { ReasonSheet } from '../../ui/reason-sheet';
 import { CancelSheet } from '../orders/cancel-sheet';
 import { RefundSheet } from '../orders/refund-sheet';
 import { MenuBoard } from '../sell/menu-board';
-import { quickChoice } from '../sell/option-choice';
 import { ProductSheet } from '../sell/product-sheet';
 import { EditDraft } from './edit-draft';
 import { EditLine, editLines, EditPlan, planEdit, toCommands } from './order-edit';

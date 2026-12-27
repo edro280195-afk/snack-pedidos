@@ -6,9 +6,8 @@ import {
   input,
   output,
 } from '@angular/core';
-import { formatMoney } from 'shared';
+import { formatMoney, Sheet } from 'shared';
 import { ShopStore } from '../../shop/shop-store';
-import { Sheet } from '../../ui/sheet';
 import { OrderQr } from '../order-qr';
 
 const CLOSES_AFTER_MS = 20_000;
@@ -71,7 +70,7 @@ const CLOSES_AFTER_MS = 20_000;
     }
   `,
   template: `
-    <app-sheet
+    <al-sheet
       [wide]="true"
       [heading]="shop.online() ? 'Pedido enviado' : 'Pedido guardado'"
       (closed)="closed.emit()"
@@ -98,7 +97,7 @@ const CLOSES_AFTER_MS = 20_000;
       <button type="button" class="button button-primary" (click)="closed.emit()">
         Siguiente pedido
       </button>
-    </app-sheet>
+    </al-sheet>
   `,
 })
 export class OrderSent {

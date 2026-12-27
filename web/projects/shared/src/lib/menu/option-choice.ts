@@ -1,5 +1,5 @@
-import { Catalog, ItemOption, OptionGroup, Product } from 'shared';
-import { groupsOf } from './draft';
+import { Catalog, ItemOption, OptionGroup, Product } from '../sales/state';
+import { groupsOf } from './menu';
 
 /** Las opciones con las que se agrega de un toque. Nada si primero hay que elegir algo, como el tamaño. */
 export function quickChoice(

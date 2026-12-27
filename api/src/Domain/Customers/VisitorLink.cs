@@ -7,6 +7,10 @@ public sealed class VisitorLink : BusinessEntity
 {
     public Guid VisitorId { get; set; }
     public required string CodeHash { get; set; }
+
+    /// <summary>La credencial del visitante, cifrada. Se borra al usar el código.</summary>
+    public string? SealedToken { get; set; }
+
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? UsedAt { get; set; }
 }

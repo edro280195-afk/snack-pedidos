@@ -2,7 +2,7 @@ using System.Data;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Access;
 using SnackPedidos.Domain.Access;
-using SnackPedidos.Domain.Catalog;
+using SnackPedidos.Domain.Customers;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
 using SnackPedidos.Domain.Schedules;
@@ -95,7 +95,7 @@ public sealed class StateReader(
                 business.PlanStatus,
                 photos.PublicFolder(business.Id)),
             await ReadPeopleAsync(business, cancellationToken),
-            catalogChanged ? await ReadCatalogAsync(cancellationToken) : null,
+            catalogChanged ? await CatalogReader.ReadAsync(db, cancellationToken) : null,
             day is null ? null : await ReadDayAsync(day, seesMoney, cancellationToken),
             seesMoney ? await ReadLastDayAsync(cancellationToken) : null,
             await ReadOrdersAsync(day?.Id, since ?? -1, seesMoney, cancellationToken));
@@ -139,57 +139,6 @@ public sealed class StateReader(
                     ? null
                     : credentials.StampOf(person.PinHash, person.UserId, person.PasswordChangedAt))),
         ];
-    }
-
-    private async Task<CatalogView> ReadCatalogAsync(CancellationToken cancellationToken)
-    {
-        var categories = await db.Set<Category>()
-            .Where(category => category.Active)
-            .OrderBy(category => category.SortOrder).ThenBy(category => category.Name)
-            .Select(category => new CategoryView(category.Id, category.Name, category.ArtKey))
-            .ToListAsync(cancellationToken);
-        var products = await (
-            from product in db.Set<Product>().AsNoTracking()
-            join photo in db.Set<Photo>() on product.PhotoId equals photo.Id into found
-            from photo in found.DefaultIfEmpty()
-            where product.Active
-            orderby product.SortOrder, product.Name
-            select new { Product = product, Color = photo == null ? null : photo.DominantColor }).ToListAsync(cancellationToken);
-        var groups = await db.Set<OptionGroup>().AsNoTracking()
-            .Where(group => group.Active)
-            .OrderBy(group => group.Name)
-            .ToListAsync(cancellationToken);
-        var options = (await db.Set<OptionItem>().AsNoTracking()
-            .Where(option => option.Active)
-            .OrderBy(option => option.SortOrder).ThenBy(option => option.Name)
-            .ToListAsync(cancellationToken)).ToLookup(option => option.OptionGroupId);
-        var activeGroups = groups.Select(group => group.Id).ToHashSet();
-        var links = (await db.Set<ProductOptionGroup>().AsNoTracking()
-            .OrderBy(link => link.SortOrder)
-            .ToListAsync(cancellationToken)).Where(link => activeGroups.Contains(link.OptionGroupId)).ToLookup(link => link.ProductId);
-
-        return new CatalogView(
-            categories,
-            [
-                .. products.Select(row => new ProductView(
-                    row.Product.Id,
-                    row.Product.CategoryId,
-                    row.Product.Name,
-                    row.Product.BasePrice,
-                    row.Product.PhotoId,
-                    row.Color,
-                    row.Product.Available,
-                    [.. links[row.Product.Id].Select(link => link.OptionGroupId)])),
-            ],
-            [
-                .. groups.Select(group => new OptionGroupView(
-                    group.Id,
-                    group.Name,
-                    group.Kind,
-                    group.MinSelect,
-                    group.MaxSelect,
-                    [.. options[group.Id].Select(option => new OptionView(option.Id, option.Name, option.PriceDelta, option.IsDefault))])),
-            ]);
     }
 
     private async Task<DayView> ReadDayAsync(SalesDay day, bool seesMoney, CancellationToken cancellationToken)
@@ -266,15 +215,38 @@ public sealed class StateReader(
             .OrderBy(payment => payment.CreatedAt).ThenBy(payment => payment.Id)
             .ToListAsync(cancellationToken)).ToLookup(payment => payment.OrderId);
 
+        var notNotified = seesMoney ? await ReadNotNotifiedAsync(ids, cancellationToken) : [];
+
         return
         [
             .. orders.Select(order => Show(
                 new OrderTicket(order, items[order.Id].Select(item => new TicketItem(item, options[item.Id])), payments[order.Id]),
-                seesMoney)),
+                seesMoney,
+                notNotified.Contains(order.Id))),
         ];
     }
 
-    private static OrderView Show(OrderTicket ticket, bool seesMoney)
+    /// <summary>
+    /// Pedidos listos a los que no les llegó ningún aviso. Mientras quede uno por intentar todavía no se sabe, y con que
+    /// uno de sus celulares lo reciba es suficiente. Solo cuenta lo que se mandó desde la última vez que quedó listo.
+    /// </summary>
+    private async Task<HashSet<Guid>> ReadNotNotifiedAsync(List<Guid> orderIds, CancellationToken cancellationToken)
+    {
+        var notices = await (
+            from notice in db.Set<Notice>()
+            join order in db.Set<CustomerOrder>() on notice.OrderId equals order.Id
+            where orderIds.Contains(notice.OrderId) && order.Status == OrderStatus.Ready
+                && notice.SendAfter > order.ReadyAt && notice.Status != NoticeStatus.Cancelled
+            select new { notice.OrderId, notice.Status }).ToListAsync(cancellationToken);
+        return
+        [
+            .. notices.GroupBy(notice => notice.OrderId)
+                .Where(order => order.All(notice => notice.Status == NoticeStatus.Failed))
+                .Select(order => order.Key),
+        ];
+    }
+
+    private static OrderView Show(OrderTicket ticket, bool seesMoney, bool noticeFailed)
     {
         var order = ticket.Order;
         return new OrderView(
@@ -297,7 +269,8 @@ public sealed class StateReader(
             [.. ticket.Items.Select(Show)],
             seesMoney ? ticket.Total : null,
             seesMoney ? ticket.Balance : null,
-            seesMoney ? [.. ticket.Payments.Select(Show)] : null);
+            seesMoney ? [.. ticket.Payments.Select(Show)] : null,
+            noticeFailed);
     }
 
     private static OrderItemView Show(TicketItem line)

@@ -151,7 +151,7 @@
 </div>
 
 @if (typing(); as what) {
-  <app-sheet
+  <al-sheet
     [heading]="what === 'amount' ? '¿Cuánto cubre este pago?' : '¿Con cuánto paga?'"
     (closed)="typing.set(null)"
   >
@@ -159,5 +159,5 @@
       <app-number-pad label="Cantidad" [(amount)]="typed" />
       <button type="button" class="button button-primary" (click)="finishTyping()">Listo</button>
     </div>
-  </app-sheet>
+  </al-sheet>
 }

@@ -7,12 +7,11 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
-import { formatMoney, orderNumber, OrderNumberPipe } from 'shared';
+import { formatMoney, orderNumber, OrderNumberPipe, Sheet } from 'shared';
 import { Change, ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
-import { Sheet } from '../../ui/sheet';
 import {
   completeParts,
   PaymentPart,
@@ -111,7 +110,7 @@ import { EditPlan } from './order-edit';
     }
   `,
   template: `
-    <app-sheet
+    <al-sheet
       [wide]="plan().balance > 0"
       [heading]="'Cambios al ' + (plan().order | orderNumber)"
       (closed)="close()"
@@ -184,7 +183,7 @@ import { EditPlan } from './order-edit';
           </button>
         }
       </div>
-    </app-sheet>
+    </al-sheet>
   `,
 })
 export class SaveEditSheet {

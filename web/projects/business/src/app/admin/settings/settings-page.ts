@@ -60,6 +60,15 @@ import { ProblemNote } from '../../ui/problem-note';
           />
           Caja ve si el corte cuadra
         </label>
+        <label class="check">
+          <input
+            type="checkbox"
+            name="allowCustomerAddons"
+            [ngModel]="current.allowCustomerAddons"
+            (ngModelChange)="change({ allowCustomerAddons: $event })"
+          />
+          Clientes pueden pedir más desde su celular
+        </label>
         <app-problem-note [message]="action.problem()" />
         <button
           type="submit"

@@ -9,10 +9,10 @@ import {
   Order,
   OrderItem,
   OrderNumberPipe,
+  Sheet,
 } from 'shared';
 import { ItemPhoto } from '../../shop/item-photo';
 import { ShopStore } from '../../shop/shop-store';
-import { Sheet } from '../../ui/sheet';
 import { OrderQr } from '../order-qr';
 import { OrderActions } from './order-actions';
 

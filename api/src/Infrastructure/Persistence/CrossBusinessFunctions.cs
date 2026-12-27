@@ -50,6 +50,78 @@ public static class CrossBusinessFunctions
         AllowOnlyRuntime(migration, "claim_pairing(uuid, text, text, timestamptz)");
     }
 
+    /// <summary>Lo que necesita la página del cliente, que no tiene sesión, y las tareas que trabajan solas.</summary>
+    public static void CreateForCustomers(MigrationBuilder migration)
+    {
+        // El QR trae el enlace corto de la tienda. Solo regresa a quién pertenece: el pedido se busca después, ya aislado.
+        migration.Sql(
+            """
+            CREATE FUNCTION find_business(p_slug text)
+            RETURNS uuid
+            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+            AS $$
+                SELECT id FROM public.business WHERE slug = p_slug
+            $$;
+            """);
+        AllowOnlyRuntime(migration, "find_business(text)");
+
+        // Al arrancar, para retomar los avisos que quedaron a medias. Dice en qué negocio y a qué hora, no de quién son.
+        migration.Sql(
+            """
+            CREATE FUNCTION queued_notices()
+            RETURNS TABLE (business_id uuid, send_after timestamptz)
+            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+            AS $$
+                SELECT DISTINCT n.business_id, n.send_after FROM public.notice n WHERE n.status = 'queued'
+            $$;
+            """);
+        AllowOnlyRuntime(migration, "queued_notices()");
+
+        // Los 90 días van fijos adentro: ni un error de la app podría borrar algo reciente.
+        migration.Sql(
+            """
+            CREATE FUNCTION forget_customers()
+            RETURNS void
+            LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+            AS $$
+                UPDATE public.customer_order SET customer_name = NULL
+                WHERE customer_name IS NOT NULL AND created_at < now() - interval '90 days';
+
+                DELETE FROM public.notice n
+                WHERE n.send_after < now() - interval '90 days'
+                   OR EXISTS (
+                       SELECT 1 FROM public.push_subscription s
+                       JOIN public.visitor v ON v.id = s.visitor_id
+                       WHERE s.id = n.push_subscription_id
+                         AND (v.last_seen_at < now() - interval '90 days' OR s.disabled_at < now() - interval '90 days'));
+
+                DELETE FROM public.push_subscription s
+                USING public.visitor v
+                WHERE v.id = s.visitor_id
+                  AND (v.last_seen_at < now() - interval '90 days' OR s.disabled_at < now() - interval '90 days');
+
+                DELETE FROM public.visitor_link l
+                USING public.visitor v
+                WHERE v.id = l.visitor_id
+                  AND (v.last_seen_at < now() - interval '90 days' OR l.expires_at < now() - interval '1 day');
+
+                DELETE FROM public.order_follower f
+                USING public.visitor v
+                WHERE v.id = f.visitor_id AND v.last_seen_at < now() - interval '90 days';
+
+                DELETE FROM public.visitor WHERE last_seen_at < now() - interval '90 days';
+            $$;
+            """);
+        AllowOnlyRuntime(migration, "forget_customers()");
+    }
+
+    public static void DropForCustomers(MigrationBuilder migration)
+    {
+        migration.Sql("DROP FUNCTION forget_customers();");
+        migration.Sql("DROP FUNCTION queued_notices();");
+        migration.Sql("DROP FUNCTION find_business(text);");
+    }
+
     public static void Drop(MigrationBuilder migration)
     {
         migration.Sql("DROP FUNCTION claim_pairing(uuid, text, text, timestamptz);");

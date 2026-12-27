@@ -1,14 +1,21 @@
-// Compila la app del negocio para producción con las direcciones de este ambiente.
+// Compila una de las apps para producción con las direcciones de este ambiente.
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
-const EXAMPLES = {
-  API_BASE_URL: 'https://api.ejemplo.com',
-  CUSTOMER_URL: 'https://pedido.ejemplo.com',
+const API = { API_BASE_URL: 'https://api.ejemplo.com' };
+const NEEDS = {
+  business: { ...API, CUSTOMER_URL: 'https://pedido.ejemplo.com' },
+  customer: API,
 };
 
-const defines = Object.entries(EXAMPLES).flatMap(([name, example]) => {
+const app = process.argv[2];
+if (!(app in NEEDS)) {
+  console.error('Di qué app: business o customer.');
+  process.exit(1);
+}
+
+const defines = Object.entries(NEEDS[app]).flatMap(([name, example]) => {
   const value = process.env[name]?.trim();
   const address = value && URL.canParse(value) ? new URL(value) : undefined;
   const isLocal = address?.hostname === 'localhost';
@@ -23,9 +30,7 @@ const defines = Object.entries(EXAMPLES).flatMap(([name, example]) => {
 });
 
 const cli = dirname(createRequire(import.meta.url).resolve('@angular/cli/package.json'));
-const result = spawnSync(
-  process.execPath,
-  [join(cli, 'bin', 'ng.js'), 'build', 'business', ...defines],
-  { stdio: 'inherit' },
-);
+const result = spawnSync(process.execPath, [join(cli, 'bin', 'ng.js'), 'build', app, ...defines], {
+  stdio: 'inherit',
+});
 process.exit(result.status ?? 1);

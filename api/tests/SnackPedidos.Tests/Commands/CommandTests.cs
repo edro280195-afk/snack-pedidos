@@ -168,7 +168,7 @@ public sealed class CommandTests(ApiHost api) : IClassFixture<ApiHost>
         var (orderId, _) = await store.SellAsync(paid: 50);
         await store.Counter.ApplyAsync(store.CashierId, "order.cancel", new { orderId, reason = "Se fue" });
         await ApiHost.ExpectAsync(
-            HttpStatusCode.NoContent, store.Owner.PutAsJsonAsync("/api/admin/settings", new BusinessSettings("Elotes", true, true, true), Token));
+            HttpStatusCode.NoContent, store.Owner.PutAsJsonAsync("/api/admin/settings", new BusinessSettings("Elotes", true, true, true, true), Token));
 
         await store.Counter.ApplyAsync(
             store.CashierId, "payment.add", new { orderId, paymentId = Guid.CreateVersion7(), kind = "refund", method = "cash", amount = 50 });

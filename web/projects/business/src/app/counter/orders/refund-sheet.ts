@@ -7,12 +7,11 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { formatMoney, Order, OrderNumberPipe } from 'shared';
+import { formatMoney, Order, OrderNumberPipe, Sheet } from 'shared';
 import { Change, ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
-import { Sheet } from '../../ui/sheet';
 import { ConfirmPerson } from '../../session/confirm-person';
 import { methodName, METHODS } from '../method-names';
 import { RefundPart, refundAsPaid } from './open-orders';
@@ -47,7 +46,7 @@ const LIST = new Intl.ListFormat('es-MX', { type: 'conjunction' });
     }
   `,
   template: `
-    <app-sheet [heading]="'Devolver pedido ' + (order() | orderNumber)" (closed)="close()">
+    <al-sheet [heading]="'Devolver pedido ' + (order() | orderNumber)" (closed)="close()">
       <p class="total">{{ money(amount()) }}</p>
       <div class="stack">
         @if (!shop.can('refund')) {
@@ -69,7 +68,7 @@ const LIST = new Intl.ListFormat('es-MX', { type: 'conjunction' });
         }
         <app-problem-note [message]="action.problem()" />
       </div>
-    </app-sheet>
+    </al-sheet>
   `,
 })
 export class RefundSheet {

@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Platform;
@@ -7,11 +6,11 @@ using SnackPedidos.Domain.Sales;
 namespace SnackPedidos.Api.Commands;
 
 /// <summary>Pedidos, sus productos y sus pagos. Las reglas están en <see cref="OrderTicket"/>.</summary>
-internal static partial class OrderCommands
+internal static class OrderCommands
 {
     public static async Task<Rejection?> CreateAsync(CommandScope scope, OrderCreatePayload payload, CancellationToken cancellationToken)
     {
-        if (payload.OrderId == Guid.Empty || payload.Folio <= 0 || !PublicTokenFormat().IsMatch(payload.PublicToken)
+        if (payload.OrderId == Guid.Empty || payload.Folio <= 0 || !PublicToken.IsValid(payload.PublicToken)
             || !CommandText.TryClean(payload.CustomerName, CommandText.MaxCustomerName, out var customerName)
             || !(payload.FolioLetter is null || CounterLetters.IsValid(payload.FolioLetter))
             || !TryReadPayments(payload.Payments, out var payments))
@@ -223,8 +222,4 @@ internal static partial class OrderCommands
 
     private static string DescribePayments(IReadOnlyList<NewPayment> payments) =>
         payments.Count == 0 ? string.Empty : $". Cobró {string.Join(" y ", payments.Select(Describe))}";
-
-    /// <summary>128 bits aleatorios en base64 para direcciones.</summary>
-    [GeneratedRegex("^[A-Za-z0-9_-]{22}$", RegexOptions.CultureInvariant)]
-    private static partial Regex PublicTokenFormat();
 }

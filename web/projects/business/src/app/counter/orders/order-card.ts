@@ -106,7 +106,8 @@ export class OrderCard {
     const order = this.order();
     switch (order.status) {
       case 'ready':
-        return 'Listo para entregar';
+        // Aunque pidió el aviso, su teléfono no lo recibió: hay que llamarlo por su nombre.
+        return order.noticeFailed ? 'Listo · No le llegó el aviso' : 'Listo para entregar';
       case 'delivered':
         return 'Ya se entregó';
       case 'cancelled':

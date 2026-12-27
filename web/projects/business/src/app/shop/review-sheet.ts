@@ -1,3 +1,4 @@
+import { Sheet } from 'shared';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,7 +9,6 @@ import {
 } from '@angular/core';
 import { Action } from '../ui/action';
 import { ProblemNote } from '../ui/problem-note';
-import { Sheet } from '../ui/sheet';
 import { groupForReview, ReviewGroup } from './review-list';
 import { ShopStore } from './shop-store';
 
@@ -72,7 +72,7 @@ import { ShopStore } from './shop-store';
     }
   `,
   template: `
-    <app-sheet heading="Por revisar" (closed)="closed.emit()">
+    <al-sheet heading="Por revisar" (closed)="closed.emit()">
       <ul>
         @for (group of groups(); track group.id) {
           <li>
@@ -124,7 +124,7 @@ import { ShopStore } from './shop-store';
           <li class="empty">Ya no hay nada por revisar.</li>
         }
       </ul>
-    </app-sheet>
+    </al-sheet>
   `,
 })
 export class ReviewSheet {

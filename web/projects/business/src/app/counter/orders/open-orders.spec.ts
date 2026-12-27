@@ -23,6 +23,7 @@ const order = (changes: Partial<Order>): Order => ({
   total: 100,
   balance: 0,
   payments: [],
+  noticeFailed: false,
   ...changes,
 });
 

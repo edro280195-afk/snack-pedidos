@@ -10,6 +10,7 @@ using Npgsql;
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Commands;
+using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Devices;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Catalog;
@@ -29,7 +30,14 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
 
     /// <summary>Lo que se conoce del negocio B: justo lo que un curioso podría conseguir.</summary>
     private sealed record Foreign(
-        TestShop Shop, Guid CashierId, string CashierUsername, Guid DeviceId, Guid PendingPairingId, string UsedCode, TestStore Store, Guid PhotoId, Guid OrderId);
+        TestShop Shop, Guid CashierId, string CashierUsername, Guid DeviceId, Guid PendingPairingId, string UsedCode, TestStore Store, Guid PhotoId, Guid OrderId, string PublicToken)
+    {
+        /// <summary>Enlace de la tienda A, para juntarlo con el pedido de B.</summary>
+        public string AttackerSlug { get; init; } = "otra-tienda";
+
+        /// <summary>Un navegador que pidió avisos en la tienda B.</summary>
+        public required SubscribeRequest Subscription { get; init; }
+    }
 
     private sealed record Case(string Path, object? Body, bool MustFail, string Query = "", string Method = "GET");
 
@@ -45,6 +53,16 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         "POST /api/auth/reset-password",
         "POST /api/device/pairing",
         "POST /api/device/pairing/{id:guid}/claim",
+        "GET /api/public/{business}/orders/{token}",
+        "POST /api/public/{business}/orders/{token}/requests",
+        "POST /api/public/{business}/orders/{token}/push",
+        "DELETE /api/public/{business}/orders/{token}/push",
+        "POST /api/public/{business}/orders/{token}/install",
+        "GET /api/public/{business}/manifest",
+        "POST /api/public/{business}/visitor",
+        "GET /api/public/{business}/latest",
+        "* /hubs/public/negotiate",
+        "* /hubs/public",
         "* /{*path}",
     ];
 
@@ -86,6 +104,20 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["* /hubs/device/negotiate"] = _ => Harmless("/hubs/device/negotiate", query: "negotiateVersion=1") with { Method = "POST" },
         ["* /hubs/device"] = _ => Rejected("/hubs/device"),
 
+        // El pedido es de B y el enlace es de A: juntos no abren nada.
+        ["GET /api/public/{business}/orders/{token}"] = b => Rejected(OrderOf(b)),
+        ["POST /api/public/{business}/orders/{token}/requests"] = b =>
+            Rejected($"{OrderOf(b)}/requests", new AddMoreRequest(Guid.CreateVersion7(), b.Store.ProductId, [])),
+        ["POST /api/public/{business}/orders/{token}/push"] = b => Rejected($"{OrderOf(b)}/push", b.Subscription),
+        ["DELETE /api/public/{business}/orders/{token}/push"] = b => Rejected($"{OrderOf(b)}/push"),
+        ["POST /api/public/{business}/orders/{token}/install"] = b => Rejected($"{OrderOf(b)}/install"),
+        ["GET /api/public/{business}/manifest"] = b => Harmless($"/api/public/{b.AttackerSlug}/manifest"),
+        ["POST /api/public/{business}/visitor"] = b =>
+            Rejected($"/api/public/{b.AttackerSlug}/visitor", new UseInstallCode(new string('A', 43))),
+        ["GET /api/public/{business}/latest"] = b => Rejected($"/api/public/{b.AttackerSlug}/latest"),
+        ["* /hubs/public/negotiate"] = _ => Harmless("/hubs/public/negotiate", query: "negotiateVersion=1") with { Method = "POST" },
+        ["* /hubs/public"] = _ => Rejected("/hubs/public"),
+
         ["GET /api/admin/devices/"] = _ => Harmless("/api/admin/devices"),
         ["POST /api/admin/devices/approve"] = b => Rejected("/api/admin/devices/approve", new ApprovePairingRequest(b.UsedCode)),
         ["PUT /api/admin/devices/{id:guid}"] = b => Rejected($"/api/admin/devices/{b.DeviceId}", new RenameDeviceRequest("Robada")),
@@ -124,7 +156,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["POST /api/admin/photos/{id:guid}/complete"] = b => Rejected($"/api/admin/photos/{b.PhotoId}/complete"),
 
         ["GET /api/admin/settings/"] = _ => Harmless("/api/admin/settings"),
-        ["PUT /api/admin/settings/"] = _ => Harmless("/api/admin/settings", new BusinessSettings("Tienda A", true, false, false)),
+        ["PUT /api/admin/settings/"] = _ => Harmless("/api/admin/settings", new BusinessSettings("Tienda A", true, false, false, true)),
     };
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -137,6 +169,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
     {
         var foreign = await CreateForeignAsync();
         var shop = await api.CreateShopAsync("Tienda A");
+        foreign = foreign with { AttackerSlug = shop.Slug };
 
         // Un segundo negocio de la misma dueña, para tener un pase de "elegir negocio" legítimo.
         await api.Platform.CreateAsync(new NewBusiness("Tienda A2", ApiHost.Unique("tienda"), "America/Matamoros", shop.Owner, "Ana"), Token);
@@ -258,6 +291,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         Assert.Equal("device_without_people", await ApiHost.ExpectAsync(HttpStatusCode.Forbidden, ApiHost.EnterPinAsync(tv, cashier)));
     }
 
+    private static string OrderOf(Foreign foreign) => $"/api/public/{foreign.AttackerSlug}/orders/{foreign.PublicToken}";
+
     private static Case Harmless(string path, object? body = null, string query = "") => new(path, body, MustFail: false, query);
 
     private static Case Rejected(string path, object? body = null) => new(path, body, MustFail: true);
@@ -269,6 +304,11 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         var business = foreign.Shop.BusinessId.ToString();
         var request = new HttpRequestMessage(method, $"{step.Path}?businessId={business}&business_id={business}&{step.Query}");
         request.Headers.Add("X-Business-Id", business);
+        if (step.Path.StartsWith("/api/public", StringComparison.Ordinal) || step.Path.StartsWith("/hubs/public", StringComparison.Ordinal))
+        {
+            request.Headers.Add("Origin", ApiHost.CustomerOrigin);
+        }
+
         if (step.Body is not null)
         {
             var body = JsonSerializer.SerializeToNode(step.Body, step.Body.GetType(), ApiHost.Json)!.AsObject();
@@ -306,7 +346,13 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             HttpStatusCode.NoContent, owner.PutAsJsonAsync($"/api/admin/devices/{device.Id}", new RenameDeviceRequest($"{Mark} tele"), Token));
 
         // La tele nunca recoge su credencial: así queda una aprobación pendiente que alguien podría querer robar.
-        return new Foreign(shop, cashierId, username, device.Id, pairing.Id, pairing.Code, store, photo.Id, orderId);
+        var token = await store.TokenOfAsync(orderId);
+        using var phone = new TestPhone(api, shop.Slug);
+        await phone.SubscribeAsync(token);
+        return new Foreign(shop, cashierId, username, device.Id, pairing.Id, pairing.Code, store, photo.Id, orderId, token)
+        {
+            Subscription = phone.Push.Request,
+        };
     }
 
     private async Task<HttpClient> LinkedOwnerAsync(HttpClient choosing, TestShop shop)

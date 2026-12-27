@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
-import { describeOptions, Icon, orderNumber, OrderNumberPipe } from 'shared';
+import { describeOptions, Icon, OrderItem, orderNumber, OrderNumberPipe } from 'shared';
 import { readProblem } from '../api/problem';
 import { Action } from '../ui/action';
 import { Notices } from '../ui/notices';
@@ -75,10 +75,7 @@ import { ShopStore } from './shop-store';
                 >{{ request.order | orderNumber }} {{ request.order.customerName }} quiere
                 agregar:</b
               >
-              {{ request.item.productName }}
-              @if (request.item.options.length > 0) {
-                <span>, {{ describe(request.item.options) }}</span>
-              }
+              {{ describe(request.item) }}
             </p>
             <button type="button" class="button refuse" (click)="refusing.set(request)">
               No se puede
@@ -111,7 +108,6 @@ export class RequestList {
   private readonly shop = inject(ShopStore);
   private readonly notices = inject(Notices);
   protected readonly action = new Action();
-  protected readonly describe = describeOptions;
   protected readonly reasons = REFUSE_REASONS;
   protected readonly refusing = signal<CustomerRequest | null>(null);
 
@@ -120,6 +116,10 @@ export class RequestList {
       .map((request) => request.item.id)
       .join(),
   );
+
+  protected describe({ productName, options }: OrderItem): string {
+    return options.length === 0 ? productName : `${productName}, ${describeOptions(options)}`;
+  }
 
   protected async accept({ order, item }: CustomerRequest): Promise<void> {
     if (!this.isSettled()) {

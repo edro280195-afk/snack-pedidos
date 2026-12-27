@@ -8,7 +8,9 @@ using SnackPedidos.Infrastructure.Persistence;
 
 namespace SnackPedidos.Api.Administration;
 
-public sealed record BusinessSettings(string Name, bool PinEnabled, bool CashierCanRefund, bool CashierSeesDifference);
+/// <param name="AllowCustomerAddons">El cliente puede pedir algo más desde su celular.</param>
+public sealed record BusinessSettings(
+    string Name, bool PinEnabled, bool CashierCanRefund, bool CashierSeesDifference, bool AllowCustomerAddons);
 
 public static class SettingsEndpoints
 {
@@ -17,11 +19,12 @@ public static class SettingsEndpoints
     public static void MapSettings(this IEndpointRouteBuilder routes)
     {
         var settings = routes.MapGroup("/api/admin/settings").RequirePermission(Permission.ManageBusiness).AddEndpointFilter<AnnounceChange>();
-        settings.MapGet("/", (CurrentAccess access) =>
-        {
-            var business = access.Business!;
-            return new BusinessSettings(business.Name, business.PinEnabled, business.CashierCanRefund, business.CashierSeesDifference);
-        });
+        settings.MapGet("/", (AppDbContext db, CancellationToken cancellationToken) => db.InTransactionAsync(
+            token => db.Set<Business>()
+                .Select(business => new BusinessSettings(
+                    business.Name, business.PinEnabled, business.CashierCanRefund, business.CashierSeesDifference, business.AllowCustomerAddons))
+                .SingleAsync(token),
+            cancellationToken));
         settings.MapPut("/", SaveAsync);
     }
 
@@ -53,7 +56,8 @@ public static class SettingsEndpoints
                             .SetProperty(business => business.Name, request.Name.Trim())
                             .SetProperty(business => business.PinEnabled, request.PinEnabled)
                             .SetProperty(business => business.CashierCanRefund, request.CashierCanRefund)
-                            .SetProperty(business => business.CashierSeesDifference, request.CashierSeesDifference),
+                            .SetProperty(business => business.CashierSeesDifference, request.CashierSeesDifference)
+                            .SetProperty(business => business.AllowCustomerAddons, request.AllowCustomerAddons),
                         token);
             },
             cancellationToken);

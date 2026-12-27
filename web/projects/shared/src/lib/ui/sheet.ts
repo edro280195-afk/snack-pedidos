@@ -7,11 +7,11 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { Icon } from 'shared';
+import { Icon } from '../icon/icon';
 
 /** Hoja sobre la pantalla. Usa el diálogo del navegador: atrapa el foco y se cierra con Escape. */
 @Component({
-  selector: 'app-sheet',
+  selector: 'al-sheet',
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './sheet.css',

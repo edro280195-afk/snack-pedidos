@@ -1,0 +1,125 @@
+@if (orders.notFound()) {
+  <app-notice-page
+    heading="No encontramos este pedido"
+    message="Escanea otra vez el QR, o pregunta en el mostrador."
+  />
+} @else if (orders.page(); as page) {
+  <header>
+    <p class="store">{{ page.store.name }}</p>
+    <p class="number">Pedido {{ page.order | orderNumber }}</p>
+    <div aria-live="polite">
+      <h1>{{ headline() }}</h1>
+      @if (hint(); as text) {
+        <p class="hint">{{ text }}</p>
+      }
+    </div>
+    @if (page.order.status !== 'cancelled') {
+      <ol class="steps" aria-label="Avance del pedido">
+        @for (step of steps(); track step.name) {
+          <li [class]="step.state" [attr.aria-current]="step.state === 'current' ? 'step' : null">
+            <span class="dot">
+              @if (step.state === 'done') {
+                <al-icon name="check" [size]="20" />
+              }
+            </span>
+            {{ step.name }}
+          </li>
+        }
+      </ol>
+    }
+  </header>
+
+  <main>
+    @if (orders.offline()) {
+      <p class="offline" role="status">
+        <al-icon name="wifi-off" [size]="22" /> Sin internet. Esto es lo último que supimos.
+      </p>
+    }
+
+    @if (page.order.status === 'open') {
+      <section class="card">
+        <app-notice-card
+          [link]="link()"
+          [store]="page.store"
+          [active]="page.notices"
+          (changed)="orders.reload()"
+        />
+        @if (canStayAwake) {
+          <button
+            type="button"
+            class="awake"
+            role="switch"
+            [attr.aria-checked]="awake()"
+            (click)="awake.set(!awake())"
+          >
+            Mantener pantalla encendida
+            <span class="track" aria-hidden="true"></span>
+          </button>
+        }
+      </section>
+    }
+
+    <section #list class="card">
+      <h2>Tu pedido</h2>
+      <ul class="items" aria-live="polite">
+        @for (item of page.order.items; track item.id) {
+          <li [class.rejected]="item.requestState === 'rejected'">
+            <al-product-photo
+              sizes="72px"
+              [photosUrl]="page.store.photosUrl"
+              [photoId]="item.photoId"
+              [color]="item.photoColor"
+              [drawing]="item.artKey"
+            />
+            <div>
+              <p class="name">{{ item.name }}</p>
+              @if (optionsOf(item); as options) {
+                <p class="options">{{ options }}</p>
+              }
+              @if (item.requestState === 'pending') {
+                <p class="request">Cocina lo está revisando</p>
+              } @else if (item.requestState === 'accepted') {
+                <p class="request">Cocina lo aceptó</p>
+              } @else if (item.requestState === 'rejected') {
+                <p class="request">No se pudo: {{ item.rejectReason }}</p>
+              }
+            </div>
+            <p class="price">{{ money(item.unitPrice) }}</p>
+          </li>
+        }
+      </ul>
+      @if (page.order.status !== 'cancelled' || page.order.balance < 0) {
+        <p class="total">
+          <span>Total</span> <strong>{{ money(page.order.total) }}</strong>
+        </p>
+        <p class="payment">{{ payment() }}</p>
+      }
+    </section>
+
+    @if (orders.catalog(); as catalog) {
+      @if (catalog.products.length > 0) {
+        <app-add-more
+          [link]="link()"
+          [catalog]="catalog"
+          [photosUrl]="page.store.photosUrl"
+          (sent)="showRequest()"
+        />
+      }
+    }
+  </main>
+
+  <footer>
+    <al-brand />
+    <a [routerLink]="['/', business(), 'privacidad']">Aviso de privacidad</a>
+  </footer>
+} @else {
+  <div class="waiting" role="status">
+    @if (orders.offline()) {
+      <al-icon name="wifi-off" [size]="56" />
+      <p>Sin internet. Revisa tu conexión.</p>
+      <button type="button" class="button" (click)="orders.reload()">Reintentar</button>
+    } @else {
+      <p>Buscando tu pedido…</p>
+    }
+  </div>
+}

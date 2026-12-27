@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, model, signal } from '@angular/core';
-import { formatMoney, Icon } from 'shared';
+import { formatMoney, Icon, Sheet } from 'shared';
 import { NumberPad } from '../../ui/number-pad';
-import { Sheet } from '../../ui/sheet';
 import { methodName, METHODS } from '../method-names';
 import {
   addBill,

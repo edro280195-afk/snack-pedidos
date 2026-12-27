@@ -182,7 +182,7 @@ Son varias barreras. Si una falla, la siguiente detiene el error.
 | API | Filtro global por `business_id` en EF Core. |
 | Base de datos | Seguridad por fila (RLS) en PostgreSQL. Cada transacción fija el negocio con `set_config('app.business_id', …, true)`. |
 | Rol de conexión | La app usa el rol `app_runtime`, creado por SQL, que no es dueño de las tablas y **no tiene `BYPASSRLS`**. El rol administrador que entrega Neon sí se salta RLS, por eso solo se usa en migraciones. |
-| Consultas sin negocio | Solo dos, como funciones de la base que reciben datos exactos y regresan lo mínimo: en qué negocios trabaja quien acaba de poner su contraseña, y la tele que recoge su credencial. Una prueba falla si aparece otra. |
+| Consultas sin negocio | Solo cinco, como funciones de la base que regresan lo mínimo: en qué negocios trabaja quien acaba de poner su contraseña, la tele que recoge su credencial, a qué negocio corresponde el enlace de un cliente, qué avisos quedaron pendientes al reiniciar (solo negocio y hora) y el borrado diario de datos viejos, que no regresa nada. Una prueba falla si aparece otra. |
 | Relaciones | Llaves foráneas compuestas `(business_id, id)`. La base rechaza ligar un producto de un negocio con un pedido de otro. |
 | Tiempo real | El servidor asigna el grupo a partir de la credencial. El equipo no puede pedir unirse a otro. |
 | Enlace del cliente | `/{negocio}/p/{token}`. Se validan los dos juntos: un token correcto con otro negocio responde "No encontramos este pedido". |
@@ -412,7 +412,10 @@ Tarjeta y transferencia se comparan por separado: pagos menos devoluciones de ca
 ### Agregados desde el celular
 
 - Solo mientras el pedido está `open`. Máximo 5 solicitudes pendientes por pedido.
-- Se pagan al recoger. El dueño puede apagar esta función.
+- Se pagan al recoger. El dueño puede apagar esta función en Ajustes: "Clientes pueden pedir más desde su celular".
+- No es un comando de tableta, pero pasa por el mismo turno, las mismas reglas y el mismo historial. Lleva un `requestId`: si se corta la señal y se repite, no se pide doble.
+- Solo se acepta si algún mostrador dio señal en el último minuto. Si no: "Pídelo en el mostrador".
+- En el historial del pedido aparece como "Desde su celular".
 
 ---
 
@@ -511,14 +514,17 @@ Se puede contar en la unidad de compra: "2 bolsas y media" en lugar de 12,500 g.
 
 ### La página
 
-Dirección `/{negocio}/p/{token}`. Se abre con el QR, sin cuenta, y muestra el nombre y logo de esa tienda.
+Dirección `/{negocio}/p/{token}`. Se abre con el QR, sin cuenta, y muestra el nombre de esa tienda.
 
 - Estado principal, enorme: "4 van antes que tú", "¡Sigues tú!", "¡Antojo listo!" o "Entregado. ¡Provecho!".
 - Pasos: Recibido, Preparando, Listo.
 - Su pedido con fotos, total y, si aplica, "Pagas $55 al recoger".
-- "¿Se te antojó algo más?" con tarjetas del menú. Al pedir queda en "Cocina lo está revisando".
+- "¿Se te antojó algo más?" con tarjetas del menú. Al pedir queda en "Cocina lo está revisando"; después dice "Cocina lo aceptó" o "No se pudo" con el motivo.
 - Botón "Avísame cuando esté listo".
 - Se actualiza en vivo. Al volver a la pestaña consulta de nuevo, porque el teléfono corta la conexión con la pantalla apagada.
+- Si solo se movió la fila, se le manda su nuevo lugar en lugar de pedirle que vuelva a cargar. El menú se baja una vez y solo se repite si cambió.
+- Sin internet deja lo último que supo y lo dice.
+- Pesa unos 145 KB comprimida con letras incluidas, sin contar fotos.
 
 ### Avisos según el teléfono
 
@@ -537,6 +543,8 @@ Dirección `/{negocio}/p/{token}`. Se abre con el QR, sin cuenta, y muestra el n
 
 Debajo siempre está "Prefiero ver la página". Nadie queda atorado en este paso.
 
+El icono lleva el nombre de la tienda y abre el pedido más reciente que esa persona siguió ahí. Cada tienda es un icono aparte.
+
 **Mientras la página está abierta:** al estar listo cambia toda la pantalla de color, suena y cambia el título de la pestaña. Con "Mantener pantalla encendida" el teléfono no se bloquea mientras espera en el carro, si el navegador lo permite. El sonido se habilita con el primer toque, porque los navegadores no dejan sonar antes.
 
 ### Envío
@@ -551,14 +559,18 @@ Reglas:
 - El permiso se pide solo cuando la persona toca el botón, nunca al abrir la página.
 - El aviso caduca a los 20 minutos: si el teléfono estaba apagado, no llega tarde.
 - Hasta 3 intentos. Si no se pudo, en Abiertos aparece "No le llegó el aviso" para llamarlo por su nombre.
+- La espera vive en la memoria de la API, para que Neon pueda descansar. Si la API se reinicia, al arrancar retoma lo pendiente.
+- Solo se envía a las direcciones de los servicios de avisos de Google, Apple, Mozilla y Microsoft. Cualquier otra se rechaza.
 - El contenido solo lleva nombre del negocio, número y enlace. Nunca productos, montos ni datos personales.
 - No se usan para promociones. Eso requeriría otro permiso y no está en la versión 1.
 
 ### Que nunca se mezclen clientes entre tiendas
 
-- Al abrir el QR se crea un **visitante anónimo de esa tienda**: un identificador aleatorio en una cookie segura limitada a la ruta del negocio.
+- Quien solo mira su pedido no deja rastro. Al tocar "Avísame" se crea un **visitante anónimo de esa tienda**: un identificador aleatorio en una cookie segura limitada a la ruta del negocio.
+- "Ya no avisarme" borra ese visitante y todo lo que la tienda guardaba de su teléfono.
 - El pedido y la suscripción se ligan a ese visitante. En su siguiente visita a la misma tienda, el aviso ya funciona.
 - Otra tienda genera otro visitante, otro registro del navegador y otras llaves. No hay forma de saber que es la misma persona.
+- El registro del navegador solo puede abrir direcciones de su tienda, aunque el aviso diga otra cosa.
 - En iPhone, la página guardada en inicio no comparte cookies con Safari. Al mostrar los pasos se crea un código de un solo uso que une las dos al abrirse por primera vez.
 - El envío busca destinatarios por `business_id` **y** `order_id`. Una prueba intenta avisar desde el negocio A a un cliente de B y debe fallar en la consulta, en la base y en la firma.
 
@@ -711,7 +723,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | Tabla | Campos propios |
 |---|---|
 | `visitor` | `token_hash`, `last_seen_at` |
-| `visitor_link` | `visitor_id`, `code_hash`, `expires_at`, `used_at` |
+| `visitor_link` | `visitor_id`, `code_hash`, `sealed_token` (la identidad, cifrada), `expires_at`, `used_at` |
 | `order_follower` | `order_id`, `visitor_id` |
 | `push_subscription` | `visitor_id`, `endpoint`, `p256dh`, `auth`, `last_success_at`, `disabled_at` |
 | `notice` | `order_id`, `push_subscription_id`, `status` (`queued`, `sent`, `failed`, `cancelled`), `attempts`, `send_after`, `sent_at`, `last_error` |
@@ -825,8 +837,11 @@ Reglas de aplicación:
 | `GET /api/admin/reports/{tipo}?from=&to=` | Reportes |
 | `GET /api/public/{negocio}/orders/{token}` | Estado, productos, lugar en la fila y menú disponible |
 | `POST /api/public/{negocio}/orders/{token}/requests` | Pide agregar un producto |
-| `POST`, `DELETE /api/public/{negocio}/orders/{token}/push` | Activa o quita avisos |
+| `POST`, `DELETE /api/public/{negocio}/orders/{token}/push` | Activa los avisos, o los quita y borra lo de ese teléfono |
+| `POST /api/public/{negocio}/orders/{token}/install` | Código de un solo uso para unir Safari con el icono |
 | `GET /api/public/{negocio}/manifest` | Datos para agregar a inicio en iPhone |
+| `POST /api/public/{negocio}/visitor` | El icono canjea su código |
+| `GET /api/public/{negocio}/latest` | El último pedido que siguió ese teléfono en esa tienda |
 | `/api/platform/businesses` | Panel de plataforma |
 | `GET /health` y `GET /health/database` | La API vive; la base responde y está al día. Render usa solo la primera, para que Neon pueda descansar |
 
@@ -846,7 +861,7 @@ Si un equipo pide `changes` desde una revisión que no existe, por ejemplo tras 
 
 - `/hubs/device`: un grupo por negocio, que decide la credencial. Evento `changed` con `revision` y los identificadores de los pedidos afectados; el contenido se pide con `changes`. No tiene métodos que un equipo pueda llamar.
 - También avisa cuando cambian el personal o los ajustes. Al desvincular una pantalla se corta su conexión.
-- `/hubs/public`: un grupo por pedido. Evento `orderChanged`, también cuando cambia el lugar en la fila.
+- `/hubs/public`: un grupo por pedido, que decide el enlace. Evento `orderChanged`: dice si hay que volver a cargar o solo el nuevo lugar en la fila. Hasta 20 conexiones por pedido.
 - Si a un equipo le llega una revisión que no es la siguiente, pide `changes`. Si lleva más de 24 horas desconectado, pide `snapshot`.
 - Al reconectar siempre se pide `changes` antes de confiar en los eventos.
 - La página del cliente consulta cada 15 segundos si no logra conectarse en vivo.
@@ -901,9 +916,9 @@ Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "
 - En navegador, la sesión viaja en cookie `HttpOnly`, `Secure` y `SameSite=Lax`. En la app instalada se guarda en el almacén seguro de Android y viaja en los encabezados `X-Session-Token` y `X-Device-Token`, que la API solo acepta desde el origen de la app instalada.
 - Desactivar una persona o un equipo corta su conexión de inmediato.
 - `public_token`: 128 bits aleatorios, nunca derivado del número. Deja de responder 12 horas después de cerrar el pedido.
-- Límites por IP en rutas públicas: 60 lecturas y 10 solicitudes por minuto. Cada negocio puede capturar 5 códigos de tele cada 10 minutos.
+- Límites por IP en rutas públicas: 600 lecturas y 60 cambios por minuto. Son amplios porque todos los clientes conectados al wifi de una tienda llegan con la misma IP. Cada negocio puede capturar 5 códigos de tele cada 10 minutos.
 - La página del cliente nunca recibe datos de otros pedidos, solo la cantidad que va antes.
-- CORS cerrado a los dominios propios y al origen de Capacitor. Además, la API rechaza cualquier cambio que venga de otra página.
+- CORS cerrado a los dominios propios y al origen de Capacitor. La página del cliente solo alcanza `/api/public` y `/hubs/public`: aunque ahí hubiera una sesión del negocio, no puede usarla. Además, la API rechaza cualquier cambio que venga de otra página.
 - Una ruta nueva que no diga quién puede usarla queda cerrada.
 - Los enlaces de subida de fotos valen para un solo archivo, con tipo y tamaño fijos.
 - Las llaves de avisos de cada negocio se guardan cifradas.
@@ -1100,7 +1115,7 @@ Sección 13.
 
 ### Fase 7. Cliente y avisos
 Sección 9.
-- **Primero, una prueba corta en un iPhone y un Android reales** del permiso, "Agregar a inicio" y la unión con Safari. Si algo no se comporta como se espera, se ajusta esta sección antes de construir.
+- **Una prueba corta en un iPhone y un Android reales** del permiso, "Agregar a inicio" y la unión con Safari. Se construyó antes de poder hacerla, y se comprobó con Chrome de computadora y el servicio de avisos real. **Sigue pendiente**: Android se puede probar por USB (README) y iPhone necesita la página publicada con `https`. Si algo no se comporta como se espera, se ajusta la sección 9.
 - Página en vivo, solicitudes, avisos y pasos para iPhone.
 - Lo que el cliente pida desde su página solo se acepta si algún mostrador dio señal hace poco. Si no, le dice que lo pida en el mostrador.
 

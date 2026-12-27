@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SnackPedidos.Api.Access;
+using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
@@ -15,7 +16,13 @@ namespace SnackPedidos.Api.Commands;
 /// equipos a la vez hacen fila, así que ningún número ni ningún pago se calcula sobre datos viejos.
 /// </summary>
 public sealed class CommandProcessor(
-    AppDbContext db, CurrentAccess access, DeviceNotifier notifier, TimeProvider clock, ILogger<CommandProcessor> logger)
+    AppDbContext db,
+    CurrentAccess access,
+    DeviceNotifier notifier,
+    OrderPageUpdates pages,
+    NoticeSender notices,
+    TimeProvider clock,
+    ILogger<CommandProcessor> logger)
 {
     public const int MaxCommands = 100;
 
@@ -23,33 +30,40 @@ public sealed class CommandProcessor(
     private sealed record StoredResult(
         CommandStatus Status, long? Revision = null, int? Folio = null, string? Code = null, string? Reason = null);
 
+    /// <summary>De quién hay que avisar cuando el lote ya quedó guardado.</summary>
+    private sealed class Outcome
+    {
+        public HashSet<Guid> OrderIds { get; } = [];
+
+        public bool CatalogChanged { get; set; }
+
+        /// <summary>A qué hora toca mandar "¡Antojo listo!". Todos los del lote salen juntos.</summary>
+        public DateTimeOffset? NoticesDue { get; set; }
+    }
+
     public async Task<CommandBatchResult> ApplyAsync(IReadOnlyList<CommandEnvelope> commands, CancellationToken cancellationToken)
     {
-        var orderIds = new HashSet<Guid>();
-        var (before, result) = await db.InTransactionAsync(
-            token =>
-            {
-                // Si la base pide reintentar, el lote empieza de cero.
-                orderIds.Clear();
-                return ApplyBatchAsync(commands, orderIds, token);
-            },
-            cancellationToken);
+        // Si la base pide reintentar, el lote empieza de cero.
+        var (before, result, outcome) = await db.InTransactionAsync(token => ApplyBatchAsync(commands, token), cancellationToken);
         if (result.Revision > before)
         {
-            await notifier.ChangedAsync(access.BusinessId, result.Revision, orderIds);
+            await notifier.ChangedAsync(access.BusinessId, result.Revision, outcome.OrderIds);
+            pages.Changed(access.BusinessId, outcome.OrderIds, everyone: outcome.CatalogChanged);
+        }
+
+        if (outcome.NoticesDue is { } due)
+        {
+            notices.Schedule(access.BusinessId, due);
         }
 
         return result;
     }
 
-    private async Task<(long Before, CommandBatchResult Result)> ApplyBatchAsync(
-        IReadOnlyList<CommandEnvelope> commands, HashSet<Guid> orderIds, CancellationToken cancellationToken)
+    private async Task<(long Before, CommandBatchResult Result, Outcome Outcome)> ApplyBatchAsync(
+        IReadOnlyList<CommandEnvelope> commands, CancellationToken cancellationToken)
     {
-        var businessId = access.BusinessId;
-        var business = await db.Set<Business>()
-            .FromSql($"SELECT * FROM business WHERE id = {businessId} FOR UPDATE")
-            .AsNoTracking()
-            .SingleAsync(cancellationToken);
+        var outcome = new Outcome();
+        var business = await BusinessRow.LockAsync(db, access.BusinessId, cancellationToken);
         var before = business.Revision;
         var now = clock.GetUtcNow();
         var known = await ReadKnownAsync(commands, cancellationToken);
@@ -72,21 +86,17 @@ public sealed class CommandProcessor(
                 people.Add(command.StaffMemberId, person);
             }
 
-            var saved = await ApplyOneAsync(command, business, person, now, orderIds, cancellationToken);
+            var saved = await ApplyOneAsync(command, business, person, now, outcome, cancellationToken);
             known.Add(command.CommandId, saved);
             results.Add(new CommandResult(command.CommandId, saved.Status, null, saved.Revision, saved.Folio, saved.Code, saved.Reason));
         }
 
         if (business.Revision > before)
         {
-            await db.Set<Business>().Where(entity => entity.Id == businessId).ExecuteUpdateAsync(
-                set => set
-                    .SetProperty(entity => entity.Revision, business.Revision)
-                    .SetProperty(entity => entity.CatalogRevision, business.CatalogRevision),
-                cancellationToken);
+            await BusinessRow.SaveRevisionAsync(db, business, cancellationToken);
         }
 
-        return (before, new CommandBatchResult(now, business.Revision, results));
+        return (before, new CommandBatchResult(now, business.Revision, results), outcome);
     }
 
     private async Task<StoredResult> ApplyOneAsync(
@@ -94,7 +104,7 @@ public sealed class CommandProcessor(
         Business business,
         StaffMember? person,
         DateTimeOffset now,
-        HashSet<Guid> orderIds,
+        Outcome outcome,
         CancellationToken cancellationToken)
     {
         // Un equipo con el reloj adelantado le ganaría siempre a los demás.
@@ -114,18 +124,22 @@ public sealed class CommandProcessor(
             if (rejection is null)
             {
                 var applied = new StoredResult(CommandStatus.Applied, revision, scope.Folio);
+                var noticesDue = await NoticePlanner.UpdateAsync(db, now, cancellationToken);
                 if (await TrySaveAsync(command, person.Id, at, now, applied, cancellationToken))
                 {
                     business.Revision = revision;
                     if (scope.CatalogChanged)
                     {
                         business.CatalogRevision = revision;
+                        outcome.CatalogChanged = true;
                     }
 
                     if (scope.OrderId is { } orderId)
                     {
-                        orderIds.Add(orderId);
+                        outcome.OrderIds.Add(orderId);
                     }
+
+                    outcome.NoticesDue = noticesDue ?? outcome.NoticesDue;
 
                     return applied;
                 }

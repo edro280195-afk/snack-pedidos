@@ -1,11 +1,19 @@
 using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Photos;
+using SnackPedidos.Infrastructure.Push;
 
 namespace SnackPedidos.Api.Configuration;
 
 /// <summary>Configuración obligatoria. Si falta algo, la API no arranca y dice exactamente qué.</summary>
+/// <param name="CustomerUrl">Dirección de la página del cliente, sin diagonal al final.</param>
 public sealed record ApiSettings(
-    string AppConnection, string[] AllowedOrigins, AccessKeys Keys, PhotoStorageSettings Photos, string? ClientIpHeader)
+    string AppConnection,
+    string[] AllowedOrigins,
+    string CustomerUrl,
+    AccessKeys Keys,
+    PhotoStorageSettings Photos,
+    PushSettings Push,
+    string? ClientIpHeader)
 {
     public static ApiSettings Read(IConfiguration configuration)
     {
@@ -29,12 +37,25 @@ public sealed record ApiSettings(
             problems.Add($"App__AllowedOrigins tiene una dirección no válida: {origin}. Ejemplo: https://negocio.ejemplo.com");
         }
 
+        var customerUrl = configuration["App:CustomerBaseUrl"];
+        if (string.IsNullOrWhiteSpace(customerUrl) || !IsOrigin(customerUrl))
+        {
+            problems.Add("Falta App__CustomerBaseUrl o no es válida: la dirección de la página del cliente. Ejemplo: https://ejemplo.com");
+        }
+
+        var contactUrl = configuration["Push:ContactUrl"];
+        if (!Uri.TryCreate(contactUrl, UriKind.Absolute, out var contact)
+            || (contact.Scheme != Uri.UriSchemeHttps && contact.Scheme != Uri.UriSchemeMailto))
+        {
+            problems.Add("Falta Push__ContactUrl o no es válida: la dirección de contacto que exigen los avisos. Ejemplo: https://ejemplo.com");
+        }
+
         var keys = AccessKeys.Read(name => configuration[name], problems);
         var photos = PhotoStorageSettings.Read(configuration, problems);
         var clientIpHeader = configuration["App:ClientIpHeader"] is { Length: > 0 } header ? header : null;
 
         return problems.Count == 0
-            ? new ApiSettings(connection!, origins, keys!, photos!, clientIpHeader)
+            ? new ApiSettings(connection!, origins, customerUrl!, keys!, photos!, new PushSettings(contactUrl!), clientIpHeader)
             : throw new InvalidOperationException(
                 "La API no puede arrancar:" + Environment.NewLine + string.Join(Environment.NewLine, problems.Select(problem => $"- {problem}")));
     }

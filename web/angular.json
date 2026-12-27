@@ -93,6 +93,10 @@
               {
                 "glob": "**/*",
                 "input": "projects/shared/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/customer/public"
               }
             ],
             "styles": ["projects/shared/src/styles/styles.css"]
@@ -116,7 +120,10 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "define": {
+                "API_BASE_URL": "'http://localhost:5080'"
+              }
             }
           },
           "defaultConfiguration": "production"

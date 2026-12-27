@@ -1,9 +1,8 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { formatTime, Order, OrderNumberPipe } from 'shared';
+import { formatTime, Order, OrderNumberPipe, Sheet } from 'shared';
 import { OrderHistoryEntry } from '../../api/types';
 import { ShopStore } from '../../shop/shop-store';
-import { Sheet } from '../../ui/sheet';
 
 /** Quién hizo qué en un pedido, a qué hora y desde qué pantalla. */
 @Component({
@@ -38,7 +37,7 @@ import { Sheet } from '../../ui/sheet';
     }
   `,
   template: `
-    <app-sheet [heading]="'Historial del ' + (order() | orderNumber)" (closed)="closed.emit()">
+    <al-sheet [heading]="'Historial del ' + (order() | orderNumber)" (closed)="closed.emit()">
       @if (entries.hasValue()) {
         <ol>
           @for (entry of entries.value(); track entry.id) {
@@ -55,7 +54,7 @@ import { Sheet } from '../../ui/sheet';
       } @else {
         <p role="status">Cargando…</p>
       }
-    </app-sheet>
+    </al-sheet>
   `,
 })
 export class HistorySheet {
@@ -72,7 +71,10 @@ export class HistorySheet {
     return formatTime(at, this.timezone());
   }
 
+  /** Sin persona ni pantalla de la tienda, lo hizo el cliente desde su página. */
   protected whoOf(entry: OrderHistoryEntry): string {
-    return [entry.person, entry.device].filter((name) => name !== null).join(' · ');
+    return (
+      [entry.person, entry.device].filter((name) => name !== null).join(' · ') || 'Desde su celular'
+    );
   }
 }

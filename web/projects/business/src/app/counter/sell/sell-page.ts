@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { describeOptions, formatMoney, Icon, ItemOption, Product } from 'shared';
+import { describeOptions, formatMoney, Icon, ItemOption, Product, quickChoice } from 'shared';
 import { ItemPhoto } from '../../shop/item-photo';
 import { ShopStore } from '../../shop/shop-store';
 import { Notices } from '../../ui/notices';
 import { CheckoutSheet } from '../checkout/checkout-sheet';
 import { Draft, DraftLine } from './draft';
 import { MenuBoard } from './menu-board';
-import { quickChoice } from './option-choice';
 import { ProductSheet } from './product-sheet';
 
 /** Tomar pedido: categorías, productos con foto y el pedido a la derecha. */

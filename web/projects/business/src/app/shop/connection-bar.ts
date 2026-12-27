@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Icon } from 'shared';
+import { Icon, Sheet } from 'shared';
 import { ConfirmPerson } from '../session/confirm-person';
 import { Session } from '../session/session';
 import { Notices } from '../ui/notices';
-import { Sheet } from '../ui/sheet';
 import { ReviewSheet } from './review-sheet';
 import { ShopStore } from './shop-store';
 
@@ -100,9 +99,9 @@ import { ShopStore } from './shop-store';
 
     @switch (sheet()) {
       @case ('pin') {
-        <app-sheet heading="Confirma quién eres" (closed)="sheet.set(null)">
+        <al-sheet heading="Confirma quién eres" (closed)="sheet.set(null)">
           <app-confirm-person (confirmed)="sheet.set(null)" />
-        </app-sheet>
+        </al-sheet>
       }
       @case ('review') {
         <app-review-sheet (closed)="sheet.set(null)" />

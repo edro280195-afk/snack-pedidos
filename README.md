@@ -142,6 +142,24 @@ También desde `api`, con `dotnet run --project src/Admin --` y el comando. Act�
 
 **Toda ruta nueva de la API** necesita su caso en `IsolationTourTests`, que la llama desde un negocio con datos de otro. Si falta, las pruebas fallan. Todo comando nuevo, también: necesita su ataque en esa misma prueba y su renglón en `rules/commands.json`.
 
+## La página del cliente y los avisos
+
+El QR de cada pedido abre `(página del cliente)/(negocio)/p/(enlace)`. Los avisos usan el estándar de los navegadores: no hay que contratar nada ni crear cuentas. Cada negocio tiene sus propias llaves, que se crean solas y se guardan cifradas.
+
+**Probarla en un Android**, conectado por USB y con la API y las dos apps corriendo:
+
+```powershell
+adb reverse tcp:4201 tcp:4201; adb reverse tcp:5080 tcp:5080; adb reverse tcp:9100 tcp:9100
+```
+
+Haz un pedido en el mostrador, escanea el QR con ese teléfono, toca "Avísame cuando esté listo" y bloquéalo. Al marcar el pedido como listo, el aviso llega unos 10 segundos después: es el tiempo que se deja para deshacer.
+
+**En un iPhone** solo se puede con la página publicada, porque Safari exige `https`:
+
+1. Escanea el QR y toca "Avísame cuando esté listo".
+2. Sigue los 3 pasos y abre el icono nuevo. Debe mostrar el mismo pedido.
+3. Toca "Avísame" ahí, acepta el permiso y bloquea el teléfono.
+
 ## App para tabletas
 
 En la tableta Android se instala la misma app del negocio. Guarda todo dentro del equipo: sin internet sigue vendiendo, y al volver manda lo pendiente sin repetirlo. Pide Android 8 o posterior.
@@ -177,18 +195,20 @@ Para una versión nueva sube antes `version` en `web/package.json`. Se instala e
 $env:API_BASE_URL = 'http://localhost:5080'; $env:CUSTOMER_URL = 'http://localhost:4201'; pnpm build:tablet --debug
 ```
 ```powershell
-adb reverse tcp:5080 tcp:5080; adb reverse tcp:9100 tcp:9100; adb install -r dist/antojo-listo-0.6.0-prueba.apk
+adb reverse tcp:5080 tcp:5080; adb reverse tcp:9100 tcp:9100; adb install -r dist/antojo-listo-0.7.0-prueba.apk
 ```
 
 ## Publicar
 
-**API en Render.** Crea un *Blueprint* con este repositorio; lee [render.yaml](render.yaml) y pide once valores:
+**API en Render.** Crea un *Blueprint* con este repositorio; lee [render.yaml](render.yaml) y pide trece valores:
 
 - `ConnectionStrings__App`, `Auth__SigningKey`, `Auth__TokenPepper` y `Secrets__EncryptionKey`: con Neon configurado, los muestra `dotnet user-secrets list --project src/Api`. Ejecútalo solo en tu terminal, porque enseña secretos. Las llaves deben ser las mismas con las que se crearon los negocios.
 - Los seis `R2__…` de [Las fotos](#las-fotos), con la llave que solo lee y escribe.
-- `App__AllowedOrigins`: la dirección de la app del negocio, sin diagonal al final.
+- `App__AllowedOrigins`: la dirección de la app del negocio, sin diagonal al final. La página del cliente no va aquí.
+- `App__CustomerBaseUrl`: la dirección de la página del cliente, sin diagonal al final. Debe ser la misma que `CUSTOMER_URL`.
+- `Push__ContactUrl`: una página o correo de contacto tuyo, como `https://ejemplo.com` o `mailto:hola@ejemplo.com`. Google y Apple lo piden para avisarte si algo falla con los envíos.
 
-**La app y la API deben colgar del mismo dominio**, por ejemplo `negocio.ejemplo.com` y `api.ejemplo.com`. Con las direcciones gratuitas `vercel.app` y `onrender.com` el navegador no manda la sesión y nadie puede entrar.
+**Las dos apps y la API deben colgar del mismo dominio**, por ejemplo `negocio.ejemplo.com`, `pedido.ejemplo.com` y `api.ejemplo.com`. Con las direcciones gratuitas `vercel.app` y `onrender.com` el navegador no manda la sesión y nadie puede entrar.
 
 En la primera publicación comprueba que Render entregue el encabezado `CF-Connecting-IP`. Si no llega, los límites por origen cuentan a todos los visitantes como uno solo. El bloqueo por usuario y por PIN no depende de esto.
 
@@ -199,6 +219,6 @@ Antes de publicar una versión con migraciones, ejecuta `database prepare` contr
 | Proyecto | Comando de compilación | Carpeta de salida | Variables |
 |---|---|---|---|
 | Negocio | `pnpm build:business` | `dist/business/browser` | `API_BASE_URL` y `CUSTOMER_URL` |
-| Cliente | `pnpm build:customer` | `dist/customer/browser` | Ninguna |
+| Cliente | `pnpm build:customer` | `dist/customer/browser` | `API_BASE_URL` |
 
 `API_BASE_URL` es la dirección de la API y `CUSTOMER_URL` la de la página del cliente, que va dentro del QR de cada pedido. Las dos con `https` y sin diagonal al final.

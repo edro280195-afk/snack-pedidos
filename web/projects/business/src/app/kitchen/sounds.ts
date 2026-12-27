@@ -1,13 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { Note, playMelody } from 'shared';
 import { Station } from './station';
 import { KitchenSound } from './tickets';
-
-interface Note {
-  readonly pitch: number;
-  /** Segundos desde que empieza el sonido. */
-  readonly at: number;
-  readonly length: number;
-}
 
 /** Se distinguen sin ver la pantalla: el pedido sube, el cambio repite y la solicitud pregunta. */
 const MELODIES: Readonly<Record<KitchenSound, readonly Note[]>> = {
@@ -76,21 +70,6 @@ export class Sounds {
       return;
     }
 
-    for (const note of MELODIES[sound]) {
-      const start = context.currentTime + note.at;
-      const end = start + note.length;
-      const tone = context.createOscillator();
-      tone.type = 'triangle';
-      tone.frequency.value = note.pitch;
-
-      // Entra y sale suave: cortado de golpe truena la bocina.
-      const envelope = context.createGain();
-      envelope.gain.setValueAtTime(0, start);
-      envelope.gain.linearRampToValueAtTime(loudness, start + 0.015);
-      envelope.gain.exponentialRampToValueAtTime(0.0001, end);
-      tone.connect(envelope).connect(context.destination);
-      tone.start(start);
-      tone.stop(end);
-    }
+    playMelody(context, MELODIES[sound], loudness);
   }
 }

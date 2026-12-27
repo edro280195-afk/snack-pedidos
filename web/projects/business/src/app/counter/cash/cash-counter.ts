@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, model, signal } from '@angular/core';
-import { formatMoney, Icon } from 'shared';
+import { formatMoney, Icon, Sheet } from 'shared';
 import { NumberPad } from '../../ui/number-pad';
-import { Sheet } from '../../ui/sheet';
 import { CashCount, DENOMINATIONS } from './cash-count';
 
 /** De una sola denominación. Más que esto es un dedazo. */
@@ -111,12 +110,12 @@ const MAX_PIECES = 9_999;
     </ul>
 
     @if (editing(); as value) {
-      <app-sheet [heading]="'¿Cuántos de ' + money(value) + '?'" (closed)="editing.set(null)">
+      <al-sheet [heading]="'¿Cuántos de ' + money(value) + '?'" (closed)="editing.set(null)">
         <div class="pad">
           <app-number-pad label="Cuántos" [whole]="true" [(amount)]="typed" />
           <button type="button" class="button button-primary" (click)="save(value)">Listo</button>
         </div>
-      </app-sheet>
+      </al-sheet>
     }
   `,
 })

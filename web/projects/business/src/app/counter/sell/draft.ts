@@ -1,5 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { Catalog, ItemOption, OptionGroup, Product, sumMoney, unitPrice } from 'shared';
+import { ItemOption, priceOf, Product, sumMoney } from 'shared';
 
 /** Un producto del pedido que se está tomando. Cada pieza es un renglón: así cada una lleva sus opciones. */
 export interface DraftLine {
@@ -62,18 +62,4 @@ export class Draft {
   restore(lines: readonly DraftLine[]): void {
     this.current.set(lines);
   }
-}
-
-export function priceOf(product: Product, options: readonly ItemOption[]): number {
-  return unitPrice(
-    product.basePrice,
-    options.map((option) => option.priceDelta),
-  );
-}
-
-/** Los grupos de un producto, en el orden en que el dueño los puso. */
-export function groupsOf(product: Product, catalog: Catalog): readonly OptionGroup[] {
-  return product.optionGroupIds.flatMap(
-    (id) => catalog.optionGroups.find((group) => group.id === id) ?? [],
-  );
 }

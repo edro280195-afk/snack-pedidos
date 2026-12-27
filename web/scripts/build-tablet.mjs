@@ -45,7 +45,7 @@ const sdk = find('el SDK de Android', [
   join(homedir(), 'Android/Sdk'),
 ]);
 
-run(process.execPath, [join(web, 'scripts/build.mjs')]);
+run(process.execPath, [join(web, 'scripts/build.mjs'), 'business']);
 
 const capacitor = dirname(createRequire(import.meta.url).resolve('@capacitor/cli/package.json'));
 run(process.execPath, [join(capacitor, 'bin/capacitor'), 'sync', 'android']);

@@ -18,6 +18,7 @@ using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Infrastructure.Photos;
 using SnackPedidos.Infrastructure.Platform;
+using SnackPedidos.Infrastructure.Push;
 
 namespace SnackPedidos.Tests.Support;
 
@@ -27,6 +28,7 @@ public sealed record TestShop(Guid BusinessId, string Slug, string Owner, string
 public sealed class ApiHost : IAsyncDisposable
 {
     public const string AppOrigin = "https://negocio.ejemplo.test";
+    public const string CustomerOrigin = "https://pedido.ejemplo.test";
     public const string Pin = "4826";
     public static readonly Uri Address = new("https://api.ejemplo.test");
     private const string IpHeader = "X-Prueba-Ip";
@@ -56,6 +58,7 @@ public sealed class ApiHost : IAsyncDisposable
         _factory = Create(database.AppConnection, keys, photos).WithWebHostBuilder(host =>
             host.ConfigureTestServices(services => services
                 .Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock))
+                .Replace(ServiceDescriptor.Singleton(new PushTransport(Push)))
                 .Replace(ServiceDescriptor.Singleton(hasher))));
 
         // Igual que los comandos de administración: conexión de migraciones y las mismas llaves.
@@ -74,6 +77,9 @@ public sealed class ApiHost : IAsyncDisposable
     };
 
     public TestClock Clock { get; } = new();
+
+    /// <summary>Quien reparte los avisos: los recibe, los revisa como un navegador y no los manda a internet.</summary>
+    public PushInbox Push { get; } = new();
 
     public IServiceProvider Services => _factory.Services;
 
@@ -97,6 +103,8 @@ public sealed class ApiHost : IAsyncDisposable
             host.UseSetting("ConnectionStrings:App", connection);
             host.UseSetting("App:AllowedOrigins", AppOrigin);
             host.UseSetting("App:ClientIpHeader", IpHeader);
+            host.UseSetting("App:CustomerBaseUrl", CustomerOrigin);
+            host.UseSetting("Push:ContactUrl", "https://contacto.prueba.test");
             host.UseSetting(AccessKeys.SigningName, Convert.ToBase64String(used.Signing));
             host.UseSetting(AccessKeys.PepperName, Convert.ToBase64String(used.Pepper));
             host.UseSetting(AccessKeys.EncryptionName, Convert.ToBase64String(used.Encryption));
@@ -113,11 +121,12 @@ public sealed class ApiHost : IAsyncDisposable
 
     /// <summary>Un navegador nuevo, con sus propias cookies y su propia dirección.</summary>
     /// <param name="cookies">Para compartirlas con una conexión en vivo.</param>
-    public HttpClient OpenBrowser(CookieContainer? cookies = null)
+    /// <param name="origin">La página que está abierta en él.</param>
+    public HttpClient OpenBrowser(CookieContainer? cookies = null, string origin = AppOrigin)
     {
         var client = _factory.CreateDefaultClient(Address, new CookieContainerHandler(cookies ?? new CookieContainer()));
         client.DefaultRequestHeaders.Add(IpHeader, Unique("ip"));
-        client.DefaultRequestHeaders.Add("Origin", AppOrigin);
+        client.DefaultRequestHeaders.Add("Origin", origin);
         return client;
     }
 

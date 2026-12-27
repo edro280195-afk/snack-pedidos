@@ -3,14 +3,13 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { Icon } from 'shared';
+import { Icon, Sheet } from 'shared';
 import { Session } from '../session/session';
 import { Action } from '../ui/action';
 import { Notices } from '../ui/notices';
 import { PasswordField } from '../ui/password-field';
 import { PinSetup } from '../ui/pin-setup';
 import { ProblemNote } from '../ui/problem-note';
-import { Sheet } from '../ui/sheet';
 
 @Component({
   selector: 'app-account',

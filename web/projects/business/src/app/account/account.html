@@ -40,16 +40,16 @@
 
 @switch (open()) {
   @case ('pin') {
-    <app-sheet heading="Tu PIN" (closed)="open.set(null)">
+    <al-sheet heading="Tu PIN" (closed)="open.set(null)">
       <app-pin-setup
         [busy]="pinAction.busy()"
         [problem]="pinAction.problem()"
         (chosen)="savePin($event)"
       />
-    </app-sheet>
+    </al-sheet>
   }
   @case ('password') {
-    <app-sheet heading="Cambiar contraseña" (closed)="open.set(null)">
+    <al-sheet heading="Cambiar contraseña" (closed)="open.set(null)">
       <form (ngSubmit)="savePassword()">
         <app-password-field
           label="Contraseña actual"
@@ -71,6 +71,6 @@
           Guardar
         </button>
       </form>
-    </app-sheet>
+    </al-sheet>
   }
 }

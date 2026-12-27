@@ -1,4 +1,4 @@
-/** La pantalla del mostrador no se apaga sola. Regresa la función para soltarla. */
+/** La pantalla no se apaga sola. Regresa la función para soltarla. */
 export function keepAwake(): () => void {
   let lock: WakeLockSentinel | null = null;
   let wanted = true;
@@ -12,7 +12,7 @@ export function keepAwake(): () => void {
     try {
       lock = await navigator.wakeLock.request('screen');
     } catch {
-      // Con poca batería el sistema puede negarla. Se sigue vendiendo igual.
+      // Con poca batería el sistema puede negarla. Todo lo demás sigue igual.
       lock = null;
     }
   };

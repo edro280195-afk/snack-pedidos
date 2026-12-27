@@ -1,7 +1,7 @@
+import { Sheet } from 'shared';
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { ProblemNote } from './problem-note';
 import { ReasonPicker } from './reason-picker';
-import { Sheet } from './sheet';
 
 /** Pide el motivo antes de hacer algo que hay que explicar. */
 @Component({
@@ -26,7 +26,7 @@ import { Sheet } from './sheet';
     }
   `,
   template: `
-    <app-sheet [heading]="heading()" (closed)="close()">
+    <al-sheet [heading]="heading()" (closed)="close()">
       <div class="body">
         <ng-content />
         <app-reason-picker [question]="question()" [reasons]="reasons()" [(reason)]="reason" />
@@ -41,7 +41,7 @@ import { Sheet } from './sheet';
           {{ action() }}
         </button>
       </div>
-    </app-sheet>
+    </al-sheet>
   `,
 })
 export class ReasonSheet {

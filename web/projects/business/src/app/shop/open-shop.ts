@@ -1,6 +1,6 @@
+import { keepAwake } from 'shared';
 import { DestroyRef, effect, inject } from '@angular/core';
 import { Session } from '../session/session';
-import { keepAwake } from './keep-awake';
 import { ShopStore } from './shop-store';
 
 /** Mientras la pantalla siga abierta, los pedidos están al día y la tableta no se apaga. */

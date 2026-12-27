@@ -7,12 +7,11 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { formatMoney, nextFolio, orderNumber } from 'shared';
+import { formatMoney, nextFolio, orderNumber, Sheet } from 'shared';
 import { newPublicToken } from '../../customer-url';
 import { ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { ProblemNote } from '../../ui/problem-note';
-import { Sheet } from '../../ui/sheet';
 import { Draft } from '../sell/draft';
 import { OrderSent } from './order-sent';
 import { completeParts, PaymentPart, startPayment, toPayload, totalChange } from './payment-draft';
@@ -154,7 +153,7 @@ interface Sent {
         (closed)="closed.emit()"
       />
     } @else {
-      <app-sheet [wide]="true" heading="Cobrar" (closed)="close()">
+      <al-sheet [wide]="true" heading="Cobrar" (closed)="close()">
         <div class="body">
           <div>
             <p class="total">{{ money(draft.total()) }}</p>
@@ -211,7 +210,7 @@ interface Sent {
             {{ action.busy() ? 'Enviando…' : 'Enviar a cocina' }}
           </button>
         </div>
-      </app-sheet>
+      </al-sheet>
     }
   `,
 })

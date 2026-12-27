@@ -33,7 +33,7 @@
 </button>
 
 @if (addingTv()) {
-  <app-sheet heading="Agregar tele" (closed)="close()">
+  <al-sheet heading="Agregar tele" (closed)="close()">
     <form (ngSubmit)="approve()">
       <p>En la tele abre esta misma página y toca <strong>Usar como tele</strong>.</p>
       <label class="field">
@@ -58,11 +58,11 @@
         Vincular
       </button>
     </form>
-  </app-sheet>
+  </al-sheet>
 }
 
 @if (editing(); as device) {
-  <app-sheet [heading]="device.name" (closed)="close()">
+  <al-sheet [heading]="device.name" (closed)="close()">
     @if (confirming()) {
       <div class="stack">
         <p>
@@ -108,5 +108,5 @@
         </button>
       </form>
     }
-  </app-sheet>
+  </al-sheet>
 }

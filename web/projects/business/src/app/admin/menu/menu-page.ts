@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatMoney, Icon, ProductPhoto } from 'shared';
+import { formatMoney, Icon, ProductPhoto, Sheet } from 'shared';
 import { AdminCategory, AdminProduct } from '../../api/types';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
-import { Sheet } from '../../ui/sheet';
 import { CategoryForm } from './category-form';
 import { MenuSection, MenuStore } from './menu-store';
 import { move } from './move';

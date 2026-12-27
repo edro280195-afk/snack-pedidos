@@ -1,0 +1,278 @@
+/* El fondo dice el estado de lejos: agua mientras se prepara, limón cuando ya está. */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--agua);
+  transition: background-color 300ms ease-out;
+}
+
+:host(.ready) {
+  background: var(--limon);
+}
+
+:host(.delivered),
+:host(.cancelled) {
+  background: var(--agua-suave);
+}
+
+header,
+main,
+footer {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+header {
+  padding-top: calc(24px + env(safe-area-inset-top));
+  padding-bottom: 24px;
+  text-align: center;
+}
+
+.store {
+  font-size: 19px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.number {
+  margin-top: 2px;
+  font-size: 18px;
+}
+
+h1 {
+  margin-top: 14px;
+  font-size: clamp(40px, 13vw, 64px);
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.hint {
+  margin-top: 10px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+
+.steps li {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+
+/* La línea que une cada paso con el anterior. */
+.steps li + li::before {
+  position: absolute;
+  top: 15px;
+  right: calc(50% + 21px);
+  left: calc(-50% + 21px);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tinta);
+  content: '';
+  opacity: 0.25;
+}
+
+.steps .done + li::before {
+  opacity: 1;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 4px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--blanco);
+}
+
+.done .dot {
+  background: var(--tinta);
+  color: var(--blanco);
+}
+
+.current {
+  font-weight: 800;
+}
+
+.current .dot {
+  background: var(--elote);
+}
+
+.pending .dot {
+  border-color: rgb(22 33 61 / 40%);
+}
+
+main {
+  display: grid;
+  flex: 1;
+  gap: 24px;
+  align-content: start;
+}
+
+.card {
+  scroll-margin-top: 16px;
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--radius-l);
+  background: var(--blanco);
+}
+
+h2 {
+  font-size: 26px;
+}
+
+.offline {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: var(--radius-m);
+  background: var(--elote);
+  font-weight: 700;
+}
+
+.awake {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch-customer);
+  padding: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+}
+
+.track {
+  flex: none;
+  width: 56px;
+  height: 32px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--gris);
+}
+
+.track::after {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--blanco);
+  content: '';
+  transition: transform var(--motion);
+}
+
+[aria-checked='true'] .track {
+  background: var(--azul);
+}
+
+[aria-checked='true'] .track::after {
+  transform: translateX(24px);
+}
+
+.items {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items li {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  gap: 14px;
+  align-items: center;
+}
+
+.items al-product-photo {
+  border-radius: var(--radius-m);
+}
+
+.name {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.options {
+  color: var(--gris);
+  line-height: 1.3;
+}
+
+.request {
+  color: var(--azul);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.rejected .request {
+  color: var(--rojo);
+}
+
+.rejected .price {
+  text-decoration: line-through;
+}
+
+.price {
+  font-size: 18px;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 14px;
+  border-top: 2px solid var(--linea);
+  font-size: 20px;
+}
+
+.payment {
+  margin-top: -8px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+footer {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding-top: 32px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+footer a {
+  display: grid;
+  place-items: center;
+  min-height: var(--touch-customer);
+  color: inherit;
+}
+
+.waiting {
+  display: grid;
+  gap: 16px;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  padding: 24px;
+  font-size: 20px;
+  text-align: center;
+}
+
+.waiting .button {
+  background: var(--blanco);
+}

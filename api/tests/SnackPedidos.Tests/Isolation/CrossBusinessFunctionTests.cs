@@ -9,7 +9,7 @@ public sealed class CrossBusinessFunctionTests(DatabaseFixture database)
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Solo_existen_las_dos_revisadas_y_con_ruta_de_busqueda_fija()
+    public async Task Solo_existen_las_revisadas_y_con_ruta_de_busqueda_fija()
     {
         await using var connection = await database.OpenConnectionAsync(database.AdminConnection);
         await using var command = new NpgsqlCommand(
@@ -32,6 +32,7 @@ public sealed class CrossBusinessFunctionTests(DatabaseFixture database)
             found.Add((reader.GetString(0), reader.GetBoolean(1), reader.GetBoolean(2), reader.GetBoolean(3)));
         }
 
-        Assert.Equal([("claim_pairing", true, false, true), ("user_memberships", true, false, true)], found);
+        string[] reviewed = ["claim_pairing", "find_business", "forget_customers", "queued_notices", "user_memberships"];
+        Assert.Equal(reviewed.Select(name => (name, true, false, true)), found);
     }
 }

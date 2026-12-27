@@ -2,14 +2,13 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { Icon } from 'shared';
+import { Icon, Sheet } from 'shared';
 import { DeviceListItem } from '../../api/types';
 import { DEVICE_ROLES } from '../../session/roles';
 import { Session } from '../../session/session';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
-import { Sheet } from '../../ui/sheet';
 import { timeAgo } from '../time-ago';
 
 @Component({

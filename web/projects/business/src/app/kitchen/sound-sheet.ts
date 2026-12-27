@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
-import { Icon } from 'shared';
-import { Sheet } from '../ui/sheet';
+import { Icon, Sheet } from 'shared';
 import { Sounds } from './sounds';
 import { LOUDEST, Station } from './station';
 import { KitchenSound } from './tickets';
@@ -68,7 +67,7 @@ const NAMES: readonly { readonly sound: KitchenSound; readonly name: string }[] 
     }
   `,
   template: `
-    <app-sheet heading="Sonido" (closed)="closed.emit()">
+    <al-sheet heading="Sonido" (closed)="closed.emit()">
       <div class="volume">
         <button type="button" class="button" [disabled]="volume() === 0" (click)="softer()">
           <al-icon name="minus" [size]="26" /> Más bajo
@@ -98,7 +97,7 @@ const NAMES: readonly { readonly sound: KitchenSound; readonly name: string }[] 
           </button>
         }
       </div>
-    </app-sheet>
+    </al-sheet>
   `,
 })
 export class SoundSheet {

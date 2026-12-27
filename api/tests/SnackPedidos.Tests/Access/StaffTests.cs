@@ -134,11 +134,11 @@ public sealed class StaffTests(ApiHost api) : IClassFixture<ApiHost>
         await ApiHost.ExpectAsync(HttpStatusCode.NoContent, owner.PutAsJsonAsync($"/api/admin/staff/{caro}/pin", new PinRequest("7351"), Token));
         await ApiHost.ExpectAsync(HttpStatusCode.NoContent, ApiHost.EnterPinAsync(tablet, caro, "7351"));
         await ApiHost.ExpectAsync(
-            HttpStatusCode.NoContent, owner.PutAsJsonAsync("/api/admin/settings", new BusinessSettings("Elotes", false, true, false), Token));
+            HttpStatusCode.NoContent, owner.PutAsJsonAsync("/api/admin/settings", new BusinessSettings("Elotes", false, true, false, false), Token));
         Assert.Null((await ApiHost.MeAsync(tablet)).Person);
         Assert.Equal("pin_disabled", await ApiHost.ExpectAsync(HttpStatusCode.Forbidden, ApiHost.EnterPinAsync(tablet, caro, "7351")));
         Assert.Equal(
-            new BusinessSettings("Elotes", false, true, false),
+            new BusinessSettings("Elotes", false, true, false, false),
             await ApiHost.ReadAsync<BusinessSettings>(owner.GetAsync("/api/admin/settings", Token)));
     }
 

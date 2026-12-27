@@ -53,6 +53,7 @@ const order = (
   total: null,
   balance: null,
   payments: null,
+  noticeFailed: false,
   ...changes,
 });
 

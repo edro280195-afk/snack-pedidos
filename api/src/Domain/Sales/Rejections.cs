@@ -50,6 +50,9 @@ public static class Rejections
     public static readonly Rejection RequestsOff = new("requests_off", "Pide lo que falte en el mostrador");
     public static readonly Rejection RequestTooLate = new("request_too_late", "Tu pedido ya está listo. Pide lo que falte en el mostrador");
     public static readonly Rejection TooManyRequests = new("too_many_requests", "Espera a que respondan lo que ya pediste");
+    public static readonly Rejection CounterAway = new("counter_away", "Pídelo en el mostrador");
+    public static readonly Rejection ProductSoldOut = new("product_sold_out", "Se acaba de terminar. Elige otro");
+    public static readonly Rejection OptionsInvalid = new("options_invalid", "Revisa lo que elegiste");
 
     public static readonly Rejection TenderedShort = new("tendered_short", "Lo que recibiste no alcanza");
     public static readonly Rejection PaymentExceedsBalance = new("payment_exceeds_balance", "Es más de lo que falta por cobrar");

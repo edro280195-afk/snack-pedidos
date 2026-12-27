@@ -1,7 +1,7 @@
+import { Sheet } from 'shared';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ShopStore } from '../shop/shop-store';
-import { Sheet } from '../ui/sheet';
 
 const LONG_DAY_MS = 20 * 60 * 60_000;
 const KEY = 'antojo:dia-largo';
@@ -26,13 +26,13 @@ const KEY = 'antojo:dia-largo';
   `,
   template: `
     @if (asks()) {
-      <app-sheet heading="¿Sigue siendo el mismo día?" (closed)="keep()">
+      <al-sheet heading="¿Sigue siendo el mismo día?" (closed)="keep()">
         <p>La caja lleva más de 20 horas abierta.</p>
         <div class="actions">
           <a class="button" routerLink="/mostrador/corte" (click)="keep()">Hacer corte</a>
           <button type="button" class="button button-primary" (click)="keep()">Sí, seguir</button>
         </div>
-      </app-sheet>
+      </al-sheet>
     }
   `,
 })

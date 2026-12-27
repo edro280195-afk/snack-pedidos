@@ -1,6 +1,5 @@
+import { defaultChoice, groupsOf, isFull, priceOf, readChoice, toggleOption } from 'shared';
 import { EXAMPLE_SHOP } from '../../testing/fake-shop';
-import { groupsOf, priceOf } from './draft';
-import { defaultChoice, isFull, readChoice, toggleOption } from './option-choice';
 
 const [corn] = EXAMPLE_SHOP.catalog.products;
 const groups = groupsOf(corn, EXAMPLE_SHOP.catalog);

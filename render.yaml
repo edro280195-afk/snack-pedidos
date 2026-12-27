@@ -18,6 +18,10 @@ services:
         sync: false
       - key: App__AllowedOrigins
         sync: false
+      - key: App__CustomerBaseUrl
+        sync: false
+      - key: Push__ContactUrl
+        sync: false
       - key: Auth__SigningKey
         sync: false
       - key: Auth__TokenPepper

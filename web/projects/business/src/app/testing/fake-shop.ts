@@ -202,6 +202,7 @@ function withoutMoney(state: ShopState): ShopState {
       total: null,
       balance: null,
       payments: null,
+      noticeFailed: false,
     })),
   };
 }

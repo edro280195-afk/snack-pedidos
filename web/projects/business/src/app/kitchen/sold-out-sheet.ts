@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
-import { Product } from 'shared';
+import { Product, Sheet } from 'shared';
 import { ItemPhoto } from '../shop/item-photo';
 import { ShopStore } from '../shop/shop-store';
 import { Action } from '../ui/action';
 import { ProblemNote } from '../ui/problem-note';
-import { Sheet } from '../ui/sheet';
 
 /** Cocina es quien primero sabe que algo se acabó. */
 @Component({
@@ -51,7 +50,7 @@ import { Sheet } from '../ui/sheet';
     }
   `,
   template: `
-    <app-sheet [wide]="true" heading="¿Qué se acabó?" (closed)="closed.emit()">
+    <al-sheet [wide]="true" heading="¿Qué se acabó?" (closed)="closed.emit()">
       <p>Toca lo que se acabó. Tócalo otra vez cuando ya haya.</p>
       <app-problem-note [message]="action.problem()" />
       <ul>
@@ -72,7 +71,7 @@ import { Sheet } from '../ui/sheet';
           </li>
         }
       </ul>
-    </app-sheet>
+    </al-sheet>
   `,
 })
 export class SoldOutSheet {

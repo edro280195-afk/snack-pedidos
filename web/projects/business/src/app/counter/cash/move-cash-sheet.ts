@@ -7,13 +7,12 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { formatMoney, isPositiveAmount } from 'shared';
+import { formatMoney, isPositiveAmount, Sheet } from 'shared';
 import { ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { NumberPad } from '../../ui/number-pad';
 import { ProblemNote } from '../../ui/problem-note';
-import { Sheet } from '../../ui/sheet';
 import { ConfirmPerson } from '../../session/confirm-person';
 import { ReasonPicker } from '../../ui/reason-picker';
 import { MONEY_IN_REASONS, MONEY_OUT_REASONS } from '../../shop/reasons';
@@ -59,7 +58,7 @@ import { MONEY_IN_REASONS, MONEY_OUT_REASONS } from '../../shop/reasons';
     }
   `,
   template: `
-    <app-sheet
+    <al-sheet
       [wide]="!confirming()"
       [heading]="kind() === 'out' ? 'Sacar dinero' : 'Meter dinero'"
       (closed)="close()"
@@ -91,7 +90,7 @@ import { MONEY_IN_REASONS, MONEY_OUT_REASONS } from '../../shop/reasons';
           </div>
         </div>
       }
-    </app-sheet>
+    </al-sheet>
   `,
 })
 export class MoveCashSheet {

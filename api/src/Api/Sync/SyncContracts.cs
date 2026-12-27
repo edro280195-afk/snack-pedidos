@@ -100,6 +100,7 @@ public sealed record ClosedDayTotals(
     decimal CountedTransfer,
     string? DifferenceReason);
 
+/// <param name="NoticeFailed">El cliente pidió que le avisaran y no se pudo: hay que llamarlo.</param>
 public sealed record OrderView(
     Guid Id,
     Guid SalesDayId,
@@ -120,7 +121,8 @@ public sealed record OrderView(
     IReadOnlyList<OrderItemView> Items,
     decimal? Total,
     decimal? Balance,
-    IReadOnlyList<PaymentView>? Payments);
+    IReadOnlyList<PaymentView>? Payments,
+    bool NoticeFailed);
 
 public sealed record OrderItemView(
     Guid Id,

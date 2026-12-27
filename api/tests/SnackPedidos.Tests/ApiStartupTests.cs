@@ -77,8 +77,25 @@ public sealed class ApiStartupTests(DatabaseFixture database)
         await using var api = ApiHost.Create(database.AppConnection);
         using var client = api.CreateClient();
 
-        Assert.True(await AllowsAsync(client, "https://negocio.ejemplo.test"));
+        Assert.True(await AllowsAsync(client, ApiHost.AppOrigin));
         Assert.False(await AllowsAsync(client, "https://otro.test"));
+    }
+
+    /// <summary>Son dos puertas distintas: ni la página del cliente entra al negocio ni al revés.</summary>
+    [Fact]
+    public async Task La_pagina_del_cliente_solo_alcanza_sus_rutas()
+    {
+        await using var api = ApiHost.Create(database.AppConnection);
+        using var client = api.CreateClient();
+        const string page = "/api/public/no-existe/latest";
+
+        Assert.True(await AllowsAsync(client, ApiHost.CustomerOrigin, page));
+        Assert.False(await AllowsAsync(client, ApiHost.AppOrigin, page));
+        Assert.False(await AllowsAsync(client, ApiHost.CustomerOrigin, "/api/auth/me"));
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
+        request.Headers.Add("Origin", ApiHost.CustomerOrigin);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(request, Token)).StatusCode);
     }
 
     [Fact]
@@ -88,6 +105,8 @@ public sealed class ApiStartupTests(DatabaseFixture database)
 
         Assert.Contains("ConnectionStrings__App", error.Message, StringComparison.Ordinal);
         Assert.Contains("App__AllowedOrigins", error.Message, StringComparison.Ordinal);
+        Assert.Contains("App__CustomerBaseUrl", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Push__ContactUrl", error.Message, StringComparison.Ordinal);
         Assert.Contains("Auth__SigningKey", error.Message, StringComparison.Ordinal);
         Assert.Contains("Auth__TokenPepper", error.Message, StringComparison.Ordinal);
         Assert.Contains("Secrets__EncryptionKey", error.Message, StringComparison.Ordinal);
@@ -103,9 +122,9 @@ public sealed class ApiStartupTests(DatabaseFixture database)
         Assert.Equal(DatabaseState.Ready, await new DatabaseProbe(database.AppConnection).CheckAsync(Token));
     }
 
-    private static async Task<bool> AllowsAsync(HttpClient client, string origin)
+    private static async Task<bool> AllowsAsync(HttpClient client, string origin, string path = "/health")
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/health");
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
         request.Headers.Add("Origin", origin);
         var response = await client.SendAsync(request, Token);
         return response.Headers.TryGetValues("Access-Control-Allow-Origin", out var values) && values.Contains(origin);

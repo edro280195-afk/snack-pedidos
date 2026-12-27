@@ -101,6 +101,7 @@ describe('Cocina marca sin conocer el dinero', () => {
       total: null,
       balance: null,
       payments: null,
+      noticeFailed: false,
     });
   });
 });

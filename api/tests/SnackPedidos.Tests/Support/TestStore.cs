@@ -11,6 +11,7 @@ using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
+using SnackPedidos.Domain.Sales;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Tests.Rules;
 
@@ -176,6 +177,14 @@ public sealed class TestStore : IDisposable
         await Counter.ApplyAsync(CashierId, "order.create", NewOrder(orderId, folio, itemId, paid));
         return (orderId, itemId);
     }
+
+    /// <summary>Cocina termina el único producto del pedido: queda listo.</summary>
+    public Task FinishAsync(Guid orderId, Guid itemId, bool done = true) =>
+        Counter.ApplyAsync(CashierId, "item.setDone", new { orderId, itemId, done }, _api.Clock.GetUtcNow());
+
+    /// <summary>Lo que trae el QR de un pedido.</summary>
+    public Task<string> TokenOfAsync(Guid orderId) =>
+        QueryAsync(db => db.Set<CustomerOrder>().Where(order => order.Id == orderId).Select(order => order.PublicToken).SingleAsync(Token));
 
     public void Dispose()
     {

@@ -5,12 +5,13 @@ import {
   ItemOption,
   Order,
   OrderItem,
+  priceOf,
   Product,
   subtractMoney,
   sumMoney,
 } from 'shared';
 import { Change } from '../../shop/shop-store';
-import { DraftLine, priceOf } from '../sell/draft';
+import { DraftLine } from '../sell/draft';
 
 /** Lo que se le ha movido a un pedido y todavía no se guarda. */
 export interface OrderEdit {

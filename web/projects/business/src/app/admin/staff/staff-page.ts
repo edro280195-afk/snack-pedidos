@@ -1,11 +1,10 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Icon } from 'shared';
+import { Icon, Sheet } from 'shared';
 import { StaffListItem } from '../../api/types';
 import { staffRoleName } from '../../session/roles';
 import { Session } from '../../session/session';
 import { PersonBadge } from '../../ui/person-badge';
-import { Sheet } from '../../ui/sheet';
 import { StaffCreate } from './staff-create';
 import { StaffEdit } from './staff-edit';
 
@@ -71,23 +70,23 @@ import { StaffEdit } from './staff-edit';
     </button>
 
     @if (adding()) {
-      <app-sheet heading="Agregar persona" (closed)="close()">
+      <al-sheet heading="Agregar persona" (closed)="close()">
         <app-staff-create
           [slug]="session.business()?.slug ?? ''"
           (saved)="refresh()"
           (finished)="close()"
         />
-      </app-sheet>
+      </al-sheet>
     }
     @if (editing(); as person) {
-      <app-sheet [heading]="person.name" (closed)="close()">
+      <al-sheet [heading]="person.name" (closed)="close()">
         <app-staff-edit
           [person]="person"
           [slug]="session.business()?.slug ?? ''"
           (saved)="refresh()"
           (finished)="close()"
         />
-      </app-sheet>
+      </al-sheet>
     }
   `,
 })

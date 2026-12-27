@@ -6,12 +6,14 @@ using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Configuration;
+using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Devices;
 using SnackPedidos.Api.Health;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Infrastructure.Photos;
+using SnackPedidos.Infrastructure.Push;
 
 var builder = WebApplication.CreateBuilder(args);
 var settings = ApiSettings.Read(builder.Configuration);
@@ -47,6 +49,26 @@ builder.Services.AddScoped<OrderHistoryReader>();
 builder.Services.AddSingleton<DeviceConnections>();
 builder.Services.AddSingleton<DeviceNotifier>();
 builder.Services.AddSignalR();
+
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton(new CustomerPages(settings.CustomerUrl));
+builder.Services.AddSingleton(settings.Push);
+builder.Services.AddSingleton(_ => new PushTransport());
+builder.Services.AddSingleton<PushClient>();
+builder.Services.AddSingleton<OrderLinks>();
+builder.Services.AddSingleton<OrderPageConnections>();
+builder.Services.AddSingleton<OrderPageUpdates>();
+builder.Services.AddHostedService(services => services.GetRequiredService<OrderPageUpdates>());
+builder.Services.AddSingleton<NoticeSender>();
+builder.Services.AddHostedService(services => services.GetRequiredService<NoticeSender>());
+builder.Services.AddSingleton<CustomerCleanup>();
+builder.Services.AddHostedService(services => services.GetRequiredService<CustomerCleanup>());
+builder.Services.AddScoped<CustomerAccess>();
+builder.Services.AddScoped<VisitorService>();
+builder.Services.AddScoped<OrderPageReader>();
+builder.Services.AddScoped<AddMoreService>();
+
 builder.Services.AddScoped<IAuthorizationHandler, AccessRequirementHandler>();
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, AccessResultHandler>();
 builder.Services.AddAuthentication(CredentialHandler.SchemeName)
@@ -68,14 +90,19 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.RespectRequiredConstructorParameters = true;
 });
 string[] origins = [.. settings.AllowedOrigins, InstalledApp.Origin];
-builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
-    policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders(AccessTokens.Headers)));
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+        policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders(AccessTokens.Headers));
+    options.AddPolicy(CustomerEndpoints.CorsPolicy, policy =>
+        policy.WithOrigins(settings.CustomerUrl).AllowAnyHeader().AllowAnyMethod().AllowCredentials());
+});
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-app.UseRequestGuard(origins);
+app.UseRequestGuard(origins, settings.CustomerUrl);
 app.UseRouting();
 app.UseCors();
 app.UseAuthentication();
@@ -91,6 +118,7 @@ app.MapStaff();
 app.MapSettings();
 app.MapClosings();
 app.MapCatalog();
+app.MapCustomers();
 
 // Sin esto, una dirección que no existe pediría iniciar sesión.
 app.MapFallback("{*path}", () => Results.NotFound()).AllowAnonymous();

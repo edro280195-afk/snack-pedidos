@@ -7,12 +7,11 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
-import { formatMoney, Order, OrderNumberPipe } from 'shared';
+import { formatMoney, Order, OrderNumberPipe, Sheet } from 'shared';
 import { Change, ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
-import { Sheet } from '../../ui/sheet';
 import {
   completeParts,
   PaymentPart,
@@ -55,7 +54,7 @@ import { PaymentPanel } from '../checkout/payment-panel';
     }
   `,
   template: `
-    <app-sheet [heading]="'Cobrar pedido ' + (order() | orderNumber)" (closed)="close()">
+    <al-sheet [heading]="'Cobrar pedido ' + (order() | orderNumber)" (closed)="close()">
       <p class="total">{{ money(due()) }}</p>
       <app-payment-panel [(draft)]="payment" />
       <div class="actions">
@@ -79,7 +78,7 @@ import { PaymentPanel } from '../checkout/payment-panel';
           {{ delivers() ? 'Cobrar y entregar' : 'Cobrar' }}
         </button>
       </div>
-    </app-sheet>
+    </al-sheet>
   `,
 })
 export class BalanceSheet {

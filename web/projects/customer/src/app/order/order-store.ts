@@ -1,0 +1,136 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { Catalog } from 'shared';
+import { LiveOrder } from './live-order';
+import { OrderApi, OrderLink } from './order-api';
+import { OrderPageData } from './order-page.types';
+
+const POLL_MS = 15_000;
+
+/** El pedido de la página, siempre al día: en vivo, al volver a la pestaña y, si no hay de otra, cada 15 segundos. */
+@Injectable()
+export class OrderStore {
+  private readonly api = inject(OrderApi);
+  private readonly live = inject(LiveOrder);
+  private readonly current = signal<OrderPageData | null>(null);
+  private readonly menu = signal<{ readonly revision: number; readonly catalog: Catalog } | null>(
+    null,
+  );
+  private readonly lost = signal(false);
+  private readonly missing = signal(false);
+  private link: OrderLink | null = null;
+  private isLive = false;
+  private turn = 0;
+  private stop: (() => void) | null = null;
+
+  readonly page = this.current.asReadonly();
+  readonly order = computed(() => this.current()?.order ?? null);
+  readonly store = computed(() => this.current()?.store ?? null);
+  readonly notFound = this.missing.asReadonly();
+
+  /** No se pudo consultar. Se sigue mostrando lo último que se supo. */
+  readonly offline = this.lost.asReadonly();
+
+  /** Para pedir algo más. Vacío si ya no se puede. */
+  readonly catalog = computed(() =>
+    this.current()?.canAddMore === true ? (this.menu()?.catalog ?? null) : null,
+  );
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stop?.());
+  }
+
+  get openLink(): OrderLink {
+    if (this.link === null) {
+      throw new Error('Todavía no se abre ningún pedido.');
+    }
+
+    return this.link;
+  }
+
+  /** Al tocar un aviso de otro pedido, la misma página cambia de pedido. */
+  open(link: OrderLink): void {
+    this.stop?.();
+    this.link = link;
+    this.current.set(null);
+    this.menu.set(null);
+    this.missing.set(false);
+    this.lost.set(false);
+    this.isLive = false;
+    void this.reload();
+
+    const disconnect = this.live.connect(link, {
+      changed: ({ reload, ahead }) => {
+        if (reload) {
+          void this.reload();
+        } else if (ahead !== null) {
+          this.moveTo(ahead);
+        }
+      },
+      connected: (connected) => {
+        // Lo que haya cambiado mientras no había conexión no se vuelve a avisar.
+        if (connected && !this.isLive) {
+          void this.reload();
+        }
+
+        this.isLive = connected;
+      },
+    });
+    const timer = setInterval(() => {
+      if (!this.isLive) {
+        void this.reload();
+      }
+    }, POLL_MS);
+
+    // Con la pantalla apagada el teléfono corta la conexión sin decirlo.
+    const onVisible = (): void => {
+      if (document.visibilityState === 'visible') {
+        void this.reload();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    this.stop = () => {
+      disconnect();
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }
+
+  async reload(): Promise<void> {
+    const link = this.openLink;
+    const turn = ++this.turn;
+    try {
+      const page = await this.api.read(link, this.menu()?.revision ?? null);
+
+      // Una respuesta que llega tarde no tapa a una más nueva, ni a la de otro pedido.
+      if (turn !== this.turn) {
+        return;
+      }
+
+      if (page.menu !== null) {
+        this.menu.set({ revision: page.menuRevision, catalog: page.menu });
+      }
+
+      this.current.set(page);
+      this.lost.set(false);
+    } catch (error) {
+      if (turn !== this.turn) {
+        return;
+      }
+
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        this.stop?.();
+        this.stop = null;
+        this.missing.set(true);
+      } else {
+        this.lost.set(true);
+      }
+    }
+  }
+
+  private moveTo(ahead: number): void {
+    this.current.update((page) =>
+      page === null ? null : { ...page, order: { ...page.order, ahead } },
+    );
+  }
+}
