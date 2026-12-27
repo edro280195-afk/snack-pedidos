@@ -202,6 +202,21 @@ public sealed class CatalogService(AppDbContext db, CurrentAccess access, PhotoS
             },
             cancellationToken);
 
+    /// <summary>Lo mismo que hace el mostrador con "Agotado".</summary>
+    public Task<IResult> SetAvailableAsync(Guid id, bool available, CancellationToken cancellationToken) =>
+        SaveAsync(
+            async token =>
+            {
+                if (await db.Set<Product>().SingleOrDefaultAsync(entity => entity.Id == id, token) is not { } product)
+                {
+                    return Problems.NotFound("No encontramos ese producto");
+                }
+
+                product.Available = available;
+                return Results.NoContent();
+            },
+            cancellationToken);
+
     public Task<IResult> SaveOptionGroupAsync(Guid? id, SaveOptionGroupRequest request, CancellationToken cancellationToken) =>
         SaveAsync(
             async token =>

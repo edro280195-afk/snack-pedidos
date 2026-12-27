@@ -80,6 +80,11 @@ export class MenuStore {
     return this.change(this.http.put(`${URL}/products/${product.id}/photo`, { photoId }));
   }
 
+  /** Agotado o disponible, sin tocar lo demás del producto. */
+  setAvailable(productId: string, available: boolean): Promise<void> {
+    return this.change(this.http.put(`${URL}/products/${productId}/available`, { available }));
+  }
+
   async saveOrder(sections: readonly MenuSection[]): Promise<void> {
     const products = sections.flatMap((section) => section.products);
     await firstValueFrom(

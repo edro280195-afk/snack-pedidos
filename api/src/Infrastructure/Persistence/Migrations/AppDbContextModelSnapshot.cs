@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227063933_CustomerPages";
+    public override string LastMigrationId => "20261227200600_Supplies";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1888,9 +1888,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
-                b.Property<bool>("PaidFromDrawer")
-                    .HasColumnType("boolean")
-                    .HasColumnName("paid_from_drawer");
+                b.Property<Guid>("StaffMemberId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("staff_member_id");
 
                 b.Property<Guid?>("SupplierId")
                     .HasColumnType("uuid")
@@ -1909,6 +1909,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("BusinessId", "CashMovementId")
                     .HasDatabaseName("ix_purchase_business_id_cash_movement_id");
+
+                b.HasIndex("BusinessId", "CreatedAt")
+                    .HasDatabaseName("ix_purchase_business_id_created_at");
+
+                b.HasIndex("BusinessId", "StaffMemberId")
+                    .HasDatabaseName("ix_purchase_business_id_staff_member_id");
 
                 b.HasIndex("BusinessId", "SupplierId")
                     .HasDatabaseName("ix_purchase_business_id_supplier_id");
@@ -1994,11 +2000,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("BusinessId", "OptionItemId")
                     .HasDatabaseName("ix_recipe_line_business_id_option_item_id");
 
-                b.HasIndex("BusinessId", "ProductId")
-                    .HasDatabaseName("ix_recipe_line_business_id_product_id");
-
                 b.HasIndex("BusinessId", "SupplyId")
                     .HasDatabaseName("ix_recipe_line_business_id_supply_id");
+
+                var index = b.HasIndex("BusinessId", "ProductId", "OptionItemId", "SupplyId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_recipe_line_business_id_product_id_option_item_id_supply_id");
+
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
 
                 b.ToTable("recipe_line", t =>
                     {
@@ -2046,8 +2055,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("BusinessId", "SupplierId")
                     .HasDatabaseName("ix_shopping_item_business_id_supplier_id");
 
-                b.HasIndex("BusinessId", "SupplyId")
-                    .HasDatabaseName("ix_shopping_item_business_id_supply_id");
+                b.HasIndex(new[] { "BusinessId", "SupplyId" }, "ix_shopping_item_only_one_pending")
+                    .IsUnique()
+                    .HasDatabaseName("ix_shopping_item_only_one_pending")
+                    .HasFilter("done_at IS NULL");
 
                 b.ToTable("shopping_item");
             });
@@ -2063,6 +2074,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("business_id");
 
+                b.Property<DateTimeOffset?>("ClearedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("cleared_at");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
@@ -2076,6 +2091,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("level");
+
+                b.Property<decimal>("Reserved")
+                    .HasPrecision(12, 3)
+                    .HasColumnType("numeric(12,3)")
+                    .HasColumnName("reserved");
 
                 b.Property<DateTimeOffset?>("ResolvedAt")
                     .HasColumnType("timestamp with time zone")
@@ -2100,8 +2120,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("BusinessId", "ResolvedBy")
                     .HasDatabaseName("ix_stock_alert_business_id_resolved_by");
 
-                b.HasIndex("BusinessId", "SupplyId")
-                    .HasDatabaseName("ix_stock_alert_business_id_supply_id");
+                b.HasIndex(new[] { "BusinessId", "SupplyId" }, "ix_stock_alert_only_one_current")
+                    .IsUnique()
+                    .HasDatabaseName("ix_stock_alert_only_one_current")
+                    .HasFilter("cleared_at IS NULL");
 
                 b.ToTable("stock_alert", t =>
                     {
@@ -2164,8 +2186,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("BusinessId", "StaffMemberId")
                     .HasDatabaseName("ix_stock_movement_business_id_staff_member_id");
 
-                b.HasIndex("BusinessId", "SupplyId")
-                    .HasDatabaseName("ix_stock_movement_business_id_supply_id");
+                b.HasIndex("BusinessId", "SupplyId", "CreatedAt")
+                    .HasDatabaseName("ix_stock_movement_business_id_supply_id_created_at");
 
                 b.ToTable("stock_movement", t =>
                     {
@@ -2308,7 +2330,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("supply", t =>
                     {
-                        t.HasCheckConstraint("ck_supply_unit", "unit IN ('piece', 'gram', 'kilogram', 'milliliter', 'liter')");
+                        t.HasCheckConstraint("ck_supply_unit", "unit IN ('piece', 'gram', 'milliliter')");
                     });
             });
 
@@ -3048,6 +3070,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasPrincipalKey("BusinessId", "Id")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_purchase_cash_movement_business_id_cash_movement_id");
+
+                b.HasOne("SnackPedidos.Domain.Platform.StaffMember", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "StaffMemberId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_purchase_staff_member_business_id_staff_member_id");
 
                 b.HasOne("SnackPedidos.Domain.Supplies.Supplier", null)
                     .WithMany()

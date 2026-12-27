@@ -1,4 +1,12 @@
-import type { DeviceRole, OptionGroupKind, Permission, StaffRole } from 'shared';
+import type {
+  DeviceRole,
+  OptionGroupKind,
+  Permission,
+  PurchaseLine,
+  StaffRole,
+  StockAlert,
+  SupplyMeasure,
+} from 'shared';
 
 /** Contrato con la API. Los nombres coinciden con los registros de C#. */
 export type { DeviceRole, OptionGroupKind, Permission, StaffRole };
@@ -260,4 +268,140 @@ export interface ClosingPayment {
   readonly signedIn: boolean;
   readonly voidedAt: string | null;
   readonly createdAt: string;
+}
+
+/** Todo lo de insumos. Las cantidades siempre van en piezas, gramos o mililitros. */
+export interface AdminSupplies {
+  readonly supplies: readonly AdminSupply[];
+  readonly productRecipes: readonly Recipe[];
+  readonly optionRecipes: readonly Recipe[];
+  readonly servings: readonly ProductServings[];
+  readonly alerts: readonly StockAlert[];
+  readonly suppliers: readonly AdminSupplier[];
+  readonly shoppingList: readonly ShoppingItem[];
+}
+
+export interface AdminSupply extends ShelfSupply {
+  readonly minStock: number;
+  /** Lo que ya necesitan los pedidos que faltan de preparar. */
+  readonly reserved: number;
+  readonly level: 'low' | 'out' | null;
+  readonly lastCountedAt: string | null;
+  readonly active: boolean;
+}
+
+export interface SaveSupply extends SupplyMeasure {
+  readonly name: string;
+  readonly minStock: number;
+  /** Cuánto hay hoy. Solo al agregarlo; después se cuenta. */
+  readonly stock: number | null;
+  readonly active: boolean;
+}
+
+/** Cuánto lleva un producto o una opción. */
+export interface Recipe {
+  readonly ownerId: string;
+  readonly lines: readonly RecipeAmount[];
+}
+
+export interface RecipeAmount {
+  readonly supplyId: string;
+  readonly quantity: number;
+}
+
+/** Para cuántos alcanza, y el insumo que se acaba primero. */
+export interface ProductServings {
+  readonly productId: string;
+  readonly count: number;
+  readonly supplyId: string;
+}
+
+export interface AdminSupplier extends ShelfSupplier {
+  readonly contactName: string | null;
+  readonly phone: string | null;
+  /** 0 es domingo y 6 es sábado. */
+  readonly visitDays: readonly number[];
+  readonly active: boolean;
+}
+
+export interface SaveSupplier {
+  readonly name: string;
+  readonly contactName: string | null;
+  readonly phone: string | null;
+  readonly visitDays: readonly number[];
+  readonly supplyIds: readonly string[];
+  readonly active: boolean;
+}
+
+/** El último precio es de la bolsa o la caja; si se compra suelto, de una pieza, un kilo o un litro. */
+export interface SuppliedItem {
+  readonly supplyId: string;
+  readonly lastPrice: number | null;
+}
+
+export interface ShoppingItem {
+  readonly supplyId: string;
+  readonly supplierId: string | null;
+  readonly quantity: number | null;
+}
+
+/** Lo que ha pasado con un insumo desde que alguien lo contó. */
+export interface SupplyHistory {
+  readonly used: number;
+  readonly wasted: number;
+  readonly bought: number;
+  readonly entries: readonly SupplyHistoryEntry[];
+}
+
+export interface SupplyHistoryEntry {
+  readonly id: string;
+  readonly kind: 'purchase' | 'count';
+  /** Con lo que se empezó: no se esperaba nada todavía. */
+  readonly isFirst: boolean;
+  /** En una compra, lo que entró. En un conteo, la diferencia contra lo que se esperaba. */
+  readonly quantity: number;
+  readonly at: string;
+  readonly person: string | null;
+  readonly supplier: string | null;
+}
+
+/** Lo que necesita una tableta para contar y, quien mueve dinero, para registrar una compra. */
+export interface SupplyShelf {
+  readonly supplies: readonly ShelfSupply[];
+  readonly suppliers: readonly ShelfSupplier[];
+  readonly shoppingList: readonly ShoppingItem[];
+}
+
+export interface ShelfSupply extends SupplyMeasure {
+  readonly id: string;
+  readonly name: string;
+  readonly estimated: number;
+}
+
+export interface ShelfSupplier {
+  readonly id: string;
+  readonly name: string;
+  readonly supplies: readonly SuppliedItem[];
+}
+
+/** Cómo quedó después de contar. */
+export interface CountResult {
+  readonly level: 'low' | 'out' | null;
+  readonly alertId: string | null;
+  readonly onShoppingList: boolean;
+}
+
+export interface PurchasePage {
+  readonly purchases: readonly PurchaseRecord[];
+  readonly hasMore: boolean;
+}
+
+export interface PurchaseRecord {
+  readonly id: string;
+  readonly at: string;
+  readonly supplier: string | null;
+  readonly person: string;
+  readonly total: number;
+  readonly paidFromDrawer: boolean;
+  readonly lines: readonly PurchaseLine[];
 }

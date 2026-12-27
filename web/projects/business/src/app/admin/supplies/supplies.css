@@ -1,0 +1,52 @@
+.alerts {
+  display: block;
+  margin-bottom: 28px;
+}
+
+.amount {
+  font-size: 20px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.start {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  max-width: 440px;
+  margin: 24px auto;
+  text-align: center;
+}
+
+h2 {
+  font-size: 28px;
+}
+
+section {
+  margin-bottom: 32px;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+
+.title h2 {
+  overflow-wrap: anywhere;
+}
+
+details {
+  margin-top: 28px;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

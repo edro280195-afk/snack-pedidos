@@ -84,6 +84,11 @@ export const routes: Routes = [
         loadChildren: () => import('./admin/menu/menu.routes').then((file) => file.menuRoutes),
       },
       {
+        path: 'insumos',
+        loadChildren: () =>
+          import('./admin/supplies/supplies.routes').then((file) => file.suppliesRoutes),
+      },
+      {
         path: 'cortes',
         title: titled('Cortes'),
         loadComponent: () =>

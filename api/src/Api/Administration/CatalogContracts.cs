@@ -50,6 +50,8 @@ public sealed record SortRequest(IReadOnlyList<Guid> Ids);
 
 public sealed record ProductPhotoRequest(Guid? PhotoId);
 
+public sealed record ProductAvailableRequest(bool Available);
+
 public sealed record CreatedResponse(Guid Id);
 
 /// <param name="Size">Bytes exactos que se van a subir.</param>

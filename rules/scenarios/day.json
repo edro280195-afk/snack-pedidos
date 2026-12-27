@@ -650,6 +650,24 @@
           "amount": 0
         },
         "expect": "amount_invalid"
+      },
+      {
+        "at": "20:14:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m3",
+          "kind": "out",
+          "reason": "Compra a Don Beto",
+          "amount": 100,
+          "purchase": {
+            "purchaseId": "@c1",
+            "lines": [
+              { "supplyId": "@s1", "quantity": 50, "price": 45.5 },
+              { "supplyId": "@s2", "quantity": 2500, "price": 54.4 }
+            ]
+          }
+        },
+        "expect": "amount_invalid"
       }
     ],
     "then": {

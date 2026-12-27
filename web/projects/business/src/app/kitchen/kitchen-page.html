@@ -30,6 +30,17 @@
   <strong class="line" role="status">{{ inLine() }} en fila</strong>
   @if (shop.can('count_supplies')) {
     <button type="button" class="chip" (click)="sheet.set('sold-out')">Agotado</button>
+    <button
+      type="button"
+      class="chip"
+      [class.attention]="alerts() > 0"
+      (click)="sheet.set('supplies')"
+    >
+      <al-icon name="box" [size]="24" /> Insumos
+      @if (alerts() > 0) {
+        <span class="count">{{ alerts() }}</span>
+      }
+    </button>
   }
   @if (sounds.blocked() && volume() > 0) {
     <button type="button" class="chip attention" (click)="sheet.set('sound')">
@@ -83,6 +94,9 @@
 @switch (sheet()) {
   @case ('sound') {
     <app-sound-sheet (closed)="sheet.set(null)" />
+  }
+  @case ('supplies') {
+    <app-supplies-sheet (closed)="sheet.set(null)" />
   }
   @case ('sold-out') {
     <app-sold-out-sheet (closed)="sheet.set(null)" />

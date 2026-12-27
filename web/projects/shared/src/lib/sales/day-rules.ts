@@ -125,6 +125,11 @@ export function moveCash(
   if (state.day === null) {
     return 'day_not_open';
   }
+  // Lo que salió de la caja es, al centavo, lo que costó la compra. Si el insumo existe lo revisa la API.
+  const prices = payload.purchase?.lines.map((line) => line.price);
+  if (prices !== undefined && sumMoney(...prices) !== payload.amount) {
+    return 'amount_invalid';
+  }
   const movement = {
     id: payload.movementId,
     kind: payload.kind,

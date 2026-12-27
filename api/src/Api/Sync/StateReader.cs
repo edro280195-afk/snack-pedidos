@@ -1,6 +1,7 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Access;
+using SnackPedidos.Api.Supplies;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Customers;
 using SnackPedidos.Domain.Platform;
@@ -98,7 +99,8 @@ public sealed class StateReader(
             catalogChanged ? await CatalogReader.ReadAsync(db, cancellationToken) : null,
             day is null ? null : await ReadDayAsync(day, seesMoney, cancellationToken),
             seesMoney ? await ReadLastDayAsync(cancellationToken) : null,
-            await ReadOrdersAsync(day?.Id, since ?? -1, seesMoney, cancellationToken));
+            await ReadOrdersAsync(day?.Id, since ?? -1, seesMoney, cancellationToken),
+            await SupplyReader.ReadAlertsAsync(db, cancellationToken));
     }
 
     private async Task<List<PersonView>> ReadPeopleAsync(Business business, CancellationToken cancellationToken)

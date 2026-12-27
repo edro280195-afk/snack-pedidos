@@ -12,6 +12,8 @@ export interface ShopState {
   readonly day: SalesDay | null;
   readonly lastDay: ClosedDay | null;
   readonly orders: readonly Order[];
+  /** Insumos que se están acabando y nadie ha contestado. Los calcula la API. */
+  readonly stockAlerts: readonly StockAlert[];
 }
 
 /** El menú solo viaja cuando cambió. */
@@ -203,4 +205,26 @@ export interface Payment {
   readonly voidedAt: string | null;
   readonly staffMemberId: string;
   readonly createdAt: string;
+}
+
+export type SupplyUnit = 'piece' | 'gram' | 'milliliter';
+
+/** Cómo se mide un insumo y, si se compra en bolsa o en caja, cuánto trae. */
+export interface SupplyMeasure {
+  readonly unit: SupplyUnit;
+  readonly purchaseUnitName: string | null;
+  readonly purchaseUnitQuantity: number | null;
+}
+
+/** "Quedan unas 8 piezas. ¿Es cierto?" */
+export interface StockAlert extends SupplyMeasure {
+  readonly id: string;
+  readonly supplyId: string;
+  readonly name: string;
+  readonly level: 'low' | 'out';
+  readonly estimated: number;
+  /** De eso, lo que ya necesitan los pedidos que faltan de preparar. */
+  readonly reserved: number;
+  /** Los que lo llevan, si ya se terminó. */
+  readonly productIds: readonly string[];
 }

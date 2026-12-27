@@ -1,6 +1,20 @@
 import { DeviceRole, Permission } from '../access/roles';
 import { PaymentKind, PaymentMethod } from './state';
 
+export interface Purchase {
+  readonly purchaseId: string;
+  readonly supplierId?: string;
+  readonly lines: readonly PurchaseLine[];
+}
+
+export interface PurchaseLine {
+  readonly supplyId: string;
+  /** En piezas, gramos o mililitros. */
+  readonly quantity: number;
+  /** Lo que costó todo el renglón. */
+  readonly price: number;
+}
+
 export interface CashCountLine {
   readonly denomination: number;
   readonly quantity: number;
@@ -56,6 +70,8 @@ export interface CommandPayloads {
     readonly kind: 'in' | 'out';
     readonly reason: string;
     readonly amount: number;
+    /** Lo que se compró con ese dinero. La salida y la compra se guardan juntas o no se guarda ninguna. */
+    readonly purchase?: Purchase;
   };
   readonly 'order.create': OrderRef & {
     /** El día que tenía abierto la tableta. Si ese ya se cerró o se unió a otro, la venta entra al que está abierto. */

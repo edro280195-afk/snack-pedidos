@@ -41,6 +41,8 @@ const FAILURES_TO_BE_OFFLINE = 2;
 /** Con lo tocado ya guardado en la tableta, no vale la pena hacer esperar al cliente más que esto. */
 const ANSWER_MS = 2_500;
 
+const EMPTY_LISTS: Pick<ShopState, 'stockAlerts'> = { stockAlerts: [] };
+
 const NAMES = new Intl.ListFormat('es-MX', { type: 'disjunction' });
 
 /** Lo que pide una pantalla. Quién, cuándo y el identificador los pone ShopStore. */
@@ -313,7 +315,8 @@ export class ShopStore {
     }
 
     if (saved.state) {
-      this.confirmed.set(saved.state);
+      // Una versión anterior de la app guardaba el estado sin los avisos de insumos.
+      this.confirmed.set({ ...EMPTY_LISTS, ...saved.state });
     }
 
     this.current.set(Date.now() + this.signals().clockOffset);

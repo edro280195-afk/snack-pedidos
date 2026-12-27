@@ -30,6 +30,8 @@ public static class CatalogEndpoints
             menu.SaveProductAsync(id, request, cancellationToken));
         catalog.MapPut("/products/{id:guid}/photo", (Guid id, ProductPhotoRequest request, CatalogService menu, CancellationToken cancellationToken) =>
             menu.SetPhotoAsync(id, request.PhotoId, cancellationToken));
+        catalog.MapPut("/products/{id:guid}/available", (Guid id, ProductAvailableRequest request, CatalogService menu, CancellationToken cancellationToken) =>
+            menu.SetAvailableAsync(id, request.Available, cancellationToken));
         catalog.MapPut("/products/order", (SortRequest request, CatalogService menu, CancellationToken cancellationToken) =>
             menu.SortProductsAsync(request.Ids, cancellationToken));
 

@@ -1,0 +1,99 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { formatMoney, Icon, Sheet } from 'shared';
+import { AdminSupplier } from '../../api/types';
+import { Session } from '../../session/session';
+import { pricedBy } from '../../supplies/quantity';
+import { SupplierForm } from './supplier-form';
+import { describeVisits, weekdayIn } from './supplier-texts';
+import { SuppliesStore } from './supplies-store';
+
+@Component({
+  selector: 'app-suppliers-page',
+  imports: [Icon, Sheet, SupplierForm],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['../admin-page.css', './supplies.css'],
+  template: `
+    <ul class="list">
+      @for (row of rows(); track row.supplier.id) {
+        <li>
+          <button type="button" class="row" (click)="open.set({ supplier: row.supplier })">
+            <span class="main">
+              <strong>{{ row.supplier.name }}</strong>
+              <span class="soft">{{ row.detail }}</span>
+              @if (row.sells) {
+                <br /><span class="soft">{{ row.sells }}</span>
+              }
+            </span>
+            @if (row.today) {
+              <span class="tag attention">Hoy viene</span>
+            }
+          </button>
+        </li>
+      } @empty {
+        <li class="start">
+          <al-icon name="truck" [size]="72" />
+          <h2>¿A quién le compras?</h2>
+          <p>Guarda su teléfono, qué días viene y a cómo te vende.</p>
+        </li>
+      }
+    </ul>
+    @if (removed().length > 0) {
+      <details>
+        <summary>Ya no les compras</summary>
+        <div class="actions">
+          @for (supplier of removed(); track supplier.id) {
+            <button type="button" class="button" (click)="open.set({ supplier })">
+              {{ supplier.name }}
+            </button>
+          }
+        </div>
+      </details>
+    }
+    <button
+      type="button"
+      class="button button-primary main-action"
+      (click)="open.set({ supplier: null })"
+    >
+      <al-icon name="plus" [size]="22" /> Agregar proveedor
+    </button>
+    @if (open(); as sheet) {
+      <al-sheet [heading]="sheet.supplier?.name ?? 'Agregar proveedor'" (closed)="open.set(null)">
+        <app-supplier-form [supplier]="sheet.supplier" (finished)="open.set(null)" />
+      </al-sheet>
+    }
+  `,
+})
+export class SuppliersPage {
+  private readonly store = inject(SuppliesStore);
+  private readonly today = weekdayIn(inject(Session).business()?.timezone ?? 'UTC', new Date());
+  protected readonly open = signal<{ readonly supplier: AdminSupplier | null } | null>(null);
+  protected readonly rows = computed(() =>
+    this.store.suppliers().map((supplier) => ({
+      supplier,
+      detail: [describeVisits(supplier), supplier.contactName, supplier.phone]
+        .filter(Boolean)
+        .join('. '),
+      sells: this.describeSupplies(supplier),
+      today: supplier.visitDays.includes(this.today),
+    })),
+  );
+  protected readonly removed = computed(() =>
+    this.store.content().suppliers.filter((supplier) => !supplier.active),
+  );
+
+  /** "Queso, $420 por bolsa; Crema". */
+  private describeSupplies(supplier: AdminSupplier): string {
+    return supplier.supplies
+      .flatMap(({ supplyId, lastPrice }) => {
+        const supply = this.store.supply(supplyId);
+        if (!supply?.active) {
+          return [];
+        }
+
+        return lastPrice === null
+          ? [supply.name]
+          : [`${supply.name}, ${formatMoney(lastPrice)} ${pricedBy(supply)}`];
+      })
+      .join('; ');
+  }
+}

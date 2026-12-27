@@ -12,9 +12,11 @@ using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Devices;
+using SnackPedidos.Api.Supplies;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
+using SnackPedidos.Domain.Supplies;
 using SnackPedidos.Infrastructure.Platform;
 using SnackPedidos.Tests.Support;
 
@@ -37,6 +39,10 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
 
         /// <summary>Un navegador que pidió avisos en la tienda B.</summary>
         public required SubscribeRequest Subscription { get; init; }
+
+        public required Guid SupplyId { get; init; }
+        public required Guid SupplierId { get; init; }
+        public required Guid AlertId { get; init; }
     }
 
     private sealed record Case(string Path, object? Body, bool MustFail, string Query = "", string Method = "GET");
@@ -147,6 +153,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             Rejected($"/api/admin/catalog/products/{b.Store.ProductId}", new SaveProductRequest(b.Store.CategoryId, "Robado", 1, [])),
         ["PUT /api/admin/catalog/products/{id:guid}/photo"] = b =>
             Rejected($"/api/admin/catalog/products/{b.Store.ProductId}/photo", new ProductPhotoRequest(null)),
+        ["PUT /api/admin/catalog/products/{id:guid}/available"] = b =>
+            Rejected($"/api/admin/catalog/products/{b.Store.ProductId}/available", new ProductAvailableRequest(false)),
         ["PUT /api/admin/catalog/products/order"] = b => Rejected("/api/admin/catalog/products/order", new SortRequest([b.Store.ProductId])),
         ["POST /api/admin/catalog/option-groups"] = b => Rejected(
             "/api/admin/catalog/option-groups", new SaveOptionGroupRequest("Intruso", OptionGroupKind.Extra, [new(b.Store.OptionId, "Robada")])),
@@ -154,6 +162,29 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             $"/api/admin/catalog/option-groups/{b.Store.OptionGroupId}", new SaveOptionGroupRequest("Robado", OptionGroupKind.Extra, [new(null, "Nada")])),
         ["POST /api/admin/photos/"] = _ => Harmless("/api/admin/photos", new StartPhotoRequest("image/webp", 5000)),
         ["POST /api/admin/photos/{id:guid}/complete"] = b => Rejected($"/api/admin/photos/{b.PhotoId}/complete"),
+
+        ["GET /api/admin/supplies"] = _ => Harmless("/api/admin/supplies"),
+        ["GET /api/admin/supplies/shelf"] = _ => Harmless("/api/admin/supplies/shelf"),
+        ["GET /api/admin/supplies/{id:guid}/history"] = b => Rejected($"/api/admin/supplies/{b.SupplyId}/history"),
+        ["POST /api/admin/supplies"] = _ => Harmless("/api/admin/supplies", new SaveSupplyRequest("Vasos", SupplyUnit.Piece, 5, Stock: 1)),
+        ["PUT /api/admin/supplies/{id:guid}"] = b =>
+            Rejected($"/api/admin/supplies/{b.SupplyId}", new SaveSupplyRequest("Robado", SupplyUnit.Piece, 0)),
+        ["POST /api/admin/supplies/{id:guid}/count"] = b => Rejected($"/api/admin/supplies/{b.SupplyId}/count", new CountRequest(0)),
+        ["POST /api/admin/stock-alerts/{id:guid}/resolve"] = b =>
+            Rejected($"/api/admin/stock-alerts/{b.AlertId}/resolve", new ResolveAlertRequest(StockAnswer.Later)),
+        ["PUT /api/admin/recipes/products/{id:guid}"] = b =>
+            Rejected($"/api/admin/recipes/products/{b.Store.ProductId}", new SaveRecipeRequest([])),
+        ["PUT /api/admin/recipes/options/{id:guid}"] = b =>
+            Rejected($"/api/admin/recipes/options/{b.Store.OptionId}", new SaveRecipeRequest([new(b.SupplyId, 1)])),
+        ["POST /api/admin/suppliers"] = b => Rejected("/api/admin/suppliers", new SaveSupplierRequest("Intruso", [1], [b.SupplyId])),
+        ["PUT /api/admin/suppliers/{id:guid}"] = b =>
+            Rejected($"/api/admin/suppliers/{b.SupplierId}", new SaveSupplierRequest("Robado", [], [])),
+        ["PUT /api/admin/shopping-list/{supplyId:guid}"] = b =>
+            Rejected($"/api/admin/shopping-list/{b.SupplyId}", new ShoppingRequest(1, b.SupplierId)),
+        ["DELETE /api/admin/shopping-list/{supplyId:guid}"] = b => Rejected($"/api/admin/shopping-list/{b.SupplyId}"),
+        ["GET /api/admin/purchases"] = _ => Harmless("/api/admin/purchases"),
+        ["POST /api/admin/purchases"] = b =>
+            Rejected("/api/admin/purchases", new PurchaseRequest(Guid.CreateVersion7(), [new(b.SupplyId, 1, 1)], b.SupplierId)),
 
         ["GET /api/admin/settings/"] = _ => Harmless("/api/admin/settings"),
         ["PUT /api/admin/settings/"] = _ => Harmless("/api/admin/settings", new BusinessSettings("Tienda A", true, false, false, true)),
@@ -267,6 +298,14 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             }
         }
 
+        // Lo que se compra con dinero de la caja tampoco puede ser un insumo ni un proveedor de B.
+        var (supplyId, supplierId, _) = await AddSuppliesAsync(theirs);
+        var cups = new Supply { Name = "Vasos" };
+        await mine.EditAsync(db => Task.FromResult(db.Add(cups)));
+        before = await DumpAsync(theirs.Shop.BusinessId);
+        Assert.Equal("supply_not_found", await BuyAsync(supplyId, null));
+        Assert.Equal("supplier_not_found", await BuyAsync(cups.Id, supplierId));
+
         // Ni siquiera el identificador de un comando ajeno regresa lo que se guardó para el otro negocio.
         var reused = Assert.Single((await mine.Counter.SendAsync(add with { StaffMemberId = mine.CashierId })).Results);
         Assert.Equal((CommandStatus.Rejected, "order_not_found"), (reused.Status, reused.Code));
@@ -276,6 +315,15 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
 
         Assert.True(before == await DumpAsync(theirs.Shop.BusinessId), "Cambiaron datos del negocio B.");
         Assert.DoesNotContain(Mark, (await mine.Counter.StateAsync()).ToJsonString(), StringComparison.Ordinal);
+
+        Task<string?> BuyAsync(Guid supply, Guid? supplier) => mine.Counter.TryAsync(mine.CashierId, "cash.move", new
+        {
+            movementId = Guid.CreateVersion7(),
+            kind = "out",
+            reason = "Compra",
+            amount = 1,
+            purchase = new { purchaseId = Guid.CreateVersion7(), supplierId = supplier, lines = new[] { new { supplyId = supply, quantity = 1, price = 1 } } },
+        });
     }
 
     [Fact]
@@ -332,6 +380,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         var (orderId, _) = await store.SellAsync(paid: 50);
         var photo = new Photo { Status = PhotoStatus.Ready, DominantColor = Mark, CreatedAt = DateTimeOffset.UtcNow };
         await store.EditAsync(db => Task.FromResult(db.Add(photo)));
+        var (supplyId, supplierId, alertId) = await AddSuppliesAsync(store);
         var (shop, owner) = (store.Shop, store.Owner);
         var (cashierId, username, _) = await api.HireAsync(owner, StaffRole.Cashier, ApiHost.Pin, $"{Mark} caja");
         await ApiHost.HireWithPinAsync(owner, StaffRole.Kitchen, name: $"{Mark} cocina");
@@ -352,7 +401,29 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         return new Foreign(shop, cashierId, username, device.Id, pairing.Id, pairing.Code, store, photo.Id, orderId, token)
         {
             Subscription = phone.Push.Request,
+            SupplyId = supplyId,
+            SupplierId = supplierId,
+            AlertId = alertId,
         };
+    }
+
+    /// <summary>Un insumo que se está acabando, con quien lo vende y ya anotado para comprarse.</summary>
+    private static async Task<(Guid SupplyId, Guid SupplierId, Guid AlertId)> AddSuppliesAsync(TestStore store)
+    {
+        var supply = new Supply { Name = $"{Mark} vasos", MinStock = 5, EstimatedStock = 3 };
+        var supplier = new Supplier { Name = $"{Mark} proveedor" };
+        var alert = new StockAlert { SupplyId = supply.Id, Estimated = 3, CreatedAt = DateTimeOffset.UtcNow };
+        await store.EditAsync(db =>
+        {
+            db.Add(supply);
+            db.Add(supplier);
+            db.Add(alert);
+            db.Add(new SupplierSupply { SupplierId = supplier.Id, SupplyId = supply.Id, LastPrice = 45 });
+            db.Add(new RecipeLine { ProductId = store.ProductId, SupplyId = supply.Id, Quantity = 1 });
+            db.Add(new ShoppingItem { SupplyId = supply.Id, SupplierId = supplier.Id, CreatedAt = DateTimeOffset.UtcNow });
+            return Task.CompletedTask;
+        });
+        return (supply.Id, supplier.Id, alert.Id);
     }
 
     private async Task<HttpClient> LinkedOwnerAsync(HttpClient choosing, TestShop shop)

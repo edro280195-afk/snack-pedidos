@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -9,6 +9,7 @@ import { ConnectionBar } from '../shop/connection-bar';
 import { openShop } from '../shop/open-shop';
 import { ShopCover } from '../shop/shop-cover';
 import { ShopStore } from '../shop/shop-store';
+import { SuppliesSheet } from '../supplies/supplies-sheet';
 import { OpenDay } from './cash/open-day';
 import { LongDay } from './long-day';
 import { needsAttention } from './orders/open-orders';
@@ -34,7 +35,17 @@ const SECTIONS: readonly {
 /** El mostrador: la barra del negocio y la pantalla de turno. Sin caja abierta, lo único que hay es abrirla. */
 @Component({
   selector: 'app-counter-layout',
-  imports: [ConnectionBar, Icon, LongDay, OpenDay, PersonChip, RouterLink, RouterOutlet, ShopCover],
+  imports: [
+    ConnectionBar,
+    Icon,
+    LongDay,
+    OpenDay,
+    PersonChip,
+    RouterLink,
+    RouterOutlet,
+    ShopCover,
+    SuppliesSheet,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './counter-layout.css',
   templateUrl: './counter-layout.html',
@@ -63,6 +74,9 @@ export class CounterLayout {
   protected readonly waiting = computed(
     () => this.shop.state()?.orders.filter(needsAttention).length ?? 0,
   );
+
+  protected readonly alerts = computed(() => this.shop.state()?.stockAlerts.length ?? 0);
+  protected readonly countingSupplies = signal(false);
 
   constructor() {
     this.draft.useFor(this.session.device()?.id ?? '');

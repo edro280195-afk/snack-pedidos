@@ -92,6 +92,9 @@ export class NumberPad {
   /** Piezas en vez de pesos: sin centavos ni signo. */
   readonly whole = input(false);
 
+  /** Kilos o bolsas: con decimales y sin signo. */
+  readonly plain = input(false);
+
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
@@ -112,7 +115,7 @@ export class NumberPad {
     const [whole, cents] = text.split('.') as [string, string?];
     const grouped = Number(whole).toLocaleString('es-MX');
     const complete = cents === undefined ? grouped : `${grouped}.${cents}`;
-    return this.whole() ? complete : `$${complete}`;
+    return this.whole() || this.plain() ? complete : `$${complete}`;
   });
 
   protected press(key: string): void {

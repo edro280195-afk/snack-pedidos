@@ -1,5 +1,5 @@
 import { StaffListItem } from '../api/types';
-import { AppHost, device, me, person } from '../testing/app-host';
+import { AppHost, device, manager, me, person } from '../testing/app-host';
 
 const ANA: StaffListItem = {
   id: 'persona-ana',
@@ -195,5 +195,29 @@ describe('Ajustes', () => {
 
     expect(sent).toEqual({ ...settings, cashierCanRefund: true });
     expect(app.control('Guardar').hasAttribute('disabled')).toBe(true);
+  });
+});
+
+describe('La barra de Administración en un celular', () => {
+  const extras = (app: AppHost): readonly string[] =>
+    Array.from(app.page.querySelectorAll('nav .extra'), (link) => link.textContent.trim());
+
+  it('guarda en "Más" lo que no cabe', async () => {
+    const app = await AppHost.open('/administrar/ajustes', me({ person: person() }));
+    expect(extras(app)).toEqual(['Pantallas', 'Ajustes']);
+    expect(app.page.querySelector('.more')?.classList).toContain('active');
+
+    await app.click('Más');
+    await app.click('Pantallas');
+
+    expect(app.path).toBe('/administrar/pantallas');
+    expect(app.page.querySelector('dialog')).toBeNull();
+  });
+
+  it('con pocas secciones no hace falta', async () => {
+    const app = await AppHost.open('/administrar/menu', me({ person: manager() }));
+
+    expect(extras(app)).toEqual([]);
+    expect(app.page.querySelector('.more')).toBeNull();
   });
 });

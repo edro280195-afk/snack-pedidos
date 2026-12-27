@@ -52,6 +52,8 @@
     "too_many_requests": "Espera a que respondan lo que ya pediste",
     "counter_away": "Pídelo en el mostrador",
     "product_sold_out": "Se acaba de terminar. Elige otro",
-    "options_invalid": "Revisa lo que elegiste"
+    "options_invalid": "Revisa lo que elegiste",
+    "supply_not_found": "No encontramos ese insumo",
+    "supplier_not_found": "No encontramos a ese proveedor"
   }
 }

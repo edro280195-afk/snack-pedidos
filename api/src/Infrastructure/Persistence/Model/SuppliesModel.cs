@@ -25,6 +25,9 @@ internal static class SuppliesModel
             line.BelongsTo<Product>(nameof(RecipeLine.ProductId));
             line.BelongsTo<OptionItem>(nameof(RecipeLine.OptionItemId));
             line.BelongsTo<Supply>(nameof(RecipeLine.SupplyId));
+            line.HasIndex(entity => new { entity.BusinessId, entity.ProductId, entity.OptionItemId, entity.SupplyId })
+                .IsUnique()
+                .AreNullsDistinct(false);
             IsQuantity(line.Property(entity => entity.Quantity));
             line.ToTable(table =>
             {
@@ -39,6 +42,7 @@ internal static class SuppliesModel
             movement.BelongsTo<OrderItem>(nameof(StockMovement.OrderItemId));
             movement.BelongsTo<Purchase>(nameof(StockMovement.PurchaseId));
             movement.BelongsTo<StaffMember>(nameof(StockMovement.StaffMemberId));
+            movement.HasIndex(entity => new { entity.BusinessId, entity.SupplyId, entity.CreatedAt });
             IsQuantity(movement.Property(entity => entity.Quantity));
         });
 
@@ -47,6 +51,13 @@ internal static class SuppliesModel
             alert.BelongsTo<Supply>(nameof(StockAlert.SupplyId));
             alert.BelongsTo<StaffMember>(nameof(StockAlert.ResolvedBy));
             IsQuantity(alert.Property(entity => entity.Estimated));
+            IsQuantity(alert.Property(entity => entity.Reserved));
+
+            // Un insumo tiene como máximo un aviso vigente.
+            alert.HasIndex(entity => new { entity.BusinessId, entity.SupplyId }, "ix_stock_alert_only_one_current")
+                .HasDatabaseName("ix_stock_alert_only_one_current")
+                .IsUnique()
+                .HasFilter("cleared_at IS NULL");
         });
 
         modelBuilder.Entity<SupplierSupply>(link =>
@@ -61,12 +72,20 @@ internal static class SuppliesModel
             item.BelongsTo<Supply>(nameof(ShoppingItem.SupplyId));
             item.BelongsTo<Supplier>(nameof(ShoppingItem.SupplierId));
             IsQuantity(item.Property(entity => entity.Quantity));
+
+            // Lo que falta comprar aparece una sola vez en la lista.
+            item.HasIndex(entity => new { entity.BusinessId, entity.SupplyId }, "ix_shopping_item_only_one_pending")
+                .HasDatabaseName("ix_shopping_item_only_one_pending")
+                .IsUnique()
+                .HasFilter("done_at IS NULL");
         });
 
         modelBuilder.Entity<Purchase>(purchase =>
         {
             purchase.BelongsTo<Supplier>(nameof(Purchase.SupplierId));
             purchase.BelongsTo<CashMovement>(nameof(Purchase.CashMovementId));
+            purchase.BelongsTo<StaffMember>(nameof(Purchase.StaffMemberId));
+            purchase.HasIndex(entity => new { entity.BusinessId, entity.CreatedAt });
         });
 
         modelBuilder.Entity<PurchaseLine>(line =>

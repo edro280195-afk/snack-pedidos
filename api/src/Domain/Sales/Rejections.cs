@@ -60,6 +60,9 @@ public static class Rejections
     public static readonly Rejection PaymentNotFound = new("payment_not_found", "No encontramos ese pago");
     public static readonly Rejection TransferNotPending = new("transfer_not_pending", "Esa transferencia ya se revisó");
 
+    public static readonly Rejection SupplyNotFound = new("supply_not_found", "No encontramos ese insumo");
+    public static readonly Rejection SupplierNotFound = new("supplier_not_found", "No encontramos a ese proveedor");
+
     public static readonly Rejection AlreadyCheckedIn = new("already_checked_in", "Ya registraste tu entrada");
     public static readonly Rejection NotCheckedIn = new("not_checked_in", "Primero registra tu entrada");
 }

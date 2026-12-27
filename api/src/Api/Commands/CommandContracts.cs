@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SnackPedidos.Api.Supplies;
 using SnackPedidos.Domain.Sales;
 
 namespace SnackPedidos.Api.Commands;
@@ -47,7 +48,9 @@ public sealed record DayClosePayload(
     IReadOnlyList<CashCountLine>? Counts = null,
     bool Offline = false);
 
-public sealed record CashMovePayload(Guid MovementId, CashMovementKind Kind, string Reason, decimal Amount);
+/// <param name="Purchase">Lo que se compró con ese dinero. La salida y la compra se guardan juntas o no se guarda ninguna.</param>
+public sealed record CashMovePayload(
+    Guid MovementId, CashMovementKind Kind, string Reason, decimal Amount, PurchaseRequest? Purchase = null);
 
 public sealed record ItemPayload(Guid ItemId, Guid ProductId, IReadOnlyList<Guid> OptionIds, decimal UnitPrice);
 

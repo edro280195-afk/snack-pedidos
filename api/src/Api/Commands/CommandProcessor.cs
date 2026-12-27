@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Customers;
+using SnackPedidos.Api.Supplies;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
@@ -34,6 +35,8 @@ public sealed class CommandProcessor(
     private sealed class Outcome
     {
         public HashSet<Guid> OrderIds { get; } = [];
+
+        public HashSet<Guid> Restocked { get; } = [];
 
         public bool CatalogChanged { get; set; }
 
@@ -93,6 +96,7 @@ public sealed class CommandProcessor(
 
         if (business.Revision > before)
         {
+            await StockWatch.UpdateAsync(db, now, outcome.Restocked, cancellationToken);
             await BusinessRow.SaveRevisionAsync(db, business, cancellationToken);
         }
 
@@ -125,6 +129,7 @@ public sealed class CommandProcessor(
             {
                 var applied = new StoredResult(CommandStatus.Applied, revision, scope.Folio);
                 var noticesDue = await NoticePlanner.UpdateAsync(db, now, cancellationToken);
+                await StockUsage.RegisterAsync(db, person.Id, at, cancellationToken);
                 if (await TrySaveAsync(command, person.Id, at, now, applied, cancellationToken))
                 {
                     business.Revision = revision;
@@ -139,6 +144,7 @@ public sealed class CommandProcessor(
                         outcome.OrderIds.Add(orderId);
                     }
 
+                    outcome.Restocked.UnionWith(scope.Restocked);
                     outcome.NoticesDue = noticesDue ?? outcome.NoticesDue;
 
                     return applied;

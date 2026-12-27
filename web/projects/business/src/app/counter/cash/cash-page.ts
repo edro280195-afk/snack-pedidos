@@ -3,13 +3,14 @@ import { RouterLink } from '@angular/router';
 import { dayLabel, formatMoney, formatTime, Icon } from 'shared';
 import { ShopStore } from '../../shop/shop-store';
 import { TransferReview } from '../orders/transfer-review';
+import { BuySheet } from './buy-sheet';
 import { MoveCashSheet } from './move-cash-sheet';
 import { findPendingTransfers } from './pending-transfers';
 
 /** El dinero del día. No dice cuánto debería haber, para que el conteo del corte sea honesto. */
 @Component({
   selector: 'app-cash-page',
-  imports: [Icon, MoveCashSheet, RouterLink, TransferReview],
+  imports: [BuySheet, Icon, MoveCashSheet, RouterLink, TransferReview],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cash-page.css',
   template: `
@@ -46,6 +47,14 @@ import { findPendingTransfers } from './pending-transfers';
             <button type="button" class="button" (click)="moving.set('out')">
               <al-icon name="minus" [size]="22" /> Sacar dinero
             </button>
+            <button
+              type="button"
+              class="button"
+              [disabled]="shop.unconfirmed()"
+              (click)="buying.set(true)"
+            >
+              <al-icon name="box" [size]="22" /> Registrar compra
+            </button>
           }
         </div>
         <ul>
@@ -70,6 +79,9 @@ import { findPendingTransfers } from './pending-transfers';
       }
     }
 
+    @if (buying()) {
+      <app-buy-sheet (closed)="buying.set(false)" />
+    }
     @if (moving(); as kind) {
       <app-move-cash-sheet [kind]="kind" (closed)="moving.set(null)" />
     }
@@ -86,6 +98,7 @@ export class CashPage {
     findPendingTransfers(this.shop.state()?.orders ?? []),
   );
   protected readonly moving = signal<'in' | 'out' | null>(null);
+  protected readonly buying = signal(false);
 
   protected time(at: string): string {
     return formatTime(at, this.shop.state()?.business.timezone ?? 'UTC');

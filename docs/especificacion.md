@@ -207,7 +207,7 @@ La app del negocio es una sola. Según el equipo y la persona, abre lo que le to
 
 ### 4.2 Barra superior del negocio
 
-Siempre visible en Mostrador: nombre del negocio, persona en turno, "Cambiar persona", avisos de insumos y conexión. Si Cocina lleva más de 30 segundos sin responder, dice "Cocina sin conexión".
+Siempre visible en Mostrador: nombre del negocio, persona en turno, "Cambiar persona", "Insumos" con el número de avisos (solo cuando hay alguno) y conexión. Si Cocina lleva más de 30 segundos sin responder, dice "Cocina sin conexión".
 
 ### 4.3 Abrir caja
 
@@ -281,7 +281,7 @@ Cancelar todo el pedido también pide motivo: "Ya no lo quiso", "Tardó mucho", 
 
 ### 4.8 Dinero y corte
 
-**Durante el día:** "Sacar dinero" y "Meter dinero", con motivo de botón: "Pago a proveedor", "Hielo o insumos", "Retiro del dueño", "Cambio" u "Otro". Al meter dinero los motivos son "Cambio", "Lo puso el dueño" u "Otro".
+**Durante el día:** "Sacar dinero" y "Meter dinero", con motivo de botón: "Pago a proveedor", "Hielo o insumos", "Retiro del dueño", "Cambio" u "Otro". Al meter dinero los motivos son "Cambio", "Lo puso el dueño" u "Otro". "Registrar compra" anota qué llegó y saca de la caja lo que costó, en un solo paso (sección 7).
 
 **"Otro" está en todas las listas de motivos.** Al tocarlo se abre un campo para escribirlo con sus palabras, hasta 200 letras. Se guarda tal cual y así aparece en el corte.
 
@@ -342,7 +342,7 @@ Funciona en tableta, computadora y celular. Requiere internet.
 |---|---|
 | **Hoy** | Venta del día, pedidos abiertos, insumos por revisar y quién está trabajando |
 | **Menú** | Categorías, productos, opciones, precios, orden y fotos (sección 6) |
-| **Insumos** | Existencias, alertas, compras y proveedores (sección 7) |
+| **Insumos** | Cuatro pestañas: Existencias, Cantidades, Compras y Proveedores (sección 7) |
 | **Personal** | Personas, permisos, PIN, horarios y asistencias (sección 8) |
 | **Reportes** | Ventas, cortes y tiempos (sección 15) |
 | **Ajustes** | Negocio, horario, logo, pantallas vinculadas, avisos, permisos opcionales y plan |
@@ -464,10 +464,10 @@ Reglas:
 
 ### Cómo funciona
 
-1. El negocio da de alta sus insumos: vasos, elote, queso, crema, bolsas de papas. Con unidad (pieza, g, kg, ml, l), cuánto tiene y el mínimo.
-2. Indica **aproximadamente** cuánto lleva cada producto y cada opción. Ejemplo: elote chico usa 1 vaso, 150 g de elote y 30 g de crema; "Grande" suma 80 g de elote.
+1. El negocio da de alta sus insumos: vasos, elote, queso, crema, bolsas de papas. Se miden por pieza, por peso o por líquido, con cuánto tiene y el mínimo. Se guarda en piezas, gramos o mililitros, y en pantalla se lee y se escribe como sea más cómodo: kg, litros o "bolsa de 5 kg".
+2. Indica **aproximadamente** cuánto lleva cada producto y cada opción. Ejemplo: elote chico usa 1 vaso, 150 g de elote y 30 g de crema; "Grande" suma 80 g de elote. Las opciones de "Quitar" restan lo suyo: "Sin crema" no gasta crema.
 3. Cuando cocina marca un producto como hecho, el sistema descuenta solo.
-4. Al acercarse al mínimo, avisa y **pide verificar**.
+4. Al llegar al mínimo, avisa y **pide verificar**.
 
 Un producto sin cantidades capturadas sigue vendiéndose igual. Simplemente no se calcula, y la app lo dice en lugar de inventar.
 
@@ -477,6 +477,9 @@ Un producto sin cantidades capturadas sigue vendiéndose igual. Simplemente no s
 - **Disponible** = existencia estimada − lo que necesitan los pedidos abiertos.
 - **Alcanza para** = el insumo que primero se acaba, dividido entre lo que usa el producto. Se muestra siempre con "aprox."
 - Hay alerta cuando lo disponible llega al mínimo (`low`) o a cero (`out`).
+- **Merma** es lo que ya se había preparado y luego se quitó o se canceló. Desmarcar un producto regresa exactamente lo que descontó, aunque la receta haya cambiado mientras tanto.
+- Un conteo manda sobre lo anterior. Si después llega una venta hecha sin internet **antes** de ese conteo, queda en el historial pero no vuelve a descontar.
+- Lo calcula solo el servidor, en la misma transacción que el pedido. Los pedidos de práctica también descuentan; al terminar de practicar conviene contar.
 
 ### La alerta la confirma una persona
 
@@ -486,16 +489,21 @@ Un producto sin cantidades capturadas sigue vendiéndose igual. Simplemente no s
 - **Sí, comprar:** lo agrega a la lista de compras.
 - **Contar:** teclado en pantalla. El número real reemplaza al estimado y la diferencia queda registrada.
 - **Después:** no vuelve a molestar hasta el siguiente día de venta, salvo que llegue a cero.
+- El aviso se quita solo si vuelve a haber suficiente. Lo que ya está en la lista de compras no se pregunta otra vez, salvo que llegue a cero.
 - Si llega a cero, sugiere "¿Marcar agotado?" en los productos que lo usan. **Nunca los marca solo.**
 
-Se puede contar en la unidad de compra: "2 bolsas y media" en lugar de 12,500 g.
+El aviso aparece en Mostrador, Cocina y Administración, y se contesta desde cualquiera. En Cocina el botón "Insumos" está siempre, para poder contar aunque no haya avisos.
+
+Se puede contar en la unidad de compra: "2 bolsas y media" en lugar de 12,500 g. Cada insumo guarda su historial: con cuánto se empezó, cada compra, y cada conteo con su diferencia, quién y cuándo.
 
 ### Proveedores y compras
 
 - Proveedor: nombre, contacto, teléfono, días que visita, qué vende y último precio.
 - La lista de compras se agrupa por proveedor. "Compartir" abre el menú del teléfono con el texto listo, o WhatsApp del propio usuario si lo prefiere. Es un enlace común: no usa cuentas de Meta.
-- Registrar una compra suma existencias y actualiza el último precio.
-- Si se pagó con dinero de la caja, crea la salida de efectivo sola, para que el corte cuadre.
+- El último precio es el de la unidad de compra; si se compra suelto, el de una pieza, un kilo o un litro.
+- Registrar una compra suma existencias, actualiza el último precio y quita de la lista lo que ya llegó.
+- **Pagada con la caja:** se registra en el Mostrador, en Caja, y crea la salida de efectivo sola, para que el corte cuadre. Pide PIN o contraseña, como cualquier salida.
+- **Pagada aparte:** se registra en Administración y no toca la caja.
 
 ---
 
@@ -702,11 +710,11 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `supply` | `name`, `unit`, `purchase_unit_name`, `purchase_unit_quantity`, `estimated_stock`, `min_stock`, `last_counted_at`, `active` |
 | `recipe_line` | `product_id` u `option_item_id` (exactamente uno), `supply_id`, `quantity` |
 | `stock_movement` | `supply_id`, `kind` (`purchase`, `use`, `undo_use`, `waste`, `count`), `quantity`, `order_item_id`, `purchase_id`, `staff_member_id`, `created_at` |
-| `stock_alert` | `supply_id`, `level` (`low`, `out`), `estimated`, `state` (`open`, `confirmed`, `counted`, `snoozed`), `resolved_by`, `resolved_at` |
+| `stock_alert` | `supply_id`, `level` (`low`, `out`), `estimated`, `reserved` (lo que necesitan los pedidos abiertos), `state` (`open`, `confirmed`, `counted`, `snoozed`), `resolved_by`, `resolved_at`, `cleared_at` (ya no aplica) |
 | `supplier` | `name`, `contact_name`, `phone`, `visit_days`, `active` |
 | `supplier_supply` | `supplier_id`, `supply_id`, `last_price` |
 | `shopping_item` | `supply_id`, `supplier_id`, `quantity`, `done_at` |
-| `purchase` | `supplier_id`, `total`, `paid_from_drawer`, `cash_movement_id`, `created_at` |
+| `purchase` | `supplier_id`, `total`, `cash_movement_id` (solo si se pagó con la caja), `staff_member_id`, `created_at` |
 | `purchase_line` | `purchase_id`, `supply_id`, `quantity`, `price` |
 
 ### Personal
@@ -765,7 +773,7 @@ Todo cambio de pedido o de caja viaja así:
 |---|---|---|
 | `day.open` | `salesDayId`, `openingCash`, `counts[]`, `offline` | Ya hay un día abierto, la persona no entró en esa tableta, o el plan está suspendido. Lo segundo y lo tercero, solo con internet |
 | `day.close` | `salesDayId`, `countedCash`, `countedCard`, `countedTransfer`, `leftForNext`, `differenceReason`, `counts[]`, `offline` | Hay pedidos sin cerrar, saldos o transferencias por revisar, hay diferencia sin motivo, o la persona no entró en esa tableta y hay internet |
-| `cash.move` | `movementId`, `kind`, `reason`, `amount` | No hay día abierto o el monto no es mayor que cero |
+| `cash.move` | `movementId`, `kind`, `reason`, `amount` y, si se pagó una compra, `purchase` | No hay día abierto, el monto no es mayor que cero, o los precios de la compra no suman el monto |
 | `order.create` | `orderId`, `salesDayId`, `folio`, `folioLetter`, `publicToken`, `customerName`, `items[]`, `payments[]` | No hay productos o no hay día abierto |
 | `order.addItems` | `orderId`, `items[]`, `payments[]` | Está entregado o cancelado |
 | `order.deliver` | `orderId` | No está listo, o hay saldo pendiente o a favor |
@@ -783,7 +791,7 @@ Todo cambio de pedido o de caja viaja así:
 | `product.setAvailable` | `productId`, `available` | El producto está inactivo |
 | `attendance.mark` | `attendanceId`, `kind` | Ya hay una entrada abierta, o no hay entrada que cerrar |
 
-Cada elemento de `items[]` lleva `itemId`, `productId`, `optionIds` y `unitPrice`; cada uno de `payments[]`, lo mismo que `payment.add` sin `orderId` ni `kind`; y cada uno de `counts[]`, `denomination`, `quantity` y `attempt` (1 o 2; vale el último). El `publicToken` lo genera la tableta con 128 bits aleatorios, para poder mostrar el QR sin internet.
+Cada elemento de `items[]` lleva `itemId`, `productId`, `optionIds` y `unitPrice`; cada uno de `payments[]`, lo mismo que `payment.add` sin `orderId` ni `kind`; y cada uno de `counts[]`, `denomination`, `quantity` y `attempt` (1 o 2; vale el último). La `purchase` lleva `purchaseId`, `supplierId` y `lines[]` con `supplyId`, `quantity` y `price`. El `publicToken` lo genera la tableta con 128 bits aleatorios, para poder mostrar el QR sin internet.
 
 La página del cliente no envía comandos. Manda `requestId`, `productId` y `optionIds`; el servidor calcula el precio y lo aplica por el mismo camino.
 
@@ -816,7 +824,7 @@ Reglas de aplicación:
 | `GET /api/device/people` | Nombres para "¿Quién eres?" |
 | `GET /api/device/ping` | Hora del servidor, revisión, última señal de cocina y de los otros mostradores |
 | `POST /api/device/live-pass` | Pase corto para el tiempo real de la app instalada, que no puede mandar encabezados por ahí |
-| `GET /api/device/snapshot` | Negocio, menú, personas, día abierto y sus pedidos |
+| `GET /api/device/snapshot` | Negocio, menú, personas, día abierto, sus pedidos y los avisos de insumos |
 | `GET /api/device/changes?since={revision}` | Lo que cambió desde esa revisión |
 | `POST /api/device/commands` | Hasta 100 comandos |
 | `GET /api/device/orders/{id}/history` | Qué se le hizo a un pedido, quién y desde qué pantalla. Solo para el mostrador |
@@ -826,9 +834,17 @@ Reglas de aplicación:
 | `POST`, `PUT /api/admin/catalog/categories`, `/products`, `/option-groups` | Guarda uno. Así dos personas pueden editar a la vez sin pisarse. |
 | `PUT /api/admin/catalog/categories/order`, `/products/order` | Guarda el orden |
 | `PUT /api/admin/catalog/products/{id}/photo` | Asigna la foto |
+| `PUT /api/admin/catalog/products/{id}/available` | Marca o quita "Agotado" |
 | `POST /api/admin/photos`, `POST /api/admin/photos/{id}/complete` | Pide enlace de subida; valida y publica |
-| `/api/admin/supplies`, `/recipes`, `/suppliers`, `/purchases`, `/shopping-list` | Insumos y proveedores |
-| `POST /api/admin/stock-alerts/{id}/resolve` | Confirmar, contar o posponer |
+| `GET /api/admin/supplies`; `POST`, `PUT /api/admin/supplies` | Todo lo de insumos en una sola lectura; guarda uno |
+| `GET /api/admin/supplies/{id}/history` | Conteos y compras, y lo usado desde el último conteo |
+| `GET /api/admin/supplies/shelf` | Lo que necesita una tableta para contar y registrar compras |
+| `POST /api/admin/supplies/{id}/count` | Guarda lo que alguien contó |
+| `POST /api/admin/stock-alerts/{id}/resolve` | "Sí, comprar" (`buy`) o "Después" (`later`) |
+| `PUT /api/admin/recipes/products/{id}`, `/recipes/options/{id}` | Cuánto lleva un producto o una opción |
+| `POST`, `PUT /api/admin/suppliers` | Proveedores |
+| `PUT`, `DELETE /api/admin/shopping-list/{insumo}` | Lista de compras |
+| `GET`, `POST /api/admin/purchases` | Compras anteriores; registra una pagada aparte |
 | `/api/admin/staff`, `/shifts`, `/attendance`, `/hours` | Personal y horarios |
 | `/api/admin/devices` | Ver, aprobar y desvincular pantallas |
 | `GET /api/admin/closings?month=2026-12` | Cortes de un mes, el día abierto y los meses vecinos que sí tienen cortes |
@@ -1123,6 +1139,8 @@ Sección 9.
 
 ### Fase 8. Insumos y proveedores
 Sección 7.
+- Insumos, cantidades por producto y opción, avisos, conteos, proveedores, lista de compras y compras.
+- En celular, la barra de Administración muestra cuatro secciones y "Más" con el resto, para que todas quepan.
 
 **Listo cuando:** vender 30 productos descuenta lo mismo que un cálculo a mano; la alerta aparece al llegar al mínimo y no cambia nada hasta que alguien responde; y una compra pagada de la caja cuadra en el corte.
 

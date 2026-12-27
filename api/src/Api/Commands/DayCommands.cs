@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SnackPedidos.Api.Supplies;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
 
@@ -197,6 +198,11 @@ internal static class DayCommands
             return Rejections.DayNotOpen;
         }
 
+        if (payload.Purchase is { } purchase && await AddPurchaseAsync(scope, payload, purchase, cancellationToken) is { } problem)
+        {
+            return problem;
+        }
+
         var actor = await scope.GetActorAsync(cancellationToken);
         scope.Db.Add(new CashMovement
         {
@@ -211,6 +217,24 @@ internal static class DayCommands
             CreatedAt = scope.At,
         });
         return null;
+    }
+
+    /// <summary>Lo que salió de la caja es, al centavo, lo que costó la compra.</summary>
+    private static async Task<Rejection?> AddPurchaseAsync(
+        CommandScope scope, CashMovePayload payload, PurchaseRequest purchase, CancellationToken cancellationToken)
+    {
+        if (payload.Kind != CashMovementKind.Out || purchase.Lines.Any(line => line is null))
+        {
+            return Rejections.InvalidPayload;
+        }
+
+        if (purchase.Total != payload.Amount)
+        {
+            return Rejections.AmountInvalid;
+        }
+
+        scope.Restocked = [.. purchase.Lines.Select(line => line.SupplyId)];
+        return await PurchaseBook.AddAsync(scope.Db, purchase, payload.MovementId, scope.Person.Id, scope.At, cancellationToken);
     }
 
     /// <summary>

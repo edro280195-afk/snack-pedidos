@@ -15,5 +15,6 @@ export function mergeChanges(state: ShopState, changes: ShopChanges): ShopState 
     orders: [...kept, ...changes.orders]
       .filter((order) => isLive(order, changes.day))
       .sort(compareArrival),
+    stockAlerts: changes.stockAlerts,
   };
 }

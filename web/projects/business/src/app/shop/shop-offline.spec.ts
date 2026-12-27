@@ -346,6 +346,19 @@ describe('La tableta con la app instalada', () => {
     expect(databases.count('antojo-mariscos-sol', 'outbox')).toBe(0);
   });
 
+  it('abre lo que guardó una versión de la app que no sabía de insumos', async () => {
+    // Al guardarse como texto, lo que no está definido desaparece.
+    const saved = { ...host.server.state, stockAlerts: undefined };
+    host.server.state = saved as unknown as ShopState;
+    await host.start();
+    await goOffline();
+
+    host = restart();
+    await host.start();
+
+    expect(host.store.state()?.stockAlerts).toEqual([]);
+  });
+
   it('si la tableta pasa de Cocina a Mostrador, vuelve a pedir todo', async () => {
     await host.start();
     await send(OPEN);

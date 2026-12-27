@@ -210,7 +210,8 @@
     },
     "day": null,
     "lastDay": null,
-    "orders": []
+    "orders": [],
+    "stockAlerts": []
   },
   "setups": {
     "day": [

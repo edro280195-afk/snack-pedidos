@@ -19,6 +19,7 @@ import { RequestList } from '../shop/request-list';
 import { pendingRequests } from '../shop/requests';
 import { ShopCover } from '../shop/shop-cover';
 import { Change, ShopStore } from '../shop/shop-store';
+import { SuppliesSheet } from '../supplies/supplies-sheet';
 import { Notices } from '../ui/notices';
 import { settleGuard } from '../ui/settle-guard';
 import { SoldOutSheet } from './sold-out-sheet';
@@ -40,6 +41,7 @@ import { soundFor, Ticket, ticketsFor } from './tickets';
     ShopCover,
     SoldOutSheet,
     SoundSheet,
+    SuppliesSheet,
     TicketCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +57,8 @@ export class KitchenPage {
   protected readonly shop = inject(ShopStore);
   protected readonly sounds = inject(Sounds);
 
-  protected readonly sheet = signal<'sound' | 'sold-out' | null>(null);
+  protected readonly sheet = signal<'sound' | 'sold-out' | 'supplies' | null>(null);
+  protected readonly alerts = computed(() => this.shop.state()?.stockAlerts.length ?? 0);
   protected readonly volume = computed(() => this.station.settings().volume);
 
   /** Una categoría sin productos solo estorba. */

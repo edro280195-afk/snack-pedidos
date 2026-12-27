@@ -1,6 +1,6 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { applyCommand, Command, CommandResult, DeviceRole, REJECTIONS, ShopState } from 'shared';
-import { Me } from '../api/types';
+import { CountResult, Me, SupplyShelf } from '../api/types';
 import { OtherCounter } from '../shop/shop-vault';
 import { device, me, person } from './people';
 import example from '../../../../../../rules/shop.json';
@@ -33,6 +33,13 @@ export class FakeShop {
 
   /** El pedido con un dato que la API no entiende. */
   malformed: string | null = null;
+
+  /** Los insumos que calcula la API. La tableta solo los enseña. */
+  shelf: SupplyShelf = { supplies: [], suppliers: [], shoppingList: [] };
+  /** Cómo queda un insumo después de contarlo. */
+  counted: CountResult = { level: null, alertId: null, onShoppingList: false };
+  /** Lo que se contó y lo que se contestó. */
+  readonly stockCalls: { readonly path: string; readonly body: unknown }[] = [];
 
   /** De quién es la sesión que el servidor tiene abierta en esta pantalla. */
   signedIn: string | null = null;
@@ -129,6 +136,11 @@ export class FakeShop {
   }
 
   private read(path: string, body: unknown): object | string | null {
+    if (path.endsWith('/count') || path.endsWith('/resolve')) {
+      this.stockCalls.push({ path, body });
+      return path.endsWith('/count') ? this.counted : null;
+    }
+
     const serverTime = new Date().toISOString();
     switch (path) {
       case '/api/device/ping':
@@ -153,6 +165,8 @@ export class FakeShop {
         const results = commands.map((command) => this.apply(command));
         return { serverTime, revision: this.state.revision, results };
       }
+      case '/api/admin/supplies/shelf':
+        return this.shelf;
       case '/api/device/connectivity':
         this.outages.push(...(body as { events: FakeShop['outages'] }).events);
         return null;

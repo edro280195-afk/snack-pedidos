@@ -27,6 +27,11 @@
       <al-icon name="warning" [size]="20" /> Cocina sin conexión
     </span>
   }
+  @if (alerts() > 0 && shop.can('count_supplies')) {
+    <button type="button" class="chip attention" (click)="countingSupplies.set(true)">
+      <al-icon name="box" [size]="22" /> Insumos <span class="count">{{ alerts() }}</span>
+    </button>
+  }
   <app-person-chip />
 </header>
 
@@ -41,4 +46,8 @@
   }
 } @else {
   <app-shop-cover />
+}
+
+@if (countingSupplies()) {
+  <app-supplies-sheet (closed)="countingSupplies.set(false)" />
 }

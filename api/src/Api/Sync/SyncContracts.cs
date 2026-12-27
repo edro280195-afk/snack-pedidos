@@ -1,3 +1,4 @@
+using SnackPedidos.Api.Supplies;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
@@ -24,6 +25,7 @@ public sealed record LivePass(string Token);
 /// Lo que un equipo necesita para trabajar. "snapshot" lo manda completo; "changes" manda solo los pedidos que cambiaron
 /// y el menú si cambió. Lo que ese equipo no debe ver llega vacío.
 /// </summary>
+/// <param name="StockAlerts">Los insumos que se están acabando y nadie ha contestado. Siempre van todos.</param>
 public sealed record DeviceState(
     DateTimeOffset ServerTime,
     long Revision,
@@ -32,7 +34,8 @@ public sealed record DeviceState(
     CatalogView? Catalog,
     DayView? Day,
     ClosedDayView? LastDay,
-    IReadOnlyList<OrderView> Orders);
+    IReadOnlyList<OrderView> Orders,
+    IReadOnlyList<StockAlertView> StockAlerts);
 
 /// <param name="PhotosUrl">Carpeta de sus fotos. Cada una es "(carpeta)/(photoId)-320.webp", también en 160 y 640.</param>
 public sealed record BusinessView(

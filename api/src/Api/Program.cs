@@ -9,6 +9,7 @@ using SnackPedidos.Api.Configuration;
 using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Devices;
 using SnackPedidos.Api.Health;
+using SnackPedidos.Api.Supplies;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
@@ -41,6 +42,10 @@ builder.Services.AddSingleton(new PhotoStorage(settings.Photos));
 builder.Services.AddSingleton<PhotoProcessor>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<PhotoService>();
+builder.Services.AddScoped<StockEditor>();
+builder.Services.AddScoped<SupplyService>();
+builder.Services.AddScoped<BuyingService>();
+builder.Services.AddScoped<SupplyReader>();
 builder.Services.AddSingleton<PairingService>();
 builder.Services.AddSingleton<SessionService>();
 builder.Services.AddScoped<CommandProcessor>();
@@ -118,6 +123,7 @@ app.MapStaff();
 app.MapSettings();
 app.MapClosings();
 app.MapCatalog();
+app.MapSupplies();
 app.MapCustomers();
 
 // Sin esto, una dirección que no existe pediría iniciar sesión.

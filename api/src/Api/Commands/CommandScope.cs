@@ -35,6 +35,9 @@ public sealed class CommandScope(
 
     public bool CatalogChanged { get; set; }
 
+    /// <summary>Insumos que se acaban de comprar: si ya hay suficiente, su aviso termina.</summary>
+    public IReadOnlyCollection<Guid> Restocked { get; set; } = [];
+
     /// <summary>
     /// El puesto decide lo que puede. Lo delicado exige además que esa persona tuviera su sesión abierta en este equipo a
     /// esa hora: así nadie devuelve dinero a nombre de otro con solo mandar su identificador.
