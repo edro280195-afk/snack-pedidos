@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   describeOptions,
@@ -8,13 +17,16 @@ import {
   isPastUndo,
   Order,
   OrderItem,
+  orderNumber,
   OrderNumberPipe,
   Sheet,
 } from 'shared';
 import { ItemPhoto } from '../../shop/item-photo';
 import { ShopStore } from '../../shop/shop-store';
+import { findPendingTransfers } from '../cash/pending-transfers';
 import { OrderQr } from '../order-qr';
 import { OrderActions } from './order-actions';
+import { TransferReview } from './transfer-review';
 
 /** Lo que se puede abrir desde un pedido. */
 export type DetailStep = 'charge' | 'refund' | 'cancel' | 'history';
@@ -22,13 +34,25 @@ export type DetailStep = 'charge' | 'refund' | 'cancel' | 'history';
 /** Todo lo de un pedido: qué lleva, cómo va, su QR y lo que se puede hacer con él. */
 @Component({
   selector: 'app-order-detail',
-  imports: [Icon, ItemPhoto, OrderNumberPipe, OrderQr, RouterLink, Sheet],
+  imports: [
+    Icon,
+    ItemPhoto,
+    NgTemplateOutlet,
+    OrderNumberPipe,
+    OrderQr,
+    RouterLink,
+    Sheet,
+    TransferReview,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './order-detail.css',
   templateUrl: './order-detail.html',
 })
 export class OrderDetail {
   readonly order = input.required<Order>();
+
+  /** En tableta va a un lado de la lista, sin taparla. En celular, en una hoja. */
+  readonly docked = input(false);
   readonly advanced = output<DetailStep>();
   readonly returned = output<OrderItem>();
   readonly closed = output();
@@ -38,10 +62,19 @@ export class OrderDetail {
   protected readonly money = formatMoney;
   protected readonly describe = describeOptions;
 
+  protected readonly showsQr = signal(false);
+  protected readonly heading = computed(() => {
+    const order = this.order();
+    return `Pedido ${orderNumber(order)}${order.customerName ? `, ${order.customerName}` : ''}`;
+  });
+
+  /** Lo que quedó en "Revisar después" se contesta aquí mismo, sin ir a Caja. */
+  protected readonly transfers = computed(() => findPendingTransfers([this.order()]));
   protected readonly balance = computed(() => this.order().balance ?? 0);
-  protected readonly isOpen = computed(
+  private readonly isOpen = computed(
     () => this.order().status === 'open' || this.order().status === 'ready',
   );
+  protected readonly canEdit = computed(() => this.isOpen() && this.shop.can('edit_orders'));
   protected readonly canUndoDelivery = computed(
     () => this.order().status === 'delivered' && this.isRecent(this.order().deliveredAt),
   );

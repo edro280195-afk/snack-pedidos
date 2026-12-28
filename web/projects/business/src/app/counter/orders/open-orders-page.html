@@ -1,0 +1,111 @@
+<h1 class="hidden">Abiertos</h1>
+<div class="board">
+  <div class="views">
+    <button
+      type="button"
+      class="key"
+      [attr.aria-pressed]="!showsFinished()"
+      (click)="showsFinished.set(false)"
+    >
+      Por entregar {{ waiting() }}
+    </button>
+    <button
+      type="button"
+      class="key"
+      [attr.aria-pressed]="showsFinished()"
+      (click)="showsFinished.set(true)"
+    >
+      Terminados {{ finished().length }}
+    </button>
+  </div>
+  @if (requests().length > 0) {
+    <app-request-list [requests]="requests()" />
+  }
+
+  @if (showsFinished() && finished().length === 0) {
+    <div class="empty">
+      <h2>Todavía nada</h2>
+      <p>Aquí quedan los pedidos entregados y los cancelados de hoy.</p>
+    </div>
+  } @else if (!showsFinished() && waiting() === 0) {
+    <div class="empty">
+      <h2>Nada pendiente</h2>
+      <p>Aquí aparecen los pedidos por entregar o cobrar.</p>
+      <a class="button button-primary" routerLink="/mostrador">Tomar pedido</a>
+    </div>
+  } @else {
+    @for (group of shown(); track group.name) {
+      <section>
+        <h2 [class.hidden]="showsFinished()">{{ group.name }}&ngsp;{{ group.orders.length }}</h2>
+        <ul class="cards">
+          @for (order of group.orders; track order.id) {
+            <li>
+              <app-order-card
+                [order]="order"
+                [busy]="busyId() === order.id"
+                [selected]="screen.wide() && docked() === order"
+                (opened)="show(order, 'detail')"
+                (advanced)="advance(order, $event)"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>
+
+@if (screen.wide()) {
+  <aside>
+    @if (docked(); as order) {
+      @for (one of [order]; track one.id) {
+        <app-order-detail
+          [order]="one"
+          [docked]="true"
+          (advanced)="sheet.set($event)"
+          (returned)="returning.set($event); sheet.set('return')"
+          (closed)="close()"
+        />
+      }
+    } @else {
+      <p class="idle">Toca un pedido para verlo.</p>
+    }
+  </aside>
+}
+
+@if (selected(); as order) {
+  @switch (sheet()) {
+    @case ('detail') {
+      @if (!screen.wide()) {
+        <app-order-detail
+          [order]="order"
+          (advanced)="sheet.set($event)"
+          (returned)="returning.set($event); sheet.set('return')"
+          (closed)="close()"
+        />
+      }
+    }
+    @case ('charge') {
+      <app-balance-sheet [order]="order" (closed)="close()" />
+    }
+    @case ('refund') {
+      <app-refund-sheet [order]="order" (closed)="afterRefund(order)" />
+    }
+    @case ('cancel') {
+      <app-cancel-sheet [order]="order" (cancelled)="close()" (closed)="sheet.set('detail')" />
+    }
+    @case ('history') {
+      <app-history-sheet [order]="order" (closed)="sheet.set('detail')" />
+    }
+    @case ('return') {
+      @if (returning(); as item) {
+        <app-return-sheet
+          [order]="order"
+          [item]="item"
+          (returned)="sheet.set('refund')"
+          (closed)="sheet.set('detail')"
+        />
+      }
+    }
+  }
+}

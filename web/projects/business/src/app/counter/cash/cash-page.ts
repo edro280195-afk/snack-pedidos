@@ -16,67 +16,75 @@ import { findPendingTransfers } from './pending-transfers';
   template: `
     @if (day(); as day) {
       <header>
-        <div>
-          <h1>Caja del {{ label(day) }}</h1>
-          <p>
-            Abrió {{ nameOf(day.openedBy) }} a las {{ time(day.openedAt) }} con
-            <strong>{{ money(day.openingCash ?? 0) }}</strong>
-          </p>
-        </div>
-        @if (shop.can('run_sales_day')) {
-          <a class="button button-primary" routerLink="/mostrador/corte">Hacer corte</a>
-        }
+        <h1>Caja del {{ label(day) }}</h1>
+        <p>
+          Abrió {{ nameOf(day.openedBy) }} a las {{ time(day.openedAt) }} con
+          <strong>{{ money(day.openingCash ?? 0) }}</strong>
+        </p>
       </header>
 
-      @if (transfers().length > 0) {
-        <section class="review">
-          <h2>Transferencias por revisar</h2>
-          @for (entry of transfers(); track entry.payment.id) {
-            <app-transfer-review [order]="entry.order" [payment]="entry.payment" />
-          }
-        </section>
-      }
-
-      <section>
-        <div class="title">
-          <h2>Entradas y salidas</h2>
-          @if (shop.can('move_cash')) {
-            <button type="button" class="button" (click)="moving.set('in')">
-              <al-icon name="plus" [size]="22" /> Meter dinero
-            </button>
-            <button type="button" class="button" (click)="moving.set('out')">
-              <al-icon name="minus" [size]="22" /> Sacar dinero
-            </button>
-            <button
-              type="button"
-              class="button"
-              [disabled]="shop.unconfirmed()"
-              (click)="buying.set(true)"
-            >
-              <al-icon name="box" [size]="22" /> Registrar compra
-            </button>
-          }
+      @if (shop.can('move_cash')) {
+        <div class="moves">
+          <button type="button" class="key" (click)="moving.set('in')">
+            <al-icon name="plus" [size]="30" /> Meter dinero
+          </button>
+          <button type="button" class="key" (click)="moving.set('out')">
+            <al-icon name="minus" [size]="30" /> Sacar dinero
+          </button>
+          <button
+            type="button"
+            class="key"
+            [disabled]="shop.unconfirmed()"
+            (click)="buying.set(true)"
+          >
+            <al-icon name="box" [size]="30" /> Registrar compra
+          </button>
         </div>
-        <ul>
-          @for (movement of movements(); track movement.id) {
-            <li>
-              <span class="text">
-                <strong>{{ movement.reason }}</strong>
-                {{ nameOf(movement.staffMemberId) }}, {{ time(movement.createdAt) }}
-              </span>
-              <strong class="amount">
-                {{ movement.kind === 'in' ? 'Entró' : 'Salió' }} {{ money(movement.amount) }}
-              </strong>
-            </li>
-          } @empty {
-            <li>Hoy no se ha metido ni sacado dinero.</li>
-          }
-        </ul>
-      </section>
-
-      @if (!shop.can('run_sales_day')) {
-        <p class="note">El corte lo hace {{ shop.whoCan('run_sales_day') }}.</p>
       }
+
+      <div class="today">
+        @if (transfers().length > 0) {
+          <section class="review">
+            <h2>Transferencias por revisar</h2>
+            @for (entry of transfers(); track entry.payment.id) {
+              <app-transfer-review [order]="entry.order" [payment]="entry.payment" />
+            }
+          </section>
+        }
+
+        <section>
+          <h2>Entradas y salidas</h2>
+          <ul>
+            @for (movement of movements(); track movement.id) {
+              <li>
+                <al-icon
+                  [class]="movement.kind"
+                  [name]="movement.kind === 'in' ? 'plus' : 'minus'"
+                  [size]="22"
+                />
+                <span class="text">
+                  <strong>{{ movement.reason }}</strong>
+                  {{ nameOf(movement.staffMemberId) }}, {{ time(movement.createdAt) }}
+                </span>
+                <strong class="amount">
+                  {{ movement.kind === 'in' ? 'Entró' : 'Salió' }} {{ money(movement.amount) }}
+                </strong>
+              </li>
+            } @empty {
+              <li>Hoy no se ha metido ni sacado dinero.</li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <div class="close">
+        @if (shop.can('run_sales_day')) {
+          <p>¿Ya terminó el día?</p>
+          <a class="button button-strong" routerLink="/mostrador/corte">Hacer corte</a>
+        } @else {
+          <p>El corte lo hace {{ shop.whoCan('run_sales_day') }}.</p>
+        }
+      </div>
     }
 
     @if (buying()) {

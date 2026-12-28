@@ -67,7 +67,7 @@ const NAMES: readonly { readonly sound: KitchenSound; readonly name: string }[] 
     }
   `,
   template: `
-    <al-sheet heading="Sonido" (closed)="closed.emit()">
+    <al-sheet heading="Sonido" [light]="true" (closed)="closed.emit()">
       <div class="volume">
         <button type="button" class="button" [disabled]="volume() === 0" (click)="softer()">
           <al-icon name="minus" [size]="26" /> Más bajo

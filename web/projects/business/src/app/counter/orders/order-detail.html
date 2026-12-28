@@ -1,78 +1,104 @@
-<al-sheet
-  [wide]="true"
-  [heading]="
-    'Pedido ' + (order() | orderNumber) + (order().customerName ? ', ' + order().customerName : '')
-  "
-  (closed)="closed.emit()"
->
-  <div class="body">
-    <ul>
-      @for (item of order().items; track item.id) {
-        <li [class.off]="isOff(item)">
-          <app-item-photo [item]="item" />
-          <span class="text">
-            <strong>{{ item.productName }}</strong>
-            @if (item.options.length > 0) {
-              <small>{{ describe(item.options) }}</small>
-            }
-            @if (stateOf(item); as state) {
-              <small>{{ state }}</small>
-            }
-          </span>
-          <span class="price">{{ money(item.unitPrice) }}</span>
-          @if (canMark(item)) {
-            <button
-              type="button"
-              class="button"
-              [class.done]="item.doneAt !== null"
-              [attr.aria-pressed]="item.doneAt !== null"
-              [attr.aria-label]="item.productName + ': listo'"
-              (click)="orders.setDone(order(), item.id, item.doneAt === null)"
-            >
-              @if (item.doneAt !== null) {
-                <al-icon name="check" [size]="22" />
-              }
-              Listo
-            </button>
-          } @else if (canReturn(item)) {
-            <button
-              type="button"
-              class="button"
-              [attr.aria-label]="'Devolver ' + item.productName"
-              (click)="returned.emit(item)"
-            >
-              Devolver
-            </button>
-          } @else if (canRecover(item)) {
-            <button
-              type="button"
-              class="button"
-              [attr.aria-label]="'Recuperar ' + item.productName"
-              (click)="orders.recover(order(), item.id)"
-            >
-              <al-icon name="undo" [size]="20" /> Recuperar
-            </button>
-          }
-        </li>
-      }
-    </ul>
-    <aside>
-      @if (order().publicToken; as token) {
-        <app-order-qr [token]="token" />
-        <p>
-          {{
-            shop.online()
-              ? 'Que lo escanee para ver su pedido'
-              : 'Que lo escanee. Abre al volver el internet'
-          }}
-        </p>
-      }
-    </aside>
-  </div>
+@if (docked()) {
+  <section class="panel" [attr.aria-label]="heading()">
+    <header>
+      <strong class="folio">{{ order() | orderNumber }}</strong>
+      <h2>{{ order().customerName || 'Sin nombre' }}</h2>
+      <button type="button" class="button" aria-label="Cerrar pedido" (click)="closed.emit()">
+        <al-icon name="close" [size]="22" />
+      </button>
+    </header>
+    <div class="scroll"><ng-container [ngTemplateOutlet]="body" /></div>
+    <div class="foot"><ng-container [ngTemplateOutlet]="footer" /></div>
+  </section>
+} @else {
+  <al-sheet [heading]="heading()" [light]="true" (closed)="closed.emit()">
+    <ng-container [ngTemplateOutlet]="body" />
+    <div class="foot sheet-foot"><ng-container [ngTemplateOutlet]="footer" /></div>
+  </al-sheet>
+}
 
+<ng-template #body>
+  @for (entry of transfers(); track entry.payment.id) {
+    <section class="review" aria-label="Revisa la transferencia">
+      <app-transfer-review [order]="order()" [payment]="entry.payment" [alone]="true" />
+    </section>
+  }
+  <ul>
+    @for (item of order().items; track item.id) {
+      <li [class.off]="isOff(item)">
+        <app-item-photo [item]="item" />
+        <span class="text">
+          <strong>{{ item.productName }}</strong>
+          @if (item.options.length > 0) {
+            <small>{{ describe(item.options) }}</small>
+          }
+          @if (stateOf(item); as state) {
+            <small>{{ state }}</small>
+          }
+          <b class="price">{{ money(item.unitPrice) }}</b>
+        </span>
+        @if (canMark(item)) {
+          <button
+            type="button"
+            class="button"
+            [class.done]="item.doneAt !== null"
+            [attr.aria-pressed]="item.doneAt !== null"
+            [attr.aria-label]="item.productName + ': listo'"
+            (click)="orders.setDone(order(), item.id, item.doneAt === null)"
+          >
+            @if (item.doneAt !== null) {
+              <al-icon name="check" [size]="22" />
+            }
+            Listo
+          </button>
+        } @else if (canReturn(item)) {
+          <button
+            type="button"
+            class="button"
+            [attr.aria-label]="'Devolver ' + item.productName"
+            (click)="returned.emit(item)"
+          >
+            Devolver
+          </button>
+        } @else if (canRecover(item)) {
+          <button
+            type="button"
+            class="button"
+            [attr.aria-label]="'Recuperar ' + item.productName"
+            (click)="orders.recover(order(), item.id)"
+          >
+            <al-icon name="undo" [size]="20" /> Recuperar
+          </button>
+        }
+      </li>
+    }
+  </ul>
   @if (order().cancelReason; as reason) {
     <p class="reason">Cancelado: {{ reason }}</p>
   }
+  <div class="tools">
+    @if (canEdit()) {
+      <a class="button" [routerLink]="['/mostrador/editar', order().id]">
+        <al-icon name="edit" [size]="22" /> Editar
+      </a>
+    }
+    @if (order().publicToken) {
+      <button type="button" class="button" (click)="showsQr.set(true)">
+        <al-icon name="qr" [size]="22" /> Ver QR
+      </button>
+    }
+    <button type="button" class="button" (click)="advanced.emit('history')">
+      <al-icon name="history" [size]="22" /> Historial
+    </button>
+    @if (canEdit()) {
+      <button type="button" class="button danger" (click)="advanced.emit('cancel')">
+        Cancelar pedido
+      </button>
+    }
+  </div>
+</ng-template>
+
+<ng-template #footer>
   <p class="total">
     <span>Total {{ money(order().total ?? 0) }}</span>
     @if (balance() > 0) {
@@ -81,40 +107,41 @@
       <span class="due">Devuelve {{ money(-balance()) }}</span>
     }
   </p>
-
-  <div class="actions">
-    @if (isOpen() && shop.can('edit_orders')) {
-      <button type="button" class="button quiet danger" (click)="advanced.emit('cancel')">
-        Cancelar pedido
-      </button>
-    }
-    <button type="button" class="button quiet" (click)="advanced.emit('history')">
-      <al-icon name="history" [size]="22" /> Historial
+  @if (canUndoDelivery()) {
+    <button type="button" class="button" (click)="orders.undoDeliver(order())">
+      <al-icon name="undo" [size]="22" /> Deshacer entrega
     </button>
-    @if (isOpen() && shop.can('edit_orders')) {
-      <a class="button" [routerLink]="['/mostrador/editar', order().id]">
-        <al-icon name="edit" [size]="22" /> Editar
-      </a>
-    }
-    @if (canUndoDelivery()) {
-      <button type="button" class="button" (click)="orders.undoDeliver(order())">
-        <al-icon name="undo" [size]="22" /> Deshacer entrega
-      </button>
-    } @else if (canUndoCancel()) {
-      <button type="button" class="button" (click)="orders.undoCancel(order())">
-        <al-icon name="undo" [size]="22" /> Recuperar pedido
-      </button>
-    }
-    @if (balance() < 0) {
-      <button type="button" class="button button-primary" (click)="advanced.emit('refund')">
-        Devolver {{ money(-balance()) }}
-      </button>
-    } @else if (balance() > 0) {
-      <button type="button" class="button button-primary" (click)="advanced.emit('charge')">
-        {{ order().status === 'ready' ? 'Cobrar y entregar' : 'Cobrar ' + money(balance()) }}
-      </button>
-    } @else if (order().status === 'ready') {
-      <button type="button" class="button button-primary" (click)="deliver()">Entregar</button>
-    }
-  </div>
-</al-sheet>
+  } @else if (canUndoCancel()) {
+    <button type="button" class="button" (click)="orders.undoCancel(order())">
+      <al-icon name="undo" [size]="22" /> Recuperar pedido
+    </button>
+  }
+  @if (balance() < 0) {
+    <button type="button" class="button button-primary" (click)="advanced.emit('refund')">
+      Devolver {{ money(-balance()) }}
+    </button>
+  } @else if (balance() > 0) {
+    <button type="button" class="button button-primary" (click)="advanced.emit('charge')">
+      {{ order().status === 'ready' ? 'Cobrar y entregar' : 'Cobrar ' + money(balance()) }}
+    </button>
+  } @else if (order().status === 'ready') {
+    <button type="button" class="button button-primary" (click)="deliver()">Entregar</button>
+  }
+</ng-template>
+
+@if (showsQr() && order().publicToken; as token) {
+  <al-sheet
+    [heading]="'QR del pedido ' + (order() | orderNumber)"
+    [light]="true"
+    (closed)="showsQr.set(false)"
+  >
+    <app-order-qr [token]="token" />
+    <p class="scan">
+      {{
+        shop.online()
+          ? 'Que lo escanee para ver su pedido'
+          : 'Que lo escanee. Abre al volver el internet'
+      }}
+    </p>
+  </al-sheet>
+}

@@ -76,13 +76,13 @@ describe('Mostrador sin internet, con la app instalada', () => {
     await host.setNetwork('ok');
     await host.tap('Papas', 'Cobrar', 'Exacto', 'Enviar a cocina', 'Siguiente pedido', 'Abiertos');
     const buttons = (): (string | undefined)[] =>
-      [...document.querySelectorAll('app-order-card .actions .button')].map((button) =>
+      [...document.querySelectorAll('app-order-card .button')].map((button) =>
         button.textContent.trim(),
       );
-    expect(buttons()).toEqual(['Ver pedido', 'Editar']);
+    expect(buttons()).toEqual([]);
 
     await host.setNetwork('down');
-    expect(buttons()).toEqual(['Ver pedido', 'Editar', 'Ya está listo']);
+    expect(buttons()).toEqual(['Ya está listo']);
     await host.tap('Ya está listo', 'Entregar');
     expect(host.text).toContain('Nada pendiente');
   });

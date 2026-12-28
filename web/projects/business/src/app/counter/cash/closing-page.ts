@@ -76,7 +76,14 @@ export class ClosingPage {
 
   protected readonly step = signal<Step>('person');
   protected readonly progress = computed(() => STEPS.indexOf(this.step()) + 1);
+  protected readonly steps = STEPS;
   protected readonly stepCount = STEPS.length;
+
+  /** Un dedazo se corrige regresando. Después de ver el resultado ya no: para eso está "Contar otra vez". */
+  protected readonly previous = computed(() => {
+    const step = this.step();
+    return step === 'result' ? null : (STEPS[STEPS.indexOf(step) - 1] ?? null);
+  });
 
   /** Lo que impide cerrar. Se revisa todo el tiempo: otro mostrador puede seguir vendiendo. */
   protected readonly waitingOrders = computed(

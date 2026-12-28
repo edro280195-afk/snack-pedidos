@@ -1,0 +1,136 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+
+ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+  gap: 2px 22px;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 68px;
+  padding: 4px 6px;
+  border-radius: var(--radius-m);
+}
+
+.active {
+  background: var(--agua-suave);
+}
+
+/* Es un dibujo de lo que se cuenta, no un botón: va plano. */
+.piece {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 70px;
+  height: 42px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--face);
+  color: var(--blanco);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.coin {
+  --face: #f0c04a;
+
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  margin: 0 11px;
+  padding: 0;
+  border: 4px solid #c9d1d6;
+  border-radius: 50%;
+  color: var(--tinta);
+  font-size: 16px;
+}
+
+.cents {
+  --face: #dfe5e8;
+
+  font-size: 14px;
+}
+
+.what {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.sum {
+  color: var(--gris);
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+li button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  min-height: 52px;
+  border-radius: var(--radius-m);
+}
+
+/* Hundido, como todo donde se escribe. */
+.quantity {
+  background: var(--piso);
+  box-shadow:
+    inset 0 0 0 2px var(--linea),
+    inset 0 3px 5px rgb(16 38 59 / 12%);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.quantity[aria-current] {
+  box-shadow: inset 0 0 0 3px var(--azul);
+}
+
+section {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+h2 {
+  font-size: 24px;
+}
+
+.following {
+  border-radius: var(--radius-m);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.pad {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+}
+
+@media (min-width: 900px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+}
+
+@media (max-width: 599px) {
+  li {
+    padding-inline: 0;
+  }
+}

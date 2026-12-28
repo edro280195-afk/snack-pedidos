@@ -54,7 +54,6 @@ header h3 {
   font-weight: 600;
 }
 
-/* Cada billete con su color de verdad: se busca con los ojos, no leyendo. */
 .bills .bill {
   --lift: 5px;
 
@@ -68,31 +67,6 @@ header h3 {
     var(--face);
   color: var(--blanco);
   font: 400 28px/1 var(--font-display);
-}
-
-.b50 {
-  --face: #963aa8;
-  --edge: #642070;
-}
-
-.b100 {
-  --face: #bd3b2b;
-  --edge: #801f13;
-}
-
-.b200 {
-  --face: #2b7738;
-  --edge: #164a20;
-}
-
-.b500 {
-  --face: #2b58ad;
-  --edge: #163570;
-}
-
-.b1000 {
-  --face: #6a5782;
-  --edge: #443356;
 }
 
 .bills .other {

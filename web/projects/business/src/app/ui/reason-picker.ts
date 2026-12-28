@@ -31,6 +31,19 @@ import { ChangeDetectionStrategy, Component, input, model, signal } from '@angul
       border-radius: var(--radius-m);
       font-weight: 700;
     }
+
+    /* Con lugar, todos del mismo ancho: se alinean y son más fáciles de atinar. */
+    @media (min-width: 600px) {
+      .options {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      }
+
+      .options button {
+        min-height: 64px;
+        padding: 0 10px;
+      }
+    }
   `,
   template: `
     <fieldset>

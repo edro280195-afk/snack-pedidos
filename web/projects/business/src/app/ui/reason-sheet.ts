@@ -13,11 +13,6 @@ import { ReasonPicker } from './reason-picker';
       display: grid;
       gap: 20px;
     }
-
-    .confirm {
-      min-height: 68px;
-      font-size: 20px;
-    }
   `,
   template: `
     <al-sheet [heading]="heading()" (closed)="close()">
@@ -25,9 +20,11 @@ import { ReasonPicker } from './reason-picker';
         <ng-content />
         <app-reason-picker [question]="question()" [reasons]="reasons()" [(reason)]="reason" />
         <app-problem-note [message]="problem()" />
+      </div>
+      <div class="sheet-foot">
         <button
           type="button"
-          class="button button-strong confirm"
+          class="button button-strong"
           [class.button-danger]="danger()"
           [disabled]="busy() || reason().trim() === ''"
           (click)="confirmed.emit(reason().trim())"

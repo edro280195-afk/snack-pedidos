@@ -47,8 +47,12 @@ import { ProblemNote } from '../../ui/problem-note';
     <div class="row">
       <span class="text">
         <strong>{{ money(payment().amount) }}</strong>
-        Pedido {{ order() | orderNumber
-        }}{{ order().customerName ? ', ' + order().customerName : '' }}
+        @if (alone()) {
+          Transferencia. ¿Ya cayó?
+        } @else {
+          Pedido {{ order() | orderNumber
+          }}{{ order().customerName ? ', ' + order().customerName : '' }}
+        }
       </span>
       <button type="button" class="button" [disabled]="action.busy()" (click)="resolve(false)">
         No cayó
@@ -68,6 +72,9 @@ import { ProblemNote } from '../../ui/problem-note';
 export class TransferReview {
   readonly order = input.required<Order>();
   readonly payment = input.required<Payment>();
+
+  /** Dentro del pedido ya se sabe de quién es. */
+  readonly alone = input(false);
 
   private readonly shop = inject(ShopStore);
   protected readonly action = new Action();

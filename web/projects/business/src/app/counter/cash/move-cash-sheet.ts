@@ -35,11 +35,6 @@ import { MONEY_IN_REASONS, MONEY_OUT_REASONS } from '../../shop/reasons';
       gap: 20px;
     }
 
-    .button-primary {
-      width: 100%;
-      min-height: 72px;
-    }
-
     .summary {
       margin-bottom: 18px;
       font-size: 21px;
@@ -79,15 +74,17 @@ import { MONEY_IN_REASONS, MONEY_OUT_REASONS } from '../../shop/reasons';
               [(reason)]="reason"
             />
             <app-problem-note [message]="action.problem()" />
-            <button
-              type="button"
-              class="button button-primary"
-              [disabled]="action.busy() || !ready()"
-              (click)="next()"
-            >
-              {{ kind() === 'out' ? 'Sacar' : 'Meter' }} {{ money(amount() ?? 0) }}
-            </button>
           </div>
+        </div>
+        <div class="sheet-foot">
+          <button
+            type="button"
+            class="button button-primary"
+            [disabled]="action.busy() || !ready()"
+            (click)="next()"
+          >
+            {{ kind() === 'out' ? 'Sacar' : 'Meter' }} {{ money(amount() ?? 0) }}
+          </button>
         </div>
       }
     </al-sheet>

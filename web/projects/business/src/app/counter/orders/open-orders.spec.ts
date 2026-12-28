@@ -1,6 +1,13 @@
 import { Order, OrderItem, Payment, PaymentMethod } from 'shared';
 import { minutesSince } from '../../shop/minutes';
-import { needsAttention, nextStep, refundAsPaid, sortFinished, sortOpen } from './open-orders';
+import {
+  groupOpen,
+  needsAttention,
+  nextStep,
+  refundAsPaid,
+  sortFinished,
+  sortOpen,
+} from './open-orders';
 
 const order = (changes: Partial<Order>): Order => ({
   id: 'pedido',
@@ -56,6 +63,26 @@ describe('Abiertos', () => {
       order({ folio: 2, createdAt: '2026-12-26T20:10:00Z', status: 'ready' }),
     ];
     expect(sortOpen(orders).map((one) => one.folio)).toEqual([2, 1, 3]);
+  });
+
+  it('separa lo que se entrega, lo que se prepara y lo que solo espera dinero', () => {
+    const orders = [
+      order({ folio: 1 }),
+      order({ folio: 2, status: 'ready' }),
+      order({ folio: 3, status: 'cancelled', balance: -20 }),
+      order({ folio: 4, status: 'delivered' }),
+    ];
+    const names = (hasKitchen: boolean): readonly string[] =>
+      groupOpen(orders, hasKitchen).map(
+        (group) => `${group.name}: ${group.orders.map((one) => one.folio).join()}`,
+      );
+    expect(names(true)).toEqual([
+      'Listos para entregar: 2',
+      'En cocina: 1',
+      'Falta cobrar o devolver: 3',
+    ]);
+    expect(names(false)[1]).toBe('Por preparar: 1');
+    expect(groupOpen([orders[3]], true)).toEqual([]);
   });
 
   it('los terminados, del último al primero', () => {

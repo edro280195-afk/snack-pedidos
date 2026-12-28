@@ -34,23 +34,7 @@ import { PaymentPanel } from '../checkout/payment-panel';
       font: 400 48px/1.1 var(--font-display);
     }
 
-    .actions {
-      position: sticky;
-      bottom: calc(-1 * var(--sheet-bottom));
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin: 20px calc(-1 * var(--sheet-side)) calc(-1 * var(--sheet-bottom));
-      padding: 16px var(--sheet-side) var(--sheet-bottom);
-      background: var(--blanco);
-    }
-
-    .actions .button {
-      flex: 1 1 180px;
-      min-height: 72px;
-    }
-
-    .actions .button-primary {
+    .sheet-foot .button-primary {
       flex: 2 1 260px;
       font-size: 23px;
     }
@@ -59,7 +43,7 @@ import { PaymentPanel } from '../checkout/payment-panel';
     <al-sheet [heading]="'Cobrar pedido ' + (order() | orderNumber)" (closed)="close()">
       <p class="total">{{ money(due()) }}</p>
       <app-payment-panel [(draft)]="payment" />
-      <div class="actions">
+      <div class="sheet-foot">
         <app-problem-note [message]="action.problem()" />
         @if (payment().parts.length > 0 && !parts()) {
           <button

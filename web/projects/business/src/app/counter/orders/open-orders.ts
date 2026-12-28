@@ -16,6 +16,27 @@ export function sortOpen(orders: readonly Order[]): readonly Order[] {
     );
 }
 
+export interface OrderGroup {
+  readonly name: string;
+  readonly orders: readonly Order[];
+}
+
+/** Lo que ya se puede entregar, lo que todavía se prepara y lo que solo espera dinero. */
+export function groupOpen(orders: readonly Order[], hasKitchen: boolean): readonly OrderGroup[] {
+  const sorted = sortOpen(orders);
+  return [
+    { name: 'Listos para entregar', orders: sorted.filter((order) => order.status === 'ready') },
+    {
+      name: hasKitchen ? 'En cocina' : 'Por preparar',
+      orders: sorted.filter((order) => order.status === 'open'),
+    },
+    {
+      name: 'Falta cobrar o devolver',
+      orders: sorted.filter((order) => order.status !== 'ready' && order.status !== 'open'),
+    },
+  ].filter((group) => group.orders.length > 0);
+}
+
 /** Los que ya no tienen nada pendiente. El último en terminar va primero: es el que se busca para corregir algo. */
 export function sortFinished(orders: readonly Order[]): readonly Order[] {
   const finishedAt = (order: Order): number =>

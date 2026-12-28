@@ -44,6 +44,17 @@ header {
   white-space: nowrap;
 }
 
+/* Un nombre de categoría muy largo se corta aquí; completo está en la hoja. */
+.view,
+.part {
+  min-width: 0;
+}
+
+.part {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Si no se ve todo, se nota: nadie debe creer que ya no hay pedidos. */
 .narrowed {
   --face: var(--blanco);
@@ -136,17 +147,77 @@ main > ul {
   }
 }
 
-@media (max-width: 599px) {
+@media (min-width: 768px) and (max-width: 899px) {
+  .chip {
+    padding: 0 11px;
+  }
+}
+
+@media (max-width: 767px) {
   header {
     padding: 8px 12px;
   }
 
+  /* Dos renglones: arriba dónde está, qué ve y quién es; abajo, lo que se puede hacer, en partes iguales. */
   .chip {
-    min-height: 56px;
-    padding: 0 14px;
+    flex: 1 1 26%;
+    min-width: 0;
+    min-height: 54px;
+    padding: 0 8px;
+    line-height: 1.1;
+    white-space: normal;
+  }
+
+  .chip:not(.back, .view) al-icon {
+    display: none;
+  }
+
+  header .back,
+  header .view,
+  header .line,
+  header app-person-chip {
+    order: -1;
+  }
+
+  header .back {
+    flex: none;
+    width: 54px;
+  }
+
+  header .view {
+    flex: 0 1 auto;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
+  header .line {
+    flex: 1 0 0;
+    min-width: max-content;
+    padding: 0;
+    font-size: 17px;
+    text-align: center;
+  }
+
+  .back span,
+  .see {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   main {
     padding-inline: 12px;
+  }
+}
+
+@media (max-width: 359px) {
+  header {
+    column-gap: 6px;
+  }
+
+  header .view {
+    padding: 0 8px;
   }
 }

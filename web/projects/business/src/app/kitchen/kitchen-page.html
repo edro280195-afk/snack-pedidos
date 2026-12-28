@@ -1,18 +1,23 @@
 <h1 class="hidden">Cocina</h1>
 <header>
   @if (atCounter()) {
-    <a class="chip key" routerLink="/mostrador"><al-icon name="back" [size]="22" /> Mostrador</a>
+    <a class="chip key back" routerLink="/mostrador">
+      <al-icon name="back" [size]="22" /> <span>Mostrador</span>
+    </a>
   } @else {
-    <a class="chip key" routerLink="/"><al-icon name="back" [size]="22" /> Inicio</a>
+    <a class="chip key back" routerLink="/">
+      <al-icon name="back" [size]="22" /> <span>Inicio</span>
+    </a>
   }
   @if (categories().length > 1) {
     <button
       type="button"
-      class="chip key"
+      class="chip key view"
       [class.narrowed]="category() !== null"
       (click)="sheet.set('view')"
     >
-      <al-icon name="filter" [size]="24" /> Ver: {{ category()?.name ?? 'Todo' }}
+      <al-icon name="filter" [size]="24" />
+      <span class="part"><span class="see">Ver: </span>{{ category()?.name ?? 'Todo' }}</span>
     </button>
   }
   <strong class="line" role="status">{{ inLine() }} en fila</strong>

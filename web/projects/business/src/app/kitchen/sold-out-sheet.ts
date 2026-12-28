@@ -22,9 +22,14 @@ import { ProblemNote } from '../ui/problem-note';
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
       gap: 13px 10px;
-      margin: 16px 0 0;
+      margin: 0;
       padding: 0;
       list-style: none;
+    }
+
+    h3 {
+      margin: 20px 0 10px;
+      font-size: 21px;
     }
 
     li button {
@@ -55,27 +60,30 @@ import { ProblemNote } from '../ui/problem-note';
     }
   `,
   template: `
-    <al-sheet [wide]="true" heading="¿Qué se acabó?" (closed)="closed.emit()">
+    <al-sheet [wide]="true" [light]="true" heading="¿Qué se acabó?" (closed)="closed.emit()">
       <p>Toca lo que se acabó. Tócalo otra vez cuando ya haya.</p>
       <app-problem-note [message]="problem()" />
-      <ul>
-        @for (product of products(); track product.id) {
-          <li>
-            <button
-              type="button"
-              class="key"
-              [attr.aria-pressed]="!product.available"
-              (click)="toggle(product)"
-            >
-              <app-item-photo [item]="product" />
-              <span>{{ product.name }}</span>
-              @if (!product.available) {
-                <small>Agotado</small>
-              }
-            </button>
-          </li>
-        }
-      </ul>
+      @for (group of groups(); track group.id) {
+        <h3>{{ group.name }}</h3>
+        <ul>
+          @for (product of group.products; track product.id) {
+            <li>
+              <button
+                type="button"
+                class="key"
+                [attr.aria-pressed]="!product.available"
+                (click)="toggle(product)"
+              >
+                <app-item-photo [item]="product" />
+                <span>{{ product.name }}</span>
+                @if (!product.available) {
+                  <small>Agotado</small>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
     </al-sheet>
   `,
 })
@@ -86,17 +94,21 @@ export class SoldOutSheet {
   protected readonly problem = signal<string | null>(null);
 
   /** En el orden del menú, para encontrarlos donde siempre. */
-  protected readonly products = computed(() => {
+  protected readonly groups = computed(() => {
     const catalog = this.shop.state()?.catalog;
-    return (catalog?.categories ?? []).flatMap((category) =>
-      (catalog?.products ?? []).filter((product) => product.categoryId === category.id),
-    );
+    return (catalog?.categories ?? [])
+      .map(({ id, name }) => ({
+        id,
+        name,
+        products: (catalog?.products ?? []).filter((product) => product.categoryId === id),
+      }))
+      .filter((group) => group.products.length > 0);
   });
 
   /** Cada toque cuenta, aunque el anterior todavía se esté guardando: se mandan en orden. */
   protected async toggle({ id }: Product): Promise<void> {
     // Como está ahora, no como estaba al pintarse el botón.
-    const product = this.products().find((one) => one.id === id);
+    const product = this.shop.state()?.catalog.products.find((one) => one.id === id);
     if (!product) {
       return;
     }

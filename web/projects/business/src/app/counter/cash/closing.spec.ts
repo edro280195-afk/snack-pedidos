@@ -33,6 +33,44 @@ describe('Corte de caja', () => {
     ]);
   });
 
+  it('en tableta se escribe cuántos hay y se pasa al que sigue', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(5);
+    await host.tap('Caja', 'Hacer corte');
+    await host.type(PIN);
+    expect(host.text).toContain('¿Cuántos de $1,000?');
+    await host.type('2');
+    await host.tap('Siguiente');
+    expect(host.text).toContain('¿Cuántos de $500?');
+    await host.type('2');
+    expect(host.text).toContain('$3,000');
+
+    await host.count({ 100: 1 });
+    expect(host.text).toContain('¿Cuántos de $100?');
+    await host.type('4');
+    expect(host.text).toContain('$3,400');
+  });
+
+  it('un dedazo se corrige regresando, hasta antes de ver el resultado', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(5);
+    await host.tap('Caja', 'Hacer corte');
+    await host.type(PIN);
+    await host.count({ 100: 4 });
+    expect(host.text).not.toContain('Atrás');
+    await host.tap('Seguir', 'Atrás');
+    await host.count({ 100: 1 });
+    await host.tap('Seguir', 'Nadie pagó con tarjeta', 'Sí, $0');
+    expect(host.text).toContain('Cuadra exacto');
+    expect(host.text).not.toContain('Atrás');
+    await host.tap('Seguir', 'Cerrar el día');
+
+    const close = host.shop.received.at(-1);
+    expect(close?.type === 'day.close' && close.payload.counts).toEqual([
+      { denomination: 100, quantity: 5, attempt: 1 },
+    ]);
+  });
+
   it('una diferencia pide motivo y queda guardado', async () => {
     const host = await ShopHost.open();
     await reachResult(host, 6);

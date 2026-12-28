@@ -116,6 +116,63 @@ button {
   text-decoration: none;
 }
 
+/* Cada billete con su color de verdad: se busca con los ojos, no leyendo. */
+.b20 {
+  --face: #2f7fa8;
+  --edge: #1c5676;
+}
+
+.b50 {
+  --face: #963aa8;
+  --edge: #642070;
+}
+
+.b100 {
+  --face: #bd3b2b;
+  --edge: #801f13;
+}
+
+.b200 {
+  --face: #2b7738;
+  --edge: #164a20;
+}
+
+.b500 {
+  --face: #2b58ad;
+  --edge: #163570;
+}
+
+.b1000 {
+  --face: #6a5782;
+  --edge: #443356;
+}
+
+/* Lo que sigue, siempre a la mano al pie de una hoja aunque lo de arriba sea largo. */
+.sheet-foot {
+  position: sticky;
+  bottom: calc(-1 * var(--sheet-bottom, 0px));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 20px calc(-1 * var(--sheet-side, 0px)) calc(-1 * var(--sheet-bottom, 0px));
+  padding: 14px var(--sheet-side, 0px) var(--sheet-bottom, 0px);
+  background: var(--blanco);
+}
+
+.sheet-foot .button {
+  flex: 1 1 180px;
+  min-height: 68px;
+  font-size: 20px;
+}
+
+@media (max-height: 700px) {
+  .sheet-foot .button {
+    min-height: 58px;
+  }
+}
+
 /* Una decisión con peso, sin ser la acción principal de la pantalla. */
 .button-strong {
   --face: var(--tinta);

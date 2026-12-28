@@ -56,8 +56,25 @@ import { pressKey, readAmount } from './amount-text';
       font-weight: 800;
     }
 
+    .extra {
+      display: grid;
+    }
+
     .erase {
       font-size: 17px;
+    }
+
+    /* En pantallas bajitas, para que lo que sigue del teclado también se alcance a ver. */
+    @media (max-height: 700px) {
+      output {
+        min-height: 56px;
+        font-size: 32px;
+      }
+
+      button {
+        min-height: 50px;
+        font-size: 24px;
+      }
     }
   `,
   template: `
@@ -67,7 +84,8 @@ import { pressKey, readAmount } from './amount-text';
         <button type="button" class="key" (click)="press(key)">{{ key }}</button>
       }
       @if (whole()) {
-        <span></span>
+        <!-- Lugar para la tecla que pasa a lo siguiente, si la pantalla la tiene. -->
+        <span class="extra"><ng-content /></span>
       } @else {
         <button type="button" class="key" aria-label="Punto" (click)="press('.')">.</button>
       }

@@ -140,7 +140,7 @@ describe('Mostrador', () => {
     await host.openDay(1);
     await host.tap('Papas preparadas', 'Cobrar $40', 'Paga al recoger', 'Siguiente pedido');
     await host.tap('Abiertos');
-    expect(host.text).toContain('Falta cobrar $40');
+    expect(host.text).toContain('Falta cobrar');
 
     await host.tap('Ya está listo', 'Cobrar y entregar', '$50', 'Cobrar y entregar');
 
@@ -175,6 +175,25 @@ describe('Mostrador', () => {
     expect(TestBed.inject(Notices).notice()?.message).toBe('El pedido 1 ya se cobró');
   });
 
+  it('en tableta el pedido se ve a un lado y se pasa de uno a otro sin cerrar nada', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    await sellChips(host);
+    await sellChips(host);
+    await host.tap('Abiertos');
+    expect(host.text).toContain('Toca un pedido para verlo');
+
+    await openOrder(host, 2);
+    await openOrder(host, 1);
+    expect(host.app.page.querySelector('dialog[open]')).toBeNull();
+    expect(host.app.page.querySelector('app-order-detail .folio')?.textContent).toBe('1');
+
+    await host.tap('Cancelar pedido', 'Cerrar');
+    expect(host.app.page.querySelector('app-order-detail .folio')?.textContent).toBe('1');
+    await host.tap('Ya está listo', 'Entregar');
+    expect(host.app.page.querySelector('app-order-detail')).toBeNull();
+  });
+
   it('si otra persona ya devolvió el dinero, la hoja se cierra y lo dice', async () => {
     const host = await ShopHost.open();
     await host.openDay(1);
@@ -205,8 +224,10 @@ describe('Mostrador', () => {
     await host.tap('Enviar a cocina', 'Siguiente pedido', 'Abiertos');
     expect(host.text).toContain('Revisa la transferencia');
 
-    await host.tap('Caja', 'Ya cayó', 'Abiertos');
+    await openOrder(host, 1);
+    await host.tap('Ya cayó');
     expect(host.text).toContain('Pagado');
+    expect(host.text).not.toContain('Ya cayó');
   });
 
   it('dos toques seguidos al mismo billete cuentan como dos', async () => {
@@ -231,7 +252,7 @@ describe('Mostrador', () => {
     await host.settle();
 
     expect(host.shop.state.orders[0].status).toBe('ready');
-    expect(host.text).toContain('Listo para entregar');
+    expect(host.text).toContain('Listos para entregar 1');
   });
 
   it('con pantalla de cocina, el mostrador no marca lo que falta preparar', async () => {
@@ -398,6 +419,18 @@ async function openOrder(host: ShopHost, folio: number): Promise<void> {
 
 describe('Mostrador en celular', () => {
   useNarrowScreen();
+
+  it('el pedido sale en una hoja, y al cerrarla se regresa a la lista', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    await host.tap('Papas preparadas', 'Cobrar $40', 'Exacto');
+    await host.tap('Enviar a cocina', 'Siguiente pedido', 'Abiertos');
+    await openOrder(host, 1);
+    expect(host.app.page.querySelector('dialog[open]')?.textContent).toContain('Pedido 1');
+
+    await host.tap('Cerrar');
+    expect(host.app.page.querySelector('app-order-detail')).toBeNull();
+  });
 
   it('tres productos en efectivo se cobran en 10 toques o menos', async () => {
     const host = await ShopHost.open();

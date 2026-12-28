@@ -48,7 +48,7 @@ const done = (itemId: string): Change => ({
 async function openEdit(...more: readonly Change[]): Promise<ShopHost> {
   const host = await ShopHost.open();
   await host.fromCounter(...PAID, ...more);
-  await host.tap('Abiertos', 'Editar');
+  await host.tap('Abiertos', 'Ver pedido', 'Editar');
   return host;
 }
 
@@ -86,7 +86,7 @@ describe('Editar un pedido enviado', () => {
     const [corn, , water] = orderOf(host).items;
     expect(corn).toMatchObject({ previousSummary: 'Chico', unitPrice: 75 });
     expect(water).toMatchObject({ productName: 'Agua fresca', addedLater: true });
-    expect(host.text).toContain('Falta cobrar $40.50');
+    expect(host.text).toContain('Debe $40.50');
 
     await host.fromCounter(done('elote'), done('papas'), done(water.id));
     expect(host.text).toContain('Cobrar y entregar');
@@ -124,7 +124,7 @@ describe('Editar un pedido enviado', () => {
     );
     const host = await ShopHost.open({ staffId: '@cashier', state: { people } });
     await host.fromCounter(...PAID);
-    await host.tap('Abiertos', 'Editar');
+    await host.tap('Abiertos', 'Ver pedido', 'Editar');
     await takeOff(host, 'Papas preparadas');
     await host.tap('Guardar');
     expect(host.text).toContain('El dinero lo devuelve Ana o Luis, desde Abiertos.');
@@ -189,7 +189,7 @@ describe('Editar un pedido enviado', () => {
     };
     const host = await ShopHost.open({ state: { catalog } });
     await host.fromCounter(...PAID);
-    await host.tap('Abiertos', 'Editar');
+    await host.tap('Abiertos', 'Ver pedido', 'Editar');
     await tapLine(host, 'Elote en vaso');
     await host.tap('Grande', 'Listo');
 
@@ -219,7 +219,7 @@ describe('Editar un pedido enviado', () => {
 
   it('los cambios siguen ahí al ir a otra pantalla, y descartarlos se puede deshacer', async () => {
     const host = await openEdit();
-    await host.tap('Agua fresca', 'Caja', 'Abiertos', 'Editar');
+    await host.tap('Agua fresca', 'Caja', 'Abiertos', 'Ver pedido', 'Editar');
     expect(host.text).toContain('Total $115.50');
 
     await host.tap('Descartar');

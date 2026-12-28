@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { formatMoney, isActive, Order, OrderNumberPipe } from 'shared';
 import { ItemPhoto } from '../../shop/item-photo';
 import { minutesSince } from '../../shop/minutes';
@@ -16,56 +15,66 @@ const STEP_NAMES: Readonly<Record<OrderStep, string>> = {
   make: 'Ya está listo',
 };
 
-/** Un pedido de Abiertos: se reconoce por número, nombre y fotos. */
+/** Un pedido de Abiertos: se reconoce por número, nombre y fotos. Se toca completo para verlo; aparte, lo que sigue. */
 @Component({
   selector: 'app-order-card',
-  imports: [ItemPhoto, OrderNumberPipe, RouterLink],
+  imports: [ItemPhoto, OrderNumberPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './order-card.css',
   template: `
     <article [class.ready]="order().status === 'ready'">
-      <header>
-        <strong class="folio">{{ order() | orderNumber }}</strong>
-        <span class="who">
-          <b>{{ order().customerName || 'Sin nombre' }}</b>
-          <small>{{ situation() }}</small>
+      <button
+        type="button"
+        class="key open"
+        [attr.aria-current]="selected() ? 'true' : null"
+        (click)="opened.emit()"
+      >
+        <span class="hidden">
+          Ver pedido {{ order() | orderNumber }} de {{ order().customerName || 'Sin nombre' }}
         </span>
-        @if (late()) {
-          <span class="tag late">Tarde</span>
-        }
-      </header>
-      <ul>
-        @for (item of photos(); track item.id) {
-          <li>
-            <app-item-photo [class.done]="item.doneAt !== null" [item]="item" />
-            <span class="hidden">{{ item.productName }}</span>
-          </li>
-        }
-        @if (more() > 0) {
-          <li class="more">+{{ more() }}</li>
-        }
-      </ul>
-      <p class="money">
-        <span>{{ money(order().total ?? 0) }}</span>
-        @if (balance() > 0) {
-          <span class="tag due">Falta cobrar {{ money(balance()) }}</span>
-        } @else if (balance() < 0) {
-          <span class="tag due">Devuelve {{ money(-balance()) }}</span>
-        } @else if (toReview()) {
-          <span class="tag due">Revisa la transferencia</span>
-        } @else {
-          <span class="tag">Pagado</span>
-        }
-      </p>
-      <div class="actions">
-        <button type="button" class="button" (click)="opened.emit()">Ver pedido</button>
-        @if (canEdit()) {
-          <a class="button" [routerLink]="['/mostrador/editar', order().id]">Editar</a>
-        }
+      </button>
+      <div class="inside">
+        <header>
+          <strong class="folio">{{ order() | orderNumber }}</strong>
+          <span class="who">
+            <b>{{ order().customerName || 'Sin nombre' }}</b>
+            <small>{{ situation() }}</small>
+          </span>
+          @if (late()) {
+            <span class="tag late">Tarde</span>
+          }
+        </header>
+        <div class="summary">
+          <ul>
+            @for (item of photos(); track item.id) {
+              <li>
+                <app-item-photo [class.done]="item.doneAt !== null" [item]="item" />
+                <span class="hidden">{{ item.productName }}</span>
+              </li>
+            }
+            @if (more() > 0) {
+              <li class="more">+{{ more() }}</li>
+            }
+          </ul>
+          <p class="money">
+            {{ money(order().total ?? 0) }}
+            @if (balance() > 0) {
+              <span class="tag due">
+                {{ balance() === order().total ? 'Falta cobrar' : 'Debe ' + money(balance()) }}
+              </span>
+            } @else if (balance() < 0) {
+              <span class="tag due">Devuelve {{ money(-balance()) }}</span>
+            } @else if (toReview()) {
+              <span class="tag due">Revisa la transferencia</span>
+            } @else {
+              <span class="tag">Pagado</span>
+            }
+          </p>
+        </div>
         @if (step(); as next) {
           <button
             type="button"
-            class="button"
+            class="button next"
             [class.button-primary]="next === 'deliver' || next === 'charge-deliver'"
             [disabled]="busy()"
             (click)="advanced.emit(next)"
@@ -80,6 +89,9 @@ const STEP_NAMES: Readonly<Record<OrderStep, string>> = {
 export class OrderCard {
   readonly order = input.required<Order>();
   readonly busy = input(false);
+
+  /** El que se está viendo a un lado. */
+  readonly selected = input(false);
   readonly opened = output();
   readonly advanced = output<OrderStep>();
 
@@ -93,7 +105,7 @@ export class OrderCard {
     return active.length > 0 ? active : this.order().items;
   });
   protected readonly photos = computed(() =>
-    this.items().slice(0, this.items().length > 5 ? 4 : 5),
+    this.items().slice(0, this.items().length > 4 ? 3 : 4),
   );
   protected readonly more = computed(() => this.items().length - this.photos().length);
   private readonly minutes = computed(() => minutesSince(this.order().createdAt, this.shop.time()));
@@ -102,12 +114,17 @@ export class OrderCard {
       this.order().status === 'open' &&
       this.minutes() >= (this.shop.state()?.business.lateMinutes ?? Infinity),
   );
+  private readonly sinceReady = computed(() => {
+    const readyAt = this.order().readyAt;
+    const minutes = readyAt === null ? 0 : minutesSince(readyAt, this.shop.time());
+    return minutes === 0 ? 'ahora mismo' : `hace ${String(minutes)} min`;
+  });
   protected readonly situation = computed(() => {
     const order = this.order();
     switch (order.status) {
       case 'ready':
         // Aunque pidió el aviso, su teléfono no lo recibió: hay que llamarlo por su nombre.
-        return order.noticeFailed ? 'Listo · No le llegó el aviso' : 'Listo para entregar';
+        return order.noticeFailed ? 'Listo · No le llegó el aviso' : `Listo ${this.sinceReady()}`;
       case 'delivered':
         return 'Ya se entregó';
       case 'cancelled':
@@ -129,9 +146,4 @@ export class OrderCard {
   );
   protected readonly step = computed(() => nextStep(this.order(), this.marksHere()));
   protected readonly stepNames = STEP_NAMES;
-  protected readonly canEdit = computed(
-    () =>
-      (this.order().status === 'open' || this.order().status === 'ready') &&
-      this.shop.can('edit_orders'),
-  );
 }

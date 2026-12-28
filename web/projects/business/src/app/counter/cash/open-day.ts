@@ -32,7 +32,7 @@ import { CashCounter } from './cash-counter';
     }
 
     .counting {
-      max-width: 860px;
+      max-width: 1080px;
     }
 
     h1 {
@@ -66,6 +66,30 @@ import { CashCounter } from './cash-counter';
 
     .total {
       font: 400 44px/1.1 var(--font-display);
+    }
+
+    @media (max-width: 599px) {
+      section {
+        padding: 20px 16px;
+      }
+
+      h1 {
+        font-size: 31px;
+      }
+
+      .foot {
+        margin-bottom: -20px;
+        padding-bottom: 20px;
+      }
+
+      .foot .button {
+        flex: 1 1 150px;
+        min-height: 62px;
+      }
+
+      .total {
+        font-size: 30px;
+      }
     }
   `,
   template: `
