@@ -9,6 +9,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import {
   CashCountLine,
+  cleanText,
   dayLabel,
   DayTotals,
   expectedForDay,
@@ -204,7 +205,7 @@ export class ClosingPage {
           countedCard: this.countedCard() ?? 0,
           countedTransfer: this.countedTransfer() ?? 0,
           leftForNext: this.left() ?? 0,
-          differenceReason: this.matches() ? null : this.reason().trim(),
+          differenceReason: this.matches() ? null : cleanText(this.reason()),
           counts,
           offline: this.shop.unconfirmed(),
         },

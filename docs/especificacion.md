@@ -285,7 +285,7 @@ Cancelar todo el pedido también pide motivo: "Ya no lo quiso", "Tardó mucho", 
 
 **Durante el día:** "Sacar dinero" y "Meter dinero", con motivo de botón: "Pago a proveedor", "Hielo o insumos", "Retiro del dueño", "Cambio" u "Otro". Al meter dinero los motivos son "Cambio", "Lo puso el dueño" u "Otro". "Registrar compra" anota qué llegó y saca de la caja lo que costó, en un solo paso (sección 7).
 
-**"Otro" está en todas las listas de motivos.** Al tocarlo se abre un campo para escribirlo con sus palabras, hasta 200 letras. Se guarda tal cual y así aparece en el corte.
+**"Otro" está en todas las listas de motivos.** Al tocarlo se abre un campo para escribirlo con sus palabras, hasta 200 letras. Se guarda con sus palabras y así aparece en el corte. Los saltos de línea, tabuladores y espacios de sobra se quitan solos, igual que en el nombre del cliente: un texto pegado nunca detiene una venta.
 
 **Hacer corte:**
 

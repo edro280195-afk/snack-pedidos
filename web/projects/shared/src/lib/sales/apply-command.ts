@@ -23,6 +23,7 @@ import {
 import { compareArrival, nextFolio } from './queue-rules';
 import { Checked, isRejected, RejectionCode } from './rejections';
 import { Catalog, ItemOption, Order, Person, ShopState } from './state';
+import { cleanText } from './text';
 
 export interface CommandOutcome {
   /** El mismo estado de antes si no se pudo. */
@@ -64,12 +65,12 @@ function tryCommand(state: ShopState, command: Command, device: DeviceRole): Che
     case 'day.open':
       return openDay(state, command.payload, actor);
     case 'day.close': {
-      const reason = clean(command.payload.differenceReason);
+      const reason = cleanText(command.payload.differenceReason);
       const seesDifference = person.permissions.includes('see_difference');
       return closeDay(state, command.payload, reason, seesDifference, actor);
     }
     case 'cash.move':
-      return moveCash(state, command.payload, clean(command.payload.reason), actor);
+      return moveCash(state, command.payload, cleanText(command.payload.reason), actor);
     case 'order.create':
       return createOrder(state, command.payload, actor);
     case 'order.addItems': {
@@ -92,7 +93,7 @@ function tryCommand(state: ShopState, command: Command, device: DeviceRole): Che
         undoDeliver(order, openDayId, at),
       );
     case 'order.cancel': {
-      const reason = clean(command.payload.reason);
+      const reason = cleanText(command.payload.reason);
       return changeOrder(state, command.payload.orderId, (order) => cancelOrder(order, reason, at));
     }
     case 'order.undoCancel':
@@ -113,7 +114,7 @@ function tryCommand(state: ShopState, command: Command, device: DeviceRole): Che
     }
     case 'item.cancel': {
       const { orderId, itemId } = command.payload;
-      const reason = clean(command.payload.reason);
+      const reason = cleanText(command.payload.reason);
       const canRefund = person.permissions.includes('refund');
       return changeOrder(state, orderId, (order) =>
         cancelItem(order, itemId, reason, canRefund, openDayId, at),
@@ -129,7 +130,7 @@ function tryCommand(state: ShopState, command: Command, device: DeviceRole): Che
     }
     case 'request.resolve': {
       const { orderId, itemId, accepted } = command.payload;
-      const reason = clean(command.payload.reason);
+      const reason = cleanText(command.payload.reason);
       return changeOrder(state, orderId, (order) =>
         resolveRequest(order, itemId, accepted, reason, at),
       );
@@ -191,7 +192,7 @@ function createOrder(
     salesDayId: day.id,
     folio: taken ? nextFolio(day.id, state.orders) : payload.folio,
     folioLetter: letter,
-    customerName: clean(payload.customerName),
+    customerName: cleanText(payload.customerName),
     status: 'open',
     publicToken: payload.publicToken,
     revision: 0,
@@ -334,7 +335,3 @@ function readPayment(payment: PaymentPayload): NewPayment {
 }
 
 /** Quita espacios de sobra. Vacío es lo mismo que no haber escrito nada. */
-function clean(text: string | null | undefined): string | null {
-  const trimmed = text?.trim() ?? '';
-  return trimmed === '' ? null : trimmed;
-}

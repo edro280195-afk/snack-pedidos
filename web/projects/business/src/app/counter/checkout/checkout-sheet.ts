@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { formatMoney, nextFolio, orderNumber, Sheet } from 'shared';
+import { cleanText, formatMoney, nextFolio, orderNumber, Sheet } from 'shared';
 import { newPublicToken } from '../../customer-url';
 import { ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
@@ -246,7 +246,7 @@ export class CheckoutSheet {
       const salesDayId = state?.day?.id ?? '';
       const folio = nextFolio(salesDayId, state?.orders ?? []);
       const folioLetter = this.shop.folioLetter();
-      const name = this.customerName().trim();
+      const name = cleanText(this.customerName());
       const token = newPublicToken();
       const results = await this.shop.send({
         type: 'order.create',
@@ -256,7 +256,7 @@ export class CheckoutSheet {
           folio,
           folioLetter,
           publicToken: token,
-          customerName: name || null,
+          customerName: name,
           items: this.draft.lines().map((line) => ({
             itemId: line.id,
             productId: line.product.id,
@@ -268,7 +268,7 @@ export class CheckoutSheet {
       });
       this.sent.set({
         number: orderNumber({ folio: results.at(0)?.folio ?? folio, folioLetter }),
-        name,
+        name: name ?? '',
         change: totalChange(parts),
         token,
       });

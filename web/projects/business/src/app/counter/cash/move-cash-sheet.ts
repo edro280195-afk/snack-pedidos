@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { formatMoney, hasCashFor, isPositiveAmount, REJECTIONS, Sheet } from 'shared';
+import { cleanText, formatMoney, hasCashFor, isPositiveAmount, REJECTIONS, Sheet } from 'shared';
 import { ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
@@ -142,7 +142,7 @@ export class MoveCashSheet {
         payload: {
           movementId: crypto.randomUUID(),
           kind,
-          reason: this.reason().trim(),
+          reason: cleanText(this.reason()) ?? '',
           amount,
           offline: this.shop.unconfirmed(),
         },

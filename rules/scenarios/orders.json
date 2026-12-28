@@ -812,6 +812,37 @@
   },
 
   {
+    "name": "Un nombre pegado con tabuladores y saltos se limpia y la venta entra",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:01:10",
+        "type": "order.create",
+        "payload": {
+          "orderId": "@o2",
+          "salesDayId": "@day",
+          "folio": 2,
+          "customerName": " José\tLuis\r\n  323\u0000 ",
+          "items": [
+            {
+              "itemId": "@i9",
+              "productId": "@water",
+              "optionIds": [],
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        { "folio": 1 },
+        { "folio": 2, "customerName": "José Luis 323" }
+      ]
+    }
+  },
+
+  {
     "name": "Un pedido que no existe",
     "setup": ["day"],
     "steps": [

@@ -36,6 +36,7 @@ export { DRAWINGS } from './lib/product-photo/drawings';
 export type { Drawing } from './lib/product-photo/drawings';
 export { PHOTO_WIDTHS, ProductPhoto } from './lib/product-photo/product-photo';
 export { applyCommand } from './lib/sales/apply-command';
+export { cleanText } from './lib/sales/text';
 export type { CommandOutcome } from './lib/sales/apply-command';
 export { workedMinutes, workingSince } from './lib/sales/attendance-rules';
 export { expectedTotals, sameTotals } from './lib/sales/cash-rules';

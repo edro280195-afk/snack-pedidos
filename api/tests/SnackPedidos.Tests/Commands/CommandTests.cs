@@ -71,7 +71,7 @@ public sealed class CommandTests(ApiHost api) : IClassFixture<ApiHost>
             ("payment.add", Json(new { orderId, paymentId = Guid.CreateVersion7(), kind = "payment", method = "cash", amount = "50" })),
             ("payment.add", JsonNode.Parse($$"""{"orderId":"{{orderId}}","paymentId":"{{Guid.CreateVersion7()}}","kind":"payment","method":"cash","amount":1e40}""")),
             ("item.setDone", Json(new { orderId, itemId })),
-            ("order.cancel", Json(new { orderId, reason = "Error\u0000" })),
+            ("order.cancel", Json(new { orderId, reason = new string('a', 500) })),
         ];
         foreach (var (type, payload) in cases)
         {
