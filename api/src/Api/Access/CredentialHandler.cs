@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SnackPedidos.Api.Customers;
+using SnackPedidos.Api.Platform;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
@@ -41,8 +42,9 @@ public sealed class CredentialHandler(
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         // La página del cliente nunca usa la sesión del negocio. Si el dueño de una tienda abre el pedido de otra en el
-        // mismo navegador, manda el enlace.
-        if (Request.Path.StartsWithSegments(CustomerEndpoints.BasePath) || Request.Path.StartsWithSegments(OrderHub.Path))
+        // mismo navegador, manda el enlace. El panel de plataforma tampoco: tiene la suya.
+        if (Request.Path.StartsWithSegments(CustomerEndpoints.BasePath) || Request.Path.StartsWithSegments(OrderHub.Path)
+            || Request.Path.StartsWithSegments(PlatformEndpoints.BasePath))
         {
             return AuthenticateResult.NoResult();
         }
@@ -139,7 +141,10 @@ public sealed class CredentialHandler(
                 entity.Timezone,
                 entity.PinEnabled,
                 entity.CashierCanRefund,
-                entity.CashierSeesDifference))
+                entity.CashierSeesDifference,
+                new PlanState(entity.PlanStatus, entity.TrialEndsAt, entity.PaidUntil, entity.Timezone),
+                entity.PracticeEndedAt == null,
+                entity.OnboardingStep))
             .SingleAsync(cancellationToken);
 
     private static async Task<AccessDevice?> LoadDeviceAsync(

@@ -1,0 +1,279 @@
+<header><h1>Reportes</h1></header>
+
+@if (page(); as page) {
+  @if (page.isPractice && !page.hasAny) {
+    <p class="empty">
+      Estás practicando, y lo que haces en práctica no cuenta aquí. Tus reportes comienzan cuando
+      empieces a vender de verdad.
+    </p>
+    @if (isOwner()) {
+      <a class="button" routerLink="/administrar/ajustes/plan">Ver mi plan</a>
+    }
+  } @else if (!page.hasAny) {
+    <p class="empty">Aún no hay ventas. Cuando abras tu caja, aquí verás cómo te fue.</p>
+  } @else {
+    <nav class="tabs" aria-label="Periodo">
+      @for (tab of tabs(); track tab.period) {
+        <button
+          type="button"
+          class="button"
+          [class.active]="tab.period === period()"
+          [attr.aria-pressed]="tab.period === period()"
+          (click)="show(tab.period)"
+        >
+          {{ tab.name }}
+        </button>
+      }
+    </nav>
+    @if (heading(); as heading) {
+      <div class="period">
+        <h2 aria-live="polite">{{ heading.name }}</h2>
+        @if (heading.moves) {
+          <button type="button" class="button" [disabled]="!heading.hasPrevious" (click)="move(-1)">
+            <al-icon name="back" [size]="20" /> Anterior
+          </button>
+          <button type="button" class="button" [disabled]="!heading.hasNext" (click)="move(1)">
+            Siguiente <al-icon name="next" [size]="20" />
+          </button>
+        }
+      </div>
+    }
+
+    @if (report.error()) {
+      <p role="alert">No pudimos cargar este reporte.</p>
+      <button type="button" class="button" (click)="report.reload()">Reintentar</button>
+    } @else {
+      <div class="results" [class.loading]="report.isLoading()">
+        @if (page.isEmpty) {
+          <p class="empty">No hubo ventas.</p>
+        } @else {
+          <dl class="summary">
+            <div class="sales">
+              <dt>Venta</dt>
+              <dd>{{ page.sales }}</dd>
+            </div>
+            <div>
+              <dt>Pedidos</dt>
+              <dd>{{ page.orders }}</dd>
+            </div>
+            @if (page.wait) {
+              <div>
+                <dt>Espera típica</dt>
+                <dd>{{ page.wait }}</dd>
+              </div>
+            }
+            @if (page.added) {
+              <div>
+                <dt>De lo que agregaron después</dt>
+                <dd>{{ page.added }}</dd>
+              </div>
+            }
+          </dl>
+
+          <div class="cards">
+            <article>
+              <h3>Cobrado</h3>
+              <ul>
+                @for (method of page.methods; track method.name) {
+                  <li>
+                    <span>{{ method.name }}</span> <strong>{{ method.amount }}</strong>
+                  </li>
+                }
+                <li>
+                  <span>Total</span> <strong>{{ page.collected }}</strong>
+                </li>
+              </ul>
+            </article>
+
+            <article>
+              <h3>Más vendidos</h3>
+              @if (page.products.length > 0) {
+                <app-bar-table
+                  caption="Productos más vendidos"
+                  [headings]="['Producto', 'Vendidos', 'Venta']"
+                  [rows]="topOf(page.products, showingAll())"
+                />
+                @if (page.products.length > 5) {
+                  <button
+                    type="button"
+                    class="link"
+                    [attr.aria-expanded]="showingAll()"
+                    (click)="showingAll.set(!showingAll())"
+                  >
+                    {{ showingAll() ? 'Ver solo 5' : 'Ver los ' + page.products.length }}
+                  </button>
+                }
+              } @else {
+                <p>Nada todavía.</p>
+              }
+            </article>
+
+            <article>
+              <h3>Pedidos por hora</h3>
+              @if (page.busiest) {
+                <p class="soft">{{ page.busiest }}</p>
+              }
+              <app-bar-table
+                caption="Pedidos por hora"
+                [headings]="['Hora', 'Pedidos']"
+                [rows]="page.hours"
+              />
+            </article>
+
+            <article>
+              <h3>Cortes</h3>
+              <ul>
+                @for (day of page.days; track day.id) {
+                  <li>
+                    <a [routerLink]="['/administrar/cortes', day.id]">
+                      <strong>{{ day.name }}</strong>
+                      <small>{{ day.detail }}</small>
+                      @if (day.reason) {
+                        <small>{{ day.reason }}</small>
+                      }
+                    </a>
+                    @if (day.result; as result) {
+                      <span class="tag" [class]="result.kind">{{ result.text }}</span>
+                    } @else {
+                      <span class="tag">Abierto</span>
+                    }
+                  </li>
+                }
+              </ul>
+            </article>
+
+            <article>
+              <h3>Entradas y salidas de caja</h3>
+              <ul>
+                @for (movement of page.movements; track $index) {
+                  <li>
+                    <span>
+                      <strong>{{ movement.reason }}</strong>
+                      <small>{{ movement.detail }}</small>
+                    </span>
+                    <strong>{{ movement.amount }}</strong>
+                  </li>
+                } @empty {
+                  <li>Ninguna.</li>
+                }
+              </ul>
+            </article>
+
+            <article>
+              <h3>Cancelado y merma</h3>
+              @for (group of page.cancels; track group.title) {
+                @if (group.rows.length > 0) {
+                  <h4>{{ group.title }}</h4>
+                  <ul>
+                    @for (row of group.rows; track $index) {
+                      <li>
+                        <span>
+                          <strong>{{ row.name }}</strong>
+                          <small>{{ row.detail }}</small>
+                        </span>
+                        @if (row.waste) {
+                          <span class="tag attention">{{ row.waste }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+              }
+              @if (page.cancels[0].rows.length === 0) {
+                <p>Nada cancelado.</p>
+              }
+            </article>
+
+            @if (page.supplies.length > 0) {
+              <article>
+                <h3>Insumos</h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Insumo</th>
+                      <th scope="col" class="number">Calculado</th>
+                      <th scope="col" class="number">Contado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (supply of page.supplies; track supply.id) {
+                      <tr>
+                        <th scope="row">{{ supply.name }}</th>
+                        <td class="number">{{ supply.used }}</td>
+                        <td class="number">{{ supply.counted }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </article>
+            }
+
+            @if (page.staff.length > 0) {
+              <article>
+                <h3>Horas del personal</h3>
+                <ul>
+                  @for (person of page.staff; track person.id) {
+                    <li>
+                      <span>
+                        <strong>{{ person.name }}</strong>
+                        <small>{{ person.detail }}</small>
+                      </span>
+                      <strong>{{ person.hours }}</strong>
+                    </li>
+                  }
+                </ul>
+              </article>
+            }
+
+            @if (page.notices || page.offline) {
+              <article>
+                <h3>Avisos y conexión</h3>
+                <ul>
+                  @if (page.notices; as notices) {
+                    <li>
+                      <span>{{ notices.sent }} a tus clientes</span>
+                      @if (notices.failed) {
+                        <span class="tag attention">{{ notices.failed }}</span>
+                      }
+                    </li>
+                  }
+                  @if (page.offline) {
+                    <li>
+                      <span>Sin internet</span> <strong>{{ page.offline }}</strong>
+                    </li>
+                  }
+                </ul>
+              </article>
+            }
+          </div>
+
+          <section class="downloads" aria-labelledby="descargar">
+            <h3 id="descargar">Descargar para Excel</h3>
+            @if (canDownload) {
+              <app-problem-note [message]="action.problem()" />
+              <div>
+                @for (file of files; track file.kind) {
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="action.busy()"
+                    (click)="download(file, page.range)"
+                  >
+                    {{ file.name }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <p>Entra desde el navegador de tu celular o computadora para descargarlo.</p>
+            }
+          </section>
+        }
+      </div>
+    }
+  }
+} @else if (report.error()) {
+  <p>No pudimos cargar tus reportes.</p>
+  <button type="button" class="button" (click)="report.reload()">Reintentar</button>
+} @else {
+  <p role="status">Cargando…</p>
+}

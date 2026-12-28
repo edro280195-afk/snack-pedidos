@@ -117,7 +117,8 @@ main > ul {
   }
 
   .line {
-    flex: 1;
+    flex: 1 0 auto;
+    white-space: nowrap;
   }
 }
 

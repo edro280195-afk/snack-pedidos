@@ -19,7 +19,16 @@ public sealed record AccessPerson(
 public sealed record AccessDevice(Guid Id, string Name, DeviceRole Role, string? Letter);
 
 public sealed record AccessBusiness(
-    Guid Id, string Name, string Slug, string Timezone, bool PinEnabled, bool CashierCanRefund, bool CashierSeesDifference);
+    Guid Id,
+    string Name,
+    string Slug,
+    string Timezone,
+    bool PinEnabled,
+    bool CashierCanRefund,
+    bool CashierSeesDifference,
+    PlanState Plan,
+    bool IsPractice,
+    int OnboardingStep);
 
 /// <summary>Quién llama, desde qué equipo y de qué negocio. Todo sale de las credenciales, nunca de lo que mande el cliente.</summary>
 public sealed class CurrentAccess
@@ -29,6 +38,8 @@ public sealed class CurrentAccess
     public AccessPerson? Person { get; private set; }
 
     public Guid BusinessId => Business?.Id ?? throw new InvalidOperationException("Esta operación necesita un negocio.");
+
+    public AccessBusiness RequiredBusiness => Business ?? throw new InvalidOperationException("Esta operación necesita un negocio.");
 
     public AccessPerson RequiredPerson => Person ?? throw new InvalidOperationException("Esta operación necesita una persona.");
 

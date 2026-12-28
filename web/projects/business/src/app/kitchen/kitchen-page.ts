@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { Icon, Order, OrderItem, orderNumber } from 'shared';
 import { readProblem } from '../api/problem';
 import { PersonChip } from '../session/person-chip';
+import { PracticeStrip } from '../ui/practice-strip';
 import { ConnectionBar } from '../shop/connection-bar';
 import { openShop } from '../shop/open-shop';
 import { RequestList } from '../shop/request-list';
@@ -36,6 +37,7 @@ import { soundFor, Ticket, ticketsFor } from './tickets';
     ConnectionBar,
     Icon,
     PersonChip,
+    PracticeStrip,
     RequestList,
     RouterLink,
     ShopCover,

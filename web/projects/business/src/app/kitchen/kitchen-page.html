@@ -55,6 +55,7 @@
   <app-person-chip />
 </header>
 
+<app-practice-strip [practicing]="shop.practicing()" />
 <app-connection-bar screen="kitchen" [atCounter]="atCounter()" />
 
 @if (shop.state(); as state) {

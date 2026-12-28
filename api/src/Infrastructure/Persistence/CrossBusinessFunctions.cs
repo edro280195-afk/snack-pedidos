@@ -115,6 +115,39 @@ public static class CrossBusinessFunctions
         AllowOnlyRuntime(migration, "forget_customers()");
     }
 
+    /// <summary>
+    /// La lista de negocios del panel de plataforma. Exige la sesión vigente de quien administra, revisada aquí mismo: ni
+    /// un error de la app podría enseñársela a una tienda. No dice nada de pedidos, clientes ni dinero.
+    /// </summary>
+    public static void CreateForPlatform(MigrationBuilder migration)
+    {
+        migration.Sql(
+            """
+            CREATE FUNCTION platform_businesses(p_session_hash text, p_now timestamptz)
+            RETURNS TABLE (
+                id uuid, name text, slug text, timezone text, plan_status text, trial_ends_at timestamptz,
+                paid_until timestamptz, created_at timestamptz, last_seen_at timestamptz)
+            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+            AS $$
+                SELECT b.id, b.name, b.slug, b.timezone, b.plan_status, b.trial_ends_at, b.paid_until, b.created_at,
+                       greatest(
+                           (SELECT max(d.last_seen_at) FROM public.device d WHERE d.business_id = b.id),
+                           (SELECT max(u.created_at) FROM public.user_session u WHERE u.business_id = b.id))
+                FROM public.business b
+                WHERE EXISTS (
+                    SELECT 1 FROM public.platform_session s
+                    JOIN public.app_user a ON a.id = s.user_id
+                    WHERE s.token_hash = p_session_hash AND s.revoked_at IS NULL AND s.expires_at > p_now
+                      AND a.is_platform_admin AND NOT a.must_change_password AND s.created_at >= a.password_changed_at)
+                ORDER BY b.name, b.id
+            $$;
+            """);
+        AllowOnlyRuntime(migration, "platform_businesses(text, timestamptz)");
+    }
+
+    public static void DropForPlatform(MigrationBuilder migration) =>
+        migration.Sql("DROP FUNCTION platform_businesses(text, timestamptz);");
+
     public static void DropForCustomers(MigrationBuilder migration)
     {
         migration.Sql("DROP FUNCTION forget_customers();");

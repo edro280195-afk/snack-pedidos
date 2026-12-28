@@ -10,7 +10,7 @@ using SnackPedidos.Infrastructure.Platform;
 
 namespace SnackPedidos.Admin;
 
-/// <summary>Altas y emergencias. Usa la conexión de migraciones porque busca negocios por su enlace, sin pertenecer a ninguno.</summary>
+/// <summary>Altas y emergencias. Lo de todos los días se hace en el panel de plataforma.</summary>
 internal static class PlatformCommands
 {
     private const string DefaultOwnerName = "Dueño";
@@ -55,14 +55,17 @@ internal static class PlatformCommands
     public static async Task ShowStatusAsync(IConfiguration configuration, CommandOptions options, CancellationToken cancellationToken)
     {
         await using var services = Build(configuration);
-        var status = await services.GetRequiredService<BusinessService>().GetStatusAsync(options.Required("--slug"), cancellationToken);
-        Console.WriteLine($"{status.Name} ({status.Slug})");
-        Console.WriteLine($"Plan:      {PlanName(status.Plan)}");
-        Console.WriteLine($"Prueba:    {Day(status.TrialEndsAt, status.Timezone)}");
-        Console.WriteLine($"Pagado al: {Day(status.PaidUntil, status.Timezone)}");
-        Console.WriteLine($"Dueños:    {string.Join(", ", status.OwnerUsernames)}");
-        Console.WriteLine($"Personas:  {status.People}");
-        Console.WriteLine($"Pantallas: {status.Devices}");
+        var businesses = services.GetRequiredService<BusinessService>();
+        var status = await businesses.ReadAsync(await businesses.FindAsync(options.Required("--slug"), cancellationToken), cancellationToken)
+            ?? throw new PlatformException("Ese negocio no existe.");
+        Console.WriteLine($"{status.Summary.Name} ({status.Summary.Slug})");
+        Console.WriteLine($"Plan:       {PlanName(status.Summary.Plan)}");
+        Console.WriteLine($"Cubierto:   {Day(status.Summary.LastDay)}");
+        Console.WriteLine($"Pagado al:  {Day(status.PaidUntil)}");
+        Console.WriteLine($"Se pausa:   {Day(status.Summary.PausesOn)}");
+        Console.WriteLine($"Dueños:     {string.Join(", ", status.Owners.Select(owner => owner.Username))}");
+        Console.WriteLine($"Personas:   {status.People}");
+        Console.WriteLine($"Pantallas:  {status.Devices}");
     }
 
     public static async Task PayPlanAsync(IConfiguration configuration, CommandOptions options, CancellationToken cancellationToken)
@@ -73,7 +76,9 @@ internal static class PlatformCommands
         }
 
         await using var services = Build(configuration);
-        await services.GetRequiredService<BusinessService>().RegisterPaymentAsync(options.Required("--slug"), until, cancellationToken);
+        var businesses = services.GetRequiredService<BusinessService>();
+        await businesses.RegisterPaymentAsync(
+            await businesses.FindAsync(options.Required("--slug"), cancellationToken), until, null, BusinessService.Console, cancellationToken);
         Console.WriteLine($"Pago registrado. El plan queda activo hasta el {until:yyyy-MM-dd}, incluido ese día.");
     }
 
@@ -86,8 +91,12 @@ internal static class PlatformCommands
         }
 
         await using var services = Build(configuration);
-        var token = await services.GetRequiredService<BusinessService>()
-            .CreateOwnerResetAsync(options.Required("--slug"), options.Required("--owner"), cancellationToken);
+        var businesses = services.GetRequiredService<BusinessService>();
+        var token = await businesses.CreateOwnerResetAsync(
+            await businesses.FindAsync(options.Required("--slug"), cancellationToken),
+            options.Required("--owner"),
+            BusinessService.Console,
+            cancellationToken);
         Console.WriteLine("Enlace de un solo uso. Vence en 1 hora:");
 
         // Después de # el navegador no lo manda a ningún servidor, así que no queda en registros.
@@ -109,10 +118,17 @@ internal static class PlatformCommands
             throw new InvalidOperationException($"{string.Join(' ', problems)} Ejecuta: database configure");
         }
 
+        var terms = PlanSettings.Read(configuration, problems);
+        if (problems.Count > 0)
+        {
+            throw new InvalidOperationException(string.Join(' ', problems));
+        }
+
         return new ServiceCollection()
             .AddSingleton(TimeProvider.System)
             .AddPersistence(connection!)
             .AddAccess(keys!)
+            .AddSingleton(terms)
             .AddSingleton<BusinessService>()
             .BuildServiceProvider();
     }
@@ -122,14 +138,11 @@ internal static class PlatformCommands
         PlanStatus.Practice => "en práctica",
         PlanStatus.Trial => "en prueba",
         PlanStatus.Active => "activo",
-        PlanStatus.PastDue => "vencido",
-        _ => "suspendido",
+        PlanStatus.PastDue => "vencido, en días de gracia",
+        _ => "en pausa",
     };
 
-    private static string Day(DateTimeOffset? instant, string timezone) =>
-        instant is { } value
-            ? TimeZoneInfo.ConvertTime(value, TimeZoneInfo.FindSystemTimeZoneById(timezone)).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
-            : "—";
+    private static string Day(DateOnly? day) => day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
 
     private static void ShowPassword(string username, string password)
     {

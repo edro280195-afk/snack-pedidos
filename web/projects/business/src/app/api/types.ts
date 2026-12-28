@@ -3,10 +3,12 @@ import type {
   Opening,
   OptionGroupKind,
   Permission,
+  PlanStatus,
   PurchaseLine,
   StaffRole,
   StockAlert,
   SupplyMeasure,
+  SupplyUnit,
 } from 'shared';
 
 /** Contrato con la API. Los nombres coinciden con los registros de C#. */
@@ -17,6 +19,8 @@ export interface MeBusiness {
   readonly slug: string;
   readonly timezone: string;
   readonly pinEnabled: boolean;
+  /** Todavía no toca "Empezar prueba". */
+  readonly isPractice: boolean;
 }
 
 export interface MeDevice {
@@ -43,6 +47,7 @@ export interface Me {
   readonly business: MeBusiness | null;
   readonly device: MeDevice | null;
   readonly person: MePerson | null;
+  readonly plan: MePlan | null;
 }
 
 export interface BusinessOption {
@@ -536,4 +541,171 @@ export interface OpeningHours {
   readonly today: string;
   readonly week: readonly WeekdayHours[];
   readonly specialDays: readonly SpecialDay[];
+}
+
+/** Pagos menos devoluciones. */
+export interface MoneyByMethod {
+  readonly cash: number;
+  readonly card: number;
+  readonly transfer: number;
+}
+
+/** Lo primero que ve el dueño: cómo va el día y qué lo necesita. */
+export interface TodayView {
+  /** El que está abierto o, si no hay, el último que se cerró. */
+  readonly day: TodayDay | null;
+  readonly stockAlerts: readonly StockAlert[];
+  readonly working: readonly PersonWorking[];
+}
+
+export interface TodayDay {
+  readonly id: string;
+  readonly labelDate: string;
+  readonly sequence: number;
+  readonly isPractice: boolean;
+  readonly openedAt: string;
+  readonly openedBy: string;
+  readonly closedAt: string | null;
+  readonly orders: number;
+  readonly sales: number;
+  readonly collected: MoneyByMethod;
+  /** Lo que todavía deben los pedidos. */
+  readonly pending: number;
+  readonly preparing: number;
+  readonly ready: number;
+}
+
+export interface PersonWorking {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string | null;
+  readonly role: StaffRole;
+  readonly since: string;
+}
+
+/** Días de venta, los dos incluidos. */
+export interface DayRange {
+  readonly from: string;
+  readonly to: string;
+}
+
+export interface ReportView extends DayRange {
+  /** El día de venta más reciente que cuenta. */
+  readonly latest: string;
+  /** El primero que cuenta. Vacío si todavía no hay ninguno. */
+  readonly first: string | null;
+  readonly trial: DayRange | null;
+  readonly isPractice: boolean;
+  readonly report: Report;
+  readonly noticesSent: number;
+  readonly noticesFailed: number;
+}
+
+export interface Report {
+  readonly orders: number;
+  readonly sales: number;
+  readonly addedItems: number;
+  readonly addedSales: number;
+  readonly typicalWaitMinutes: number | null;
+  readonly collected: MoneyByMethod;
+  readonly days: readonly ReportDay[];
+  readonly hours: readonly ReportHour[];
+  readonly products: readonly ReportProduct[];
+  readonly movements: readonly ReportMovement[];
+  readonly cancelsByReason: readonly ReportCancel[];
+  readonly cancelsByPerson: readonly ReportCancel[];
+  readonly supplies: readonly ReportSupply[];
+  readonly staff: readonly ReportPerson[];
+  readonly offlineMinutes: number;
+}
+
+export interface ReportDay {
+  readonly id: string;
+  readonly labelDate: string;
+  readonly sequence: number;
+  readonly openedAt: string;
+  readonly openedBy: string;
+  readonly closedAt: string | null;
+  readonly closedBy: string | null;
+  readonly orders: number;
+  readonly sales: number;
+  readonly collected: MoneyByMethod;
+  readonly expected: number | null;
+  readonly counted: number | null;
+  readonly differenceReason: string | null;
+}
+
+export interface ReportHour {
+  /** Hora de la tienda, de 0 a 23. */
+  readonly hour: number;
+  readonly orders: number;
+}
+
+export interface ReportProduct {
+  readonly productId: string;
+  readonly name: string;
+  readonly units: number;
+  readonly sales: number;
+}
+
+export interface ReportMovement {
+  readonly kind: 'in' | 'out';
+  readonly reason: string;
+  readonly times: number;
+  readonly amount: number;
+}
+
+export interface ReportCancel {
+  /** El motivo o la persona. Vacío si no se dijo. */
+  readonly name: string | null;
+  readonly orders: number;
+  readonly items: number;
+  /** Los que ya estaban hechos. */
+  readonly wasted: number;
+  readonly wastedAmount: number;
+}
+
+export interface ReportSupply {
+  readonly supplyId: string;
+  readonly name: string;
+  readonly unit: SupplyUnit;
+  readonly used: number;
+  /** Lo que se gastó según los conteos. Vacío si no se contó en esos días. */
+  readonly counted: number | null;
+}
+
+export interface ReportPerson {
+  readonly staffMemberId: string;
+  readonly name: string;
+  readonly shifts: number;
+  readonly minutes: number;
+  /** Asistencias sin salida: no suman horas. */
+  readonly incomplete: number;
+}
+
+/** En qué va el plan. Solo le llega al dueño que entró con su contraseña. */
+export interface MePlan {
+  readonly status: PlanStatus;
+  /** Último día cubierto. Vacío en práctica. */
+  readonly lastDay: string | null;
+  /** Desde este día no se puede abrir caja. */
+  readonly pausesOn: string | null;
+  /** Faltan tres días o menos. */
+  readonly endsSoon: boolean;
+  /** 0 si no ha empezado el arranque guiado, 7 si ya lo terminó. */
+  readonly onboardingStep: number;
+}
+
+export interface PlanView {
+  readonly status: PlanStatus;
+  readonly isPractice: boolean;
+  readonly lastDay: string | null;
+  readonly pausesOn: string | null;
+  readonly paidUntil: string | null;
+  readonly monthlyPrice: number;
+  readonly trialDays: number;
+  readonly graceDays: number;
+  readonly hasSamplePrices: boolean;
+  readonly hasProducts: boolean;
+  readonly hasOpenDay: boolean;
 }

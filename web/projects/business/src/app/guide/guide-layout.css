@@ -1,0 +1,111 @@
+:host {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100dvh;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 12px 24px;
+  background: var(--agua);
+  font-weight: 700;
+}
+
+.track {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+}
+
+.track span {
+  flex: 0 1 56px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--blanco);
+}
+
+.track .done {
+  background: var(--tinta);
+}
+
+main {
+  /* Aquí el botón principal es "Siguiente": lo que trae cada pantalla va con lo demás. */
+  --main-action-position: static;
+  --main-action-fill: var(--agua-suave);
+  --main-action-shadow: none;
+  --main-action-gap: 18px 0 0;
+
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
+
+h1 {
+  font-size: 40px;
+}
+
+.hint {
+  margin: 6px 0 24px;
+  font-size: 19px;
+}
+
+footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 12px 24px calc(12px + env(safe-area-inset-bottom));
+  border-top: 2px solid var(--linea);
+  background: var(--piso);
+}
+
+app-problem-note {
+  flex-basis: 100%;
+}
+
+footer .button-primary {
+  min-height: 68px;
+}
+
+@media (max-width: 599px) {
+  header {
+    padding: 10px 16px;
+  }
+
+  .track {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  header .button {
+    margin-left: auto;
+  }
+
+  .track span {
+    flex: 1;
+  }
+
+  main {
+    padding: 20px 16px 32px;
+  }
+
+  footer {
+    padding-inline: 16px;
+  }
+
+  footer .button {
+    padding-inline: 14px;
+  }
+
+  footer .button-primary {
+    flex: 1;
+  }
+}

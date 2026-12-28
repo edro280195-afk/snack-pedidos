@@ -8,7 +8,7 @@ import { OfflineAccess, Proof } from './offline-access';
 import { SafeStore } from './safe-store';
 import { startPath } from './start-path';
 
-const NOBODY: Me = { business: null, device: null, person: null };
+const NOBODY: Me = { business: null, device: null, person: null, plan: null };
 const STORED_AS = 'sesion';
 
 /** Cada cuánto se vuelve a intentar solo cuando no hay con qué seguir. En una tele nadie va a tocar "Reintentar". */

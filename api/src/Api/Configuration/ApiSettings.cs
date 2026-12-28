@@ -1,5 +1,7 @@
+using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Photos;
+using SnackPedidos.Infrastructure.Platform;
 using SnackPedidos.Infrastructure.Push;
 
 namespace SnackPedidos.Api.Configuration;
@@ -13,6 +15,7 @@ public sealed record ApiSettings(
     AccessKeys Keys,
     PhotoStorageSettings Photos,
     PushSettings Push,
+    PlanTerms Plan,
     string? ClientIpHeader)
 {
     public static ApiSettings Read(IConfiguration configuration)
@@ -52,10 +55,11 @@ public sealed record ApiSettings(
 
         var keys = AccessKeys.Read(name => configuration[name], problems);
         var photos = PhotoStorageSettings.Read(configuration, problems);
+        var plan = PlanSettings.Read(configuration, problems);
         var clientIpHeader = configuration["App:ClientIpHeader"] is { Length: > 0 } header ? header : null;
 
         return problems.Count == 0
-            ? new ApiSettings(connection!, origins, customerUrl!, keys!, photos!, new PushSettings(contactUrl!), clientIpHeader)
+            ? new ApiSettings(connection!, origins, customerUrl!, keys!, photos!, new PushSettings(contactUrl!), plan, clientIpHeader)
             : throw new InvalidOperationException(
                 "La API no puede arrancar:" + Environment.NewLine + string.Join(Environment.NewLine, problems.Select(problem => $"- {problem}")));
     }

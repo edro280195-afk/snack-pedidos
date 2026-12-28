@@ -5,6 +5,8 @@ import { filter, map } from 'rxjs';
 import { Icon, IconName, Sheet } from 'shared';
 import { Permission } from '../api/types';
 import { Session } from '../session/session';
+import { PlanNotice } from '../ui/plan-notice';
+import { PracticeStrip } from '../ui/practice-strip';
 
 interface Section {
   readonly path: string;
@@ -14,8 +16,10 @@ interface Section {
 }
 
 const SECTIONS: readonly Section[] = [
+  { path: '/administrar/hoy', name: 'Hoy', icon: 'sun', permission: 'see_reports' },
   { path: '/administrar/menu', name: 'Menú', icon: 'chips', permission: 'manage_operation' },
   { path: '/administrar/insumos', name: 'Insumos', icon: 'box', permission: 'manage_operation' },
+  { path: '/administrar/reportes', name: 'Reportes', icon: 'chart', permission: 'see_reports' },
   { path: '/administrar/cortes', name: 'Cortes', icon: 'cash', permission: 'see_reports' },
   { path: '/administrar/personal', name: 'Personal', icon: 'people', permission: 'see_reports' },
   { path: '/administrar/horario', name: 'Horario', icon: 'clock', permission: 'manage_operation' },
@@ -33,7 +37,7 @@ const PHONE_BUTTONS = 5;
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, Icon, Sheet],
+  imports: [Icon, PlanNotice, PracticeStrip, RouterLink, RouterLinkActive, RouterOutlet, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './admin-layout.css',
   template: `
@@ -61,7 +65,13 @@ const PHONE_BUTTONS = 5;
       }
     </nav>
     <a class="home" routerLink="/"><al-icon name="back" [size]="26" /> Inicio</a>
-    <main><router-outlet /></main>
+    <div class="content">
+      <app-practice-strip [practicing]="session.business()?.isPractice === true" />
+      <main>
+        <app-plan-notice />
+        <router-outlet />
+      </main>
+    </div>
     @if (showingMore()) {
       <al-sheet heading="Más" (closed)="showingMore.set(false)">
         <div class="options">

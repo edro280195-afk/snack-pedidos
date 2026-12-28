@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { filter, map } from 'rxjs';
 import { Icon } from 'shared';
 import { PersonChip } from '../session/person-chip';
+import { PracticeStrip } from '../ui/practice-strip';
 import { Session } from '../session/session';
 import { ConnectionBar } from '../shop/connection-bar';
 import { openShop } from '../shop/open-shop';
@@ -41,6 +42,7 @@ const SECTIONS: readonly {
     LongDay,
     OpenDay,
     PersonChip,
+    PracticeStrip,
     RouterLink,
     RouterOutlet,
     ShopCover,

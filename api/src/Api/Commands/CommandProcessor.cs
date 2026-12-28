@@ -22,6 +22,7 @@ public sealed class CommandProcessor(
     DeviceNotifier notifier,
     OrderPageUpdates pages,
     NoticeSender notices,
+    PlanTerms terms,
     TimeProvider clock,
     ILogger<CommandProcessor> logger)
 {
@@ -127,7 +128,7 @@ public sealed class CommandProcessor(
         else
         {
             var scope = new CommandScope(
-                db, business, access.RequiredDevice, person, at, revision, command.Type, justConfirmed: person.Id == confirmed);
+                db, business, access.RequiredDevice, person, at, revision, command.Type, justConfirmed: person.Id == confirmed, terms);
             rejection = await RunAsync(scope, command, cancellationToken);
             if (rejection is null)
             {

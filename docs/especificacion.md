@@ -118,11 +118,11 @@ Una misma persona puede pertenecer a varios negocios con un solo usuario. Al ent
 
 ### 3.2 De la contratación a la primera venta
 
-1. Se contrata. Desde la plataforma se crea el negocio, su enlace corto (`elotes-luna`) y el usuario del dueño con una contraseña temporal.
+1. Se contrata. Desde el panel de plataforma (sección 16) se crea el negocio, su enlace corto (`elotes-luna`) y el usuario del dueño con una contraseña temporal.
 2. El dueño entra con **usuario y contraseña**, y el sistema lo obliga a cambiarla.
-3. Aparece un arranque guiado de 6 pasos. Se puede salir y continuar después:
+3. Aparece un arranque guiado de 6 pasos. Se puede salir y continuar después desde Inicio, justo donde se quedó:
    1. Tu negocio: nombre, logo y horario.
-   2. Tu menú: empezar con una plantilla o en blanco.
+   2. Tu menú: empezar con una plantilla o en blanco, y poner los precios. Con la plantilla, la prueba no empieza hasta confirmar que los precios son los suyos.
    3. Tus fotos.
    4. Tu gente: personas y permisos.
    5. **Tu PIN** (opcional).
@@ -182,7 +182,7 @@ Son varias barreras. Si una falla, la siguiente detiene el error.
 | API | Filtro global por `business_id` en EF Core. |
 | Base de datos | Seguridad por fila (RLS) en PostgreSQL. Cada transacción fija el negocio con `set_config('app.business_id', …, true)`. |
 | Rol de conexión | La app usa el rol `app_runtime`, creado por SQL, que no es dueño de las tablas y **no tiene `BYPASSRLS`**. El rol administrador que entrega Neon sí se salta RLS, por eso solo se usa en migraciones. |
-| Consultas sin negocio | Solo cinco, como funciones de la base que regresan lo mínimo: en qué negocios trabaja quien acaba de poner su contraseña, la tele que recoge su credencial, a qué negocio corresponde el enlace de un cliente, qué avisos quedaron pendientes al reiniciar (solo negocio y hora) y el borrado diario de datos viejos, que no regresa nada. Una prueba falla si aparece otra. |
+| Consultas sin negocio | Solo seis, como funciones de la base que regresan lo mínimo: en qué negocios trabaja quien acaba de poner su contraseña, la tele que recoge su credencial, a qué negocio corresponde el enlace de un cliente, qué avisos quedaron pendientes al reiniciar (solo negocio y hora), el borrado diario de datos viejos, que no regresa nada, y la lista del panel de plataforma: nombre, plan y última actividad, solo con una sesión de plataforma vigente. Una prueba falla si aparece otra. |
 | Relaciones | Llaves foráneas compuestas `(business_id, id)`. La base rechaza ligar un producto de un negocio con un pedido de otro. |
 | Tiempo real | El servidor asigna el grupo a partir de la credencial. El equipo no puede pedir unirse a otro. |
 | Enlace del cliente | `/{negocio}/p/{token}`. Se validan los dos juntos: un token correcto con otro negocio responde "No encontramos este pedido". |
@@ -347,7 +347,7 @@ Funciona en tableta, computadora y celular. Requiere internet.
 
 | Sección | Contenido |
 |---|---|
-| **Hoy** | Venta del día, pedidos abiertos, insumos por revisar y quién está trabajando |
+| **Hoy** | Venta del día, pedidos abiertos, insumos por revisar y quién está trabajando. Con la caja cerrada muestra el último día |
 | **Menú** | Categorías, productos, opciones, precios, orden y fotos (sección 6) |
 | **Insumos** | Cuatro pestañas: Existencias, Cantidades, Compras y Proveedores (sección 7) |
 | **Personal** | Tres pestañas: Personas, Turnos y Asistencias (sección 8). El encargado ve las dos últimas |
@@ -702,7 +702,9 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | Tabla | Campos propios |
 |---|---|
 | `app_user` | `username` único, `password_hash`, `must_change_password`, `password_changed_at`, `is_platform_admin`, `failed_attempts`, `locked_until`. Sin `business_id`. |
-| `business` | `name`, `slug` único, `logo_id` (una foto lista del mismo negocio), `timezone`, `late_minutes`, `show_names_on_tv`, `allow_customer_addons`, `pin_enabled`, `cashier_can_refund`, `cashier_sees_difference`, `revision bigint`, `catalog_revision bigint`, `plan_status`, `trial_started_at`, `trial_ends_at`, `paid_until`, `vapid_public_key`, `vapid_private_key_encrypted`, `onboarding_step` |
+| `business` | `name`, `slug` único, `logo_id` (una foto lista del mismo negocio), `timezone`, `late_minutes`, `show_names_on_tv`, `allow_customer_addons`, `pin_enabled`, `cashier_can_refund`, `cashier_sees_difference`, `revision bigint`, `catalog_revision bigint`, `plan_status`, `trial_started_at`, `trial_ends_at`, `paid_until`, `practice_ended_at`, `has_sample_prices`, `vapid_public_key`, `vapid_private_key_encrypted`, `onboarding_step` |
+| `platform_session` | `user_id`, `token_hash`, `created_at`, `expires_at`, `revoked_at`. Sin `business_id`. No sirve para entrar a un negocio. |
+| `platform_action` | `kind` (`created`, `paid`, `suspended`, `resumed`, `owner_reset`), `actor`, `detail`, `amount`, `covered_until`, `created_at`. No se cambia ni se borra. |
 | `staff_member` | `user_id` opcional, `name`, `photo_key`, `color`, `role`, `pin_hash`, `can_run_sales_day`, `active` |
 | `user_session` | `user_id`, `staff_member_id`, `device_id`, `method` (contraseña o PIN), `token_hash`, `expires_at`, `revoked_at` |
 | `pin_attempt` | `staff_member_id`, `device_id`, `failed_attempts`, `locked_until` |
@@ -886,7 +888,11 @@ Reglas de aplicación:
 | `GET /api/admin/closings?month=2026-12` | Cortes de un mes, el día abierto y los meses vecinos que sí tienen cortes |
 | `GET /api/admin/closings/{id}` | Un corte completo: quién, cuánto, cuándo y desde qué tableta |
 | `GET`, `PUT /api/admin/settings` | Ajustes, incluido el logo. Se sube como las demás fotos |
-| `GET /api/admin/reports/{tipo}?from=&to=` | Reportes |
+| `GET /api/admin/today` | Lo que muestra la sección "Hoy" |
+| `GET /api/admin/reports/summary?from=&to=` | El reporte completo de esos días, hasta tres meses |
+| `GET /api/admin/reports/{tipo}?from=&to=` | Descarga en CSV: `days`, `orders`, `products`, `movements`, `cancellations`, `supplies` o `staff` |
+| `GET /api/admin/plan`; `POST /api/admin/plan/start` | En qué va el plan; empieza la prueba. Solo el dueño |
+| `PUT /api/admin/plan/onboarding`, `PUT /api/admin/plan/prices` | Avance del arranque guiado; confirma los precios |
 | `GET /api/public/{negocio}/orders/{token}` | Estado, productos, lugar en la fila y menú disponible |
 | `POST /api/public/{negocio}/orders/{token}/requests` | Pide agregar un producto |
 | `POST`, `DELETE /api/public/{negocio}/orders/{token}/push` | Activa los avisos, o los quita y borra lo de ese teléfono |
@@ -895,7 +901,9 @@ Reglas de aplicación:
 | `GET /api/public/{negocio}/manifest` | Datos para agregar a inicio en iPhone |
 | `POST /api/public/{negocio}/visitor` | El icono canjea su código |
 | `GET /api/public/{negocio}/latest` | El último pedido que siguió ese teléfono en esa tienda |
-| `/api/platform/businesses` | Panel de plataforma |
+| `POST /api/platform/login`, `/logout`, `/password`; `GET /api/platform/me` | Sesión de plataforma, aparte de la de los negocios. Dura 8 horas |
+| `GET`, `POST /api/platform/businesses`; `GET /api/platform/businesses/{id}` | Lista, alta y detalle con su historial |
+| `POST /api/platform/businesses/{id}/payments`, `/suspend`, `/resume`, `/owner-reset` | Registra un pago, pone o quita la pausa y da un enlace al dueño |
 | `GET /health` y `GET /health/database` | La API vive; la base responde y está al día. Render usa solo la primera, para que Neon pueda descansar |
 
 Los errores usan `ProblemDetails`, con texto en español listo para mostrarse.
@@ -985,7 +993,7 @@ Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "
 
 ## 15. Reportes
 
-Por día de venta, semana, mes y toda la prueba.
+Por día de venta, semana, mes y toda la prueba. La semana y el mes juntan días de venta completos, por la fecha en que se abrió la caja: lo vendido después de la medianoche pertenece a la noche en que empezó.
 
 | Dato | Cálculo |
 |---|---|
@@ -1003,7 +1011,7 @@ Por día de venta, semana, mes y toda la prueba.
 | Avisos | Enviados y fallidos |
 | Tiempo sin internet | Suma de los cortes del mostrador |
 
-Lo hecho en práctica no se incluye. Se puede descargar en CSV.
+Lo hecho en práctica no se incluye. Se puede descargar en CSV, que Excel abre con doble clic.
 
 ---
 
@@ -1012,7 +1020,9 @@ Lo hecho en práctica no se incluye. Se puede descargar en CSV.
 - **Práctica:** un negocio nuevo empieza aquí. Todo se marca `is_practice` y una franja visible dice "Práctica".
 - **"Empezar prueba"** arranca 15 días. Lo hecho en práctica no se borra: sus cortes quedan guardados con la palabra "Práctica" y no entran en los reportes. Así no se gastan días en instalar ni en enseñar.
 - **Un solo plan** con todo incluido. El precio es configuración (`Plan__MonthlyPriceMxn`, valor inicial 299).
-- Estados: `practice` → `trial` → `active` → `past_due` → `suspended`.
+- **"Empezar prueba" la toca el dueño**, con el día de práctica ya cerrado y sus precios confirmados.
+- Estados: `practice` → `trial` → `active` → `past_due` → `suspended`. Vencer y quedar en pausa se calcula con las fechas en ese momento: no depende de un proceso a medianoche.
+- El último día pagado se cubre completo, hasta la medianoche de la ciudad del negocio.
 - Tres días antes del vencimiento aparece un aviso, solo para el dueño.
 - Al vencer hay 5 días de gracia. Después pasa a `suspended`: no se puede **abrir un día nuevo**, pero se consulta todo.
 - **Nunca se suspende a media venta.** Un día abierto se termina con normalidad hasta su corte, y si la tableta lo abrió sin internet, también se respeta.
@@ -1021,6 +1031,11 @@ Lo hecho en práctica no se incluye. Se puede descargar en CSV.
 ### Panel de plataforma
 
 Solo para nosotros, con usuario y contraseña de plataforma: crear negocio, ver estado del plan, registrar pago, suspender o reactivar, restablecer el acceso del dueño y ver última actividad. No permite entrar a ver pedidos ni clientes.
+
+- Vive en `/plataforma`, con su propia sesión. No existe en la app instalada en las tabletas.
+- Cada acción queda en el historial del negocio: qué, quién, cuándo y, si fue un pago, cuánto y hasta qué día cubre.
+- La pausa pide un motivo, y "Otro" deja escribirlo. Se respeta el día que esté abierto.
+- El enlace del dueño sirve una vez, vence en una hora y no se vuelve a mostrar.
 
 Comandos de `api/src/Admin`, para el primer arranque y emergencias:
 
@@ -1198,7 +1213,7 @@ Sección 4.10.
 
 ### Fase 11. Reportes, plan y plataforma
 Secciones 15 y 16.
-- Reportes, práctica, prueba, arranque guiado y panel de plataforma.
+- Reportes, la sección "Hoy", práctica, prueba, arranque guiado y panel de plataforma.
 
 **Listo cuando:** el reporte coincide con un cálculo a mano sobre 30 pedidos, y un negocio vencido termina su día abierto sin interrupciones.
 

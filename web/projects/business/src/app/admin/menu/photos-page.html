@@ -1,8 +1,10 @@
 <header>
-  <div>
-    <a class="link" routerLink="/administrar/menu">Volver al menú</a>
-    <h1>Fotos</h1>
-  </div>
+  @if (!guided()) {
+    <div>
+      <a class="link" routerLink="/administrar/menu">Volver al menú</a>
+      <h1>Fotos</h1>
+    </div>
+  }
   @if (menu.loaded()) {
     <p class="missing" role="status">
       {{
@@ -84,6 +86,8 @@
           </span>
         </button>
       </li>
+    } @empty {
+      <li>{{ menu.loaded() ? 'Primero agrega productos a tu menú.' : 'Cargando…' }}</li>
     }
   </ul>
 }

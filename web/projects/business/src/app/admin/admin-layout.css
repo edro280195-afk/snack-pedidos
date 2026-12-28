@@ -62,6 +62,10 @@ a,
   color: var(--blanco);
 }
 
+.content {
+  min-width: 0;
+}
+
 main {
   width: 100%;
   max-width: 1000px;
@@ -110,6 +114,6 @@ main {
   }
 
   main {
-    padding: 4px 16px calc(192px + env(safe-area-inset-bottom));
+    padding: 16px 16px calc(192px + env(safe-area-inset-bottom));
   }
 }

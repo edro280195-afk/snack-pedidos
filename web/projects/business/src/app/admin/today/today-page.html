@@ -1,0 +1,96 @@
+<header><h1>Hoy</h1></header>
+
+@if (page(); as page) {
+  @if (today.error()) {
+    <p class="stale" role="status">
+      <al-icon name="wifi-off" [size]="22" /> Sin conexión. Esto puede haber cambiado.
+    </p>
+  }
+
+  @if (page.day; as day) {
+    <section class="day" [class.open]="day.isOpen" aria-labelledby="caja">
+      <h2 id="caja">{{ day.title }}</h2>
+      <p>{{ day.detail }}</p>
+      <dl>
+        <div class="sales">
+          <dt>Venta</dt>
+          <dd>{{ day.sales }}</dd>
+        </div>
+        <div>
+          <dt>Pedidos</dt>
+          <dd>{{ day.orders }}</dd>
+        </div>
+        <div>
+          <dt>Cobrado</dt>
+          <dd>{{ day.collected }}</dd>
+        </div>
+        @if (day.pending) {
+          <div>
+            <dt>Por cobrar</dt>
+            <dd>{{ day.pending }}</dd>
+          </div>
+        }
+        @if (day.isOpen) {
+          <div>
+            <dt>Preparando</dt>
+            <dd>{{ day.preparing }}</dd>
+          </div>
+          <div>
+            <dt>Listos</dt>
+            <dd>{{ day.ready }}</dd>
+          </div>
+        }
+      </dl>
+      <a class="button" [routerLink]="['/administrar/cortes', day.id]">
+        {{ day.isOpen ? 'Ver la caja' : 'Ver el corte' }} <al-icon name="next" [size]="20" />
+      </a>
+    </section>
+  } @else {
+    <section class="day" aria-labelledby="caja">
+      <h2 id="caja">Aún no hay ventas</h2>
+      <p>Abre tu caja en la tableta del Mostrador y aquí verás cómo va el día.</p>
+    </section>
+  }
+
+  <section aria-labelledby="insumos">
+    <h2 id="insumos">Insumos por revisar</h2>
+    @if (page.alerts.length > 0) {
+      <ul class="alerts">
+        @for (alert of page.alerts; track alert.id) {
+          <li>
+            <strong>{{ alert.name }}</strong> {{ alert.level }}
+          </li>
+        }
+      </ul>
+      @if (canCountSupplies()) {
+        <a class="button" routerLink="/administrar/insumos">
+          <al-icon name="box" [size]="22" /> Revisar insumos
+        </a>
+      }
+    } @else {
+      <p>Nada por revisar.</p>
+    }
+  </section>
+
+  <section aria-labelledby="trabajando">
+    <h2 id="trabajando">Trabajando ahora</h2>
+    <ul class="people">
+      @for (person of page.working; track person.id) {
+        <li>
+          <app-person-badge [name]="person.name" [color]="person.color" [size]="48" />
+          <span>
+            <strong>{{ person.name }}</strong>
+            {{ person.since }}
+          </span>
+        </li>
+      } @empty {
+        <li class="nobody">Nadie ha registrado su entrada.</li>
+      }
+    </ul>
+  </section>
+} @else if (today.error()) {
+  <p>No pudimos cargar tu día.</p>
+  <button type="button" class="button" (click)="today.reload()">Reintentar</button>
+} @else {
+  <p role="status">Cargando…</p>
+}

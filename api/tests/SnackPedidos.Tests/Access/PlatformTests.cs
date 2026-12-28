@@ -60,16 +60,18 @@ public sealed class PlatformTests(ApiHost api) : IClassFixture<ApiHost>
     public async Task El_pago_cubre_el_dia_completo_en_la_hora_del_negocio()
     {
         var shop = await api.CreateShopAsync();
-        await api.Platform.RegisterPaymentAsync(shop.Slug, new DateOnly(2031, 1, 15), Token);
+        await PayAsync(shop.BusinessId, new DateOnly(2031, 1, 15));
 
-        var status = await api.Platform.GetStatusAsync(shop.Slug, Token);
+        var saved = await LoadAsync(shop.BusinessId);
+        var detail = await api.Platform.ReadAsync(await api.Platform.FindAsync(shop.Slug, Token), Token);
 
-        Assert.Equal(PlanStatus.Active, status.Plan);
-        Assert.Equal(new DateTimeOffset(2031, 1, 16, 6, 0, 0, TimeSpan.Zero), status.PaidUntil);
-        Assert.Equal([shop.Owner], status.OwnerUsernames);
-        Assert.Equal((1, 0), (status.People, status.Devices));
-        await Assert.ThrowsAsync<PlatformException>(() => api.Platform.RegisterPaymentAsync(shop.Slug, new DateOnly(2020, 1, 1), Token));
-        await Assert.ThrowsAsync<PlatformException>(() => api.Platform.GetStatusAsync("no-existe", Token));
+        Assert.Equal(new DateTimeOffset(2031, 1, 16, 6, 0, 0, TimeSpan.Zero), saved.PaidUntil);
+        Assert.NotNull(detail);
+        Assert.Equal(new DateOnly(2031, 1, 15), detail.PaidUntil);
+        Assert.Equal([shop.Owner], detail.Owners.Select(owner => owner.Username));
+        Assert.Equal((1, 0), (detail.People, detail.Devices));
+        await Assert.ThrowsAsync<PlatformException>(() => PayAsync(shop.BusinessId, new DateOnly(2020, 1, 1)));
+        await Assert.ThrowsAsync<PlatformException>(() => api.Platform.FindAsync("no-existe", Token));
     }
 
     [Fact]
@@ -78,7 +80,7 @@ public sealed class PlatformTests(ApiHost api) : IClassFixture<ApiHost>
         var shop = await api.CreateShopAsync();
         var other = await api.CreateShopAsync();
 
-        await Assert.ThrowsAsync<PlatformException>(() => api.Platform.CreateOwnerResetAsync(shop.Slug, other.Owner, Token));
+        await Assert.ThrowsAsync<PlatformException>(() => api.Platform.CreateOwnerResetAsync(shop.BusinessId, other.Owner, BusinessService.Console, Token));
     }
 
     [Fact]
@@ -93,6 +95,9 @@ public sealed class PlatformTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Equal("no_business", code);
         await Assert.ThrowsAsync<PlatformException>(() => api.Platform.CreatePlatformAdminAsync(username, Token));
     }
+
+    private Task PayAsync(Guid businessId, DateOnly until) =>
+        api.Platform.RegisterPaymentAsync(businessId, until, 299, BusinessService.Console, Token);
 
     private async Task<Business> LoadAsync(Guid businessId)
     {

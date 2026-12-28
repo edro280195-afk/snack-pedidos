@@ -27,6 +27,7 @@ internal static class PlatformModel
             {
                 table.HasCheckConstraint("ck_business_slug_format", "slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'");
                 table.HasCheckConstraint("ck_business_late_minutes_positive", "late_minutes > 0");
+                table.HasCheckConstraint("ck_business_practice", "plan_status <> 'practice' OR practice_ended_at IS NULL");
             });
         });
 
@@ -49,6 +50,14 @@ internal static class PlatformModel
             reset.HasOne<AppUser>().WithMany().HasForeignKey(entity => entity.UserId).OnDelete(DeleteBehavior.Restrict);
             reset.HasIndex(entity => entity.TokenHash).IsUnique();
         });
+
+        modelBuilder.Entity<PlatformSession>(session =>
+        {
+            session.HasOne<AppUser>().WithMany().HasForeignKey(entity => entity.UserId).OnDelete(DeleteBehavior.Restrict);
+            session.HasIndex(entity => entity.TokenHash).IsUnique();
+        });
+
+        modelBuilder.Entity<PlatformAction>().HasIndex(entity => new { entity.BusinessId, entity.CreatedAt });
 
         modelBuilder.Entity<Device>(device =>
         {

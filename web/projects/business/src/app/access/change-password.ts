@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Session } from '../session/session';
+import { startPath } from '../session/start-path';
 import { Action } from '../ui/action';
 import { PasswordField } from '../ui/password-field';
 import { ProblemNote } from '../ui/problem-note';
@@ -59,7 +60,7 @@ export class ChangePassword {
   protected async save(): Promise<void> {
     await this.action.run(async () => {
       await this.session.changePassword(this.current(), this.next());
-      await this.router.navigateByUrl('/');
+      await this.router.navigateByUrl(startPath(this.session.me()));
     });
   }
 

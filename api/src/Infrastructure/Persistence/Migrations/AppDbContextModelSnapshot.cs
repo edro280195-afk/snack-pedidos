@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228044010_StoreLogo";
+    public override string LastMigrationId => "20261228051859_PlanAndPlatform";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -610,6 +610,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<bool>("HasSamplePrices")
+                    .HasColumnType("boolean")
+                    .HasColumnName("has_sample_prices");
+
                 b.Property<int>("LateMinutes")
                     .HasColumnType("integer")
                     .HasColumnName("late_minutes");
@@ -639,6 +643,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("plan_status");
+
+                b.Property<DateTimeOffset?>("PracticeEndedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("practice_ended_at");
 
                 b.Property<long>("Revision")
                     .HasColumnType("bigint")
@@ -691,6 +699,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_business_late_minutes_positive", "late_minutes > 0");
 
                         t.HasCheckConstraint("ck_business_plan_status", "plan_status IN ('practice', 'trial', 'active', 'past_due', 'suspended')");
+
+                        t.HasCheckConstraint("ck_business_practice", "plan_status <> 'practice' OR practice_ended_at IS NULL");
 
                         t.HasCheckConstraint("ck_business_slug_format", "slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'");
                     });
@@ -887,6 +897,97 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_pin_attempt_business_id_device_id_staff_member_id");
 
                 b.ToTable("pin_attempt");
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Platform.PlatformAction", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Actor")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("actor");
+
+                b.Property<decimal?>("Amount")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("numeric(10,2)")
+                    .HasColumnName("amount");
+
+                b.Property<Guid>("BusinessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("business_id");
+
+                b.Property<DateOnly?>("CoveredUntil")
+                    .HasColumnType("date")
+                    .HasColumnName("covered_until");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Detail")
+                    .HasColumnType("text")
+                    .HasColumnName("detail");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.HasKey("Id")
+                    .HasName("pk_platform_action");
+
+                b.HasIndex("BusinessId", "CreatedAt")
+                    .HasDatabaseName("ix_platform_action_business_id_created_at");
+
+                b.ToTable("platform_action", t =>
+                    {
+                        t.HasCheckConstraint("ck_platform_action_kind", "kind IN ('created', 'paid', 'suspended', 'resumed', 'owner_reset')");
+                    });
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Platform.PlatformSession", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset?>("RevokedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("revoked_at");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("token_hash");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_platform_session");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_platform_session_token_hash");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_platform_session_user_id");
+
+                b.ToTable("platform_session");
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Platform.StaffMember", b =>
@@ -2769,6 +2870,26 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_pin_attempt_staff_member_business_id_staff_member_id");
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Platform.PlatformAction", b =>
+            {
+                b.HasOne("SnackPedidos.Domain.Platform.Business", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_platform_action_business_business_id");
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Platform.PlatformSession", b =>
+            {
+                b.HasOne("SnackPedidos.Domain.Platform.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_platform_session_app_user_user_id");
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Platform.StaffMember", b =>

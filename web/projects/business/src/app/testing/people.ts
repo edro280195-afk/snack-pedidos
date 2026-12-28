@@ -49,7 +49,7 @@ export const device = (role: DeviceRole): MeDevice => ({
   letter: role === 'counter' ? 'A' : null,
 });
 
-export const NOBODY: Me = { business: null, device: null, person: null };
+export const NOBODY: Me = { business: null, device: null, person: null, plan: null };
 
 export function me(changes: Partial<Me>): Me {
   return {
@@ -58,9 +58,11 @@ export function me(changes: Partial<Me>): Me {
       slug: 'elotes-luna',
       timezone: 'America/Matamoros',
       pinEnabled: true,
+      isPractice: false,
     },
     device: null,
     person: null,
+    plan: null,
     ...changes,
   };
 }

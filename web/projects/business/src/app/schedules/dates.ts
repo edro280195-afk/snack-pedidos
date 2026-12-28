@@ -13,6 +13,21 @@ export const weekDates = (monday: string): readonly string[] =>
 /** "26 dic". */
 export const shortDate = (date: string): string => dayLabel({ labelDate: date, sequence: 1 });
 
+/** "28 feb 2027". Para lo que se paga por adelantado, que puede ser de otro año. */
+export const fullDate = (date: string): string => `${shortDate(date)} ${date.slice(0, 4)}`;
+
+/** Un mes después del 31 de enero es el último de febrero. */
+export function addMonths(date: string, months: number): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const lastOfMonth = new Date(Date.UTC(year, month - 1 + months + 1, 0));
+  lastOfMonth.setUTCDate(Math.min(day, lastOfMonth.getUTCDate()));
+  return lastOfMonth.toISOString().slice(0, 10);
+}
+
+/** Qué día es en la tienda. */
+export const todayIn = (timezone: string, now: Date): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(now);
+
 /** "Sábado 26 dic". */
 export const longDate = (date: string): string => `${weekdayName(date)} ${shortDate(date)}`;
 

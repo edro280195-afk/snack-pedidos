@@ -43,7 +43,7 @@ internal static class DayCommands
         }
 
         // Si la tableta abrió sin internet ya está vendiendo: ese día se respeta hasta su corte.
-        if (scope.Business.PlanStatus == PlanStatus.Suspended && !payload.Offline)
+        if (scope.PlanStatus == PlanStatus.Suspended && !payload.Offline)
         {
             return Rejections.PlanSuspended;
         }
@@ -63,7 +63,7 @@ internal static class DayCommands
             OpenedDeviceId = actor.DeviceId,
             OpenedSignedIn = actor.SignedIn,
             OpeningCash = payload.OpeningCash,
-            IsPractice = scope.Business.PlanStatus == PlanStatus.Practice,
+            IsPractice = scope.Business.IsPracticeAt(scope.At),
         });
         AddCounts(scope, payload.SalesDayId, CashCountKind.Opening, payload.Counts);
         return null;

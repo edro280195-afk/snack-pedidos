@@ -5,6 +5,7 @@ import {
   HttpResponse,
 } from '@angular/common/http';
 import { inject, Injector } from '@angular/core';
+import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { API_URL } from '../api-base-url';
 import { SafeStore } from '../session/safe-store';
@@ -18,6 +19,9 @@ const STALE_SESSION = new Set([
   'password_change_required',
   'password_sign_in_required',
 ]);
+
+/** El panel de plataforma tiene su propia sesión: lo que le pase no toca la de una tienda. */
+const PLATFORM = '/api/platform/';
 
 /** Cómo viajan las credenciales de la app instalada: vive en otra dirección y ahí no hay cookies. */
 const TOKEN_HEADERS = ['X-Session-Token', 'X-Device-Token', 'X-Choice-Token'] as const;
@@ -53,7 +57,13 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
           keepTokens(safe, error.headers);
         }
 
-        if (STALE_SESSION.has(readProblem(error).code)) {
+        const { code } = readProblem(error);
+        if (request.url.startsWith(PLATFORM)) {
+          // Quien apenas pregunta si hay sesión decide solo a dónde ir.
+          if (code === 'platform_sign_in_required' && request.url !== `${PLATFORM}me`) {
+            void injector.get(Router).navigateByUrl('/plataforma/entrar');
+          }
+        } else if (STALE_SESSION.has(code)) {
           void injector.get(Session).recover();
         }
       },

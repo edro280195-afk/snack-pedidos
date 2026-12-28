@@ -8,7 +8,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { Icon } from 'shared';
 import { BusinessSettings, SettingsView } from '../../api/types';
 import { Session } from '../../session/session';
 import { Action } from '../../ui/action';
@@ -18,11 +20,18 @@ import { LogoField } from './logo-field';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, LogoField, ProblemNote],
+  imports: [FormsModule, Icon, LogoField, ProblemNote, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   template: `
-    <header><h1>Ajustes</h1></header>
+    <header>
+      <h1>Ajustes</h1>
+      <div class="actions">
+        <a class="button" routerLink="/administrar/ajustes/plan">
+          <al-icon name="card" [size]="22" /> Tu plan
+        </a>
+      </div>
+    </header>
 
     @if (settings.error()) {
       <p>No pudimos cargar tus ajustes.</p>

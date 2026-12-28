@@ -16,7 +16,8 @@ public sealed class CommandScope(
     DateTimeOffset at,
     long revision,
     string type,
-    bool justConfirmed)
+    bool justConfirmed,
+    PlanTerms terms)
 {
     /// <summary>Margen entre el reloj del equipo y el del servidor.</summary>
     private static readonly TimeSpan ClockTolerance = TimeSpan.FromMinutes(2);
@@ -27,6 +28,9 @@ public sealed class CommandScope(
     public AppDbContext Db => db;
 
     public Business Business => business;
+
+    /// <summary>Cómo estaba el plan cuando se hizo el cambio.</summary>
+    public PlanStatus PlanStatus => PlanState.Of(business).StatusAt(at, terms);
 
     public StaffMember Person => person;
 

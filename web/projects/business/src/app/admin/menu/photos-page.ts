@@ -4,6 +4,7 @@ import {
   computed,
   DestroyRef,
   inject,
+  input,
   linkedSignal,
   signal,
 } from '@angular/core';
@@ -33,6 +34,9 @@ interface Assigned {
   templateUrl: './photos-page.html',
 })
 export class PhotosPage {
+  /** Dentro del arranque guiado, que ya trae su título. */
+  readonly guided = input(false);
+
   private readonly uploads = inject(PhotoUploads);
   protected readonly menu = inject(MenuStore);
 

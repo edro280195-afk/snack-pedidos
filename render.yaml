@@ -40,6 +40,13 @@ services:
         sync: false
       - key: R2__PublicBaseUrl
         sync: false
+      # El plan que se cobra. Cambiarlo no toca lo que ya se pagó.
+      - key: Plan__MonthlyPriceMxn
+        value: 299
+      - key: Plan__TrialDays
+        value: 15
+      - key: Plan__GraceDays
+        value: 5
       # Dirección real del visitante, para los límites por origen.
       - key: App__ClientIpHeader
         value: CF-Connecting-IP

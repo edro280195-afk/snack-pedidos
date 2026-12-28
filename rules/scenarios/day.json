@@ -708,6 +708,20 @@
   },
 
   {
+    "name": "Vencido, en sus días de gracia, se abre normal y ya no es práctica",
+    "setup": [],
+    "business": { "planStatus": "past_due" },
+    "steps": [
+      {
+        "at": "20:00:00",
+        "type": "day.open",
+        "payload": { "salesDayId": "@day", "openingCash": 500 }
+      }
+    ],
+    "then": { "day": { "id": "@day", "isPractice": false } }
+  },
+
+  {
     "name": "Lo que se hace en práctica queda marcado",
     "setup": ["day", "order"],
     "business": { "planStatus": "practice" },

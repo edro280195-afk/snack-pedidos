@@ -12,7 +12,10 @@
   </button>
 </header>
 
+<app-practice-strip [practicing]="session.business()?.isPractice === true" />
+
 <main>
+  <app-plan-notice />
   @if (session.person(); as person) {
     <div class="hello">
       <app-person-badge [name]="person.name" [color]="person.color" [size]="84" />

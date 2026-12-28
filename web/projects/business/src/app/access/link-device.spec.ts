@@ -28,6 +28,6 @@ describe('Vincular esta tableta', () => {
     await app.answer('POST', '/api/device/link', { id: 'equipo-admin' });
     await app.answer('GET', '/api/auth/me', me({ device: device('admin'), person: person() }));
 
-    expect(app.path).toBe('/administrar/menu');
+    expect(app.path).toBe('/administrar/hoy');
   });
 });

@@ -1,6 +1,6 @@
-<header>
-  <h1>Pantallas</h1>
-</header>
+@if (!guided()) {
+  <header><h1>Pantallas</h1></header>
+}
 
 @if (devices.error()) {
   <p>No pudimos cargar tus pantallas.</p>

@@ -124,6 +124,31 @@ export class AppHost {
     return call.request.body;
   }
 
+  /** Va a otra dirección sin esperar a que abra: su guardia puede estar preguntando algo. */
+  go(path: string): void {
+    void this.router.navigateByUrl(path);
+  }
+
+  /** Una pantalla que pregunta algo antes de dejar que se vayan de ella. */
+  async waitForSheet(): Promise<void> {
+    for (let turn = 0; turn < 500 && !this.page.querySelector('dialog[open]'); turn++) {
+      await tick();
+      this.harness.detectChanges();
+    }
+  }
+
+  /** Contesta lo que pregunta una guardia. La pantalla no abre hasta entonces. */
+  async answerGuard(path: string, body: object, status = 200): Promise<void> {
+    let calls = this.http.match(API + path);
+    for (let turn = 0; turn < 500 && calls.length === 0; turn++) {
+      await tick();
+      calls = this.http.match(API + path);
+    }
+
+    calls[0].flush(body, { status, statusText: status === 200 ? 'OK' : 'Error' });
+    await this.settle();
+  }
+
   /** Sin internet. */
   fail(method: string, path: string): void {
     this.http.expectOne({ method, url: API + path }).error(new ProgressEvent('error'));

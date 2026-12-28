@@ -12,6 +12,7 @@ using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Devices;
+using SnackPedidos.Api.Platform;
 using SnackPedidos.Api.Schedules;
 using SnackPedidos.Api.Supplies;
 using SnackPedidos.Api.Sync;
@@ -78,6 +79,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         "GET /api/public/{business}/latest",
         "* /hubs/public/negotiate",
         "* /hubs/public",
+        "POST /api/platform/login",
+        "POST /api/platform/logout",
         "* /{*path}",
     ];
 
@@ -170,6 +173,34 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["PUT /api/admin/hours/special-days/{date}"] = _ =>
             Harmless($"/api/admin/hours/special-days/{ClosedDate:yyyy-MM-dd}", new SaveSpecialDayRequest(new TimeOnly(9, 0), new TimeOnly(10, 0))),
         ["DELETE /api/admin/hours/special-days/{date}"] = _ => Rejected($"/api/admin/hours/special-days/{ClosedDate.AddDays(1):yyyy-MM-dd}"),
+
+        ["GET /api/admin/today"] = _ => Harmless("/api/admin/today"),
+        ["GET /api/admin/reports/summary"] = _ => Harmless("/api/admin/reports/summary", query: "from=2026-12-01&to=2027-02-28"),
+        ["GET /api/admin/reports/{kind}"] = _ => Harmless("/api/admin/reports/orders", query: "from=2026-12-01&to=2027-02-28"),
+        ["GET /api/admin/plan/"] = _ => Harmless("/api/admin/plan"),
+        ["PUT /api/admin/plan/onboarding"] = _ => Harmless("/api/admin/plan/onboarding", new OnboardingRequest(2)),
+        ["PUT /api/admin/plan/prices"] = b => Rejected("/api/admin/plan/prices", new ConfirmPricesRequest(
+            [new(b.Store.ProductId, 1)], [new(b.Store.OptionId, 1)])),
+
+        // A no ha confirmado sus precios: que B sí tenga menú no le ayuda a empezar.
+        ["POST /api/admin/plan/start"] = _ => Rejected("/api/admin/plan/start"),
+
+        // Aquí sí se nombra el negocio, porque quien administra la plataforma no tiene uno. A una tienda no le abre nada.
+        ["POST /api/platform/login"] = b => Rejected("/api/platform/login", new PlatformLoginRequest(b.Shop.Owner, b.Shop.Password)),
+        ["POST /api/platform/logout"] = _ => Harmless("/api/platform/logout"),
+        ["GET /api/platform/me"] = _ => Rejected("/api/platform/me"),
+        ["POST /api/platform/password"] = b => Rejected("/api/platform/password", new PlatformPasswordRequest(b.Shop.Password, "Mazorca-ajena-1")),
+        ["GET /api/platform/businesses/"] = _ => Rejected("/api/platform/businesses"),
+        ["POST /api/platform/businesses/"] = b => Rejected("/api/platform/businesses", new CreateBusinessRequest(
+            "Tienda pirata", "tienda-pirata", "America/Matamoros", "Ana", b.Shop.Owner)),
+        ["GET /api/platform/businesses/{id:guid}"] = b => Rejected($"/api/platform/businesses/{b.Shop.BusinessId}"),
+        ["POST /api/platform/businesses/{id:guid}/payments"] = b => Rejected(
+            $"/api/platform/businesses/{b.Shop.BusinessId}/payments", new PaymentRequest(new DateOnly(2040, 1, 1))),
+        ["POST /api/platform/businesses/{id:guid}/suspend"] = b => Rejected(
+            $"/api/platform/businesses/{b.Shop.BusinessId}/suspend", new SuspendRequest("Robo")),
+        ["POST /api/platform/businesses/{id:guid}/resume"] = b => Rejected($"/api/platform/businesses/{b.Shop.BusinessId}/resume"),
+        ["POST /api/platform/businesses/{id:guid}/owner-reset"] = b => Rejected(
+            $"/api/platform/businesses/{b.Shop.BusinessId}/owner-reset", new OwnerResetRequest(b.Shop.Owner)),
 
         ["GET /api/admin/closings/"] = _ => Harmless("/api/admin/closings"),
         ["GET /api/admin/closings/{id:guid}"] = b => Rejected($"/api/admin/closings/{b.Store.DayId}"),

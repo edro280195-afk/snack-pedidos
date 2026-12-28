@@ -1,0 +1,56 @@
+:host {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 24px;
+  background: var(--agua);
+}
+
+header > a:first-child {
+  color: inherit;
+  text-decoration: none;
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+main {
+  /* Aquí no hay barra abajo que esquivar. */
+  --main-action-bottom: calc(16px + env(safe-area-inset-bottom));
+
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 24px 132px;
+}
+
+@media (max-width: 599px) {
+  header {
+    padding: 10px 16px;
+  }
+
+  .who {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  header .button {
+    flex: 1;
+    padding-inline: 12px;
+  }
+
+  main {
+    padding: 20px 16px 112px;
+  }
+}

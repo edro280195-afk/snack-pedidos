@@ -6,7 +6,7 @@ namespace SnackPedidos.Tests;
 /// <summary>La base protege a cada negocio aunque el código de la app se equivoque.</summary>
 public sealed class RowSecurityTests(DatabaseFixture database)
 {
-    private static readonly string[] TablesWithoutBusiness = ["app_user", "password_reset", PersistenceSetup.HistoryTable];
+    private static readonly string[] TablesWithoutBusiness = ["app_user", "password_reset", "platform_session", PersistenceSetup.HistoryTable];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

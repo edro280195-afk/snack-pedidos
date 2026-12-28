@@ -23,6 +23,7 @@ public sealed class StateReader(
     PhotoStorage photos,
     CredentialService credentials,
     OpeningHoursService hours,
+    PlanTerms terms,
     TimeProvider clock)
 {
     /// <summary>Alcanza para verse nítido en una tele 4K.</summary>
@@ -104,12 +105,12 @@ public sealed class StateReader(
                 business.ShowNamesOnTv,
                 business.AllowCustomerAddons,
                 business.PinEnabled,
-                business.PlanStatus,
+                PlanState.Of(business).StatusAt(clock.GetUtcNow(), terms),
                 photos.PublicFolder(business.Id)),
             await ReadPeopleAsync(business, cancellationToken),
             catalogChanged ? await CatalogReader.ReadAsync(db, cancellationToken) : null,
             day is null ? null : await ReadDayAsync(day, seesMoney, cancellationToken),
-            seesMoney ? await ReadLastDayAsync(cancellationToken) : null,
+            seesMoney ? await ReadLastDayAsync(business, cancellationToken) : null,
             await ReadOrdersAsync(day?.Id, since ?? -1, seesMoney, cancellationToken),
             await SupplyReader.ReadAlertsAsync(db, cancellationToken));
     }
@@ -171,7 +172,7 @@ public sealed class StateReader(
             day.Id, day.LabelDate, day.Sequence, day.OpenedAt, day.OpenedBy, day.IsPractice, seesMoney ? day.OpeningCash : null, movements);
     }
 
-    private async Task<ClosedDayView?> ReadLastDayAsync(CancellationToken cancellationToken)
+    private async Task<ClosedDayView?> ReadLastDayAsync(Business business, CancellationToken cancellationToken)
     {
         var day = await db.Set<SalesDay>().AsNoTracking()
             .Where(entity => entity.ClosedAt != null)
@@ -192,7 +193,10 @@ public sealed class StateReader(
                 day.CountedTransfer ?? 0,
                 day.DifferenceReason)
             : null;
-        return new ClosedDayView(day.Id, day.LabelDate, day.Sequence, day.ClosedAt!.Value, day.LeftForNext ?? 0, totals);
+
+        // El dinero de la práctica no existe: el primer día de verdad empieza contando la caja.
+        var left = day.IsPractice && business.PracticeEndedAt is not null ? 0 : day.LeftForNext ?? 0;
+        return new ClosedDayView(day.Id, day.LabelDate, day.Sequence, day.ClosedAt!.Value, left, totals);
     }
 
     /// <summary>

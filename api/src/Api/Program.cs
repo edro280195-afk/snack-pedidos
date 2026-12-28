@@ -9,12 +9,15 @@ using SnackPedidos.Api.Configuration;
 using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Devices;
 using SnackPedidos.Api.Health;
+using SnackPedidos.Api.Platform;
+using SnackPedidos.Api.Reports;
 using SnackPedidos.Api.Schedules;
 using SnackPedidos.Api.Supplies;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Infrastructure.Photos;
+using SnackPedidos.Infrastructure.Platform;
 using SnackPedidos.Infrastructure.Push;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,12 +37,19 @@ builder.Services.AddSingleton<DatabaseStatus>();
 builder.Services.AddHostedService<IsolationGuard>();
 
 builder.Services.AddAccess(settings.Keys);
+builder.Services.AddSingleton(settings.Plan);
+builder.Services.AddSingleton<BusinessService>();
 builder.Services.AddScoped<CurrentAccess>();
 builder.Services.AddScoped<PinService>();
 builder.Services.AddScoped<IdentityCheck>();
 builder.Services.AddScoped<DeviceService>();
 builder.Services.AddScoped<StaffService>();
 builder.Services.AddScoped<ClosingReader>();
+builder.Services.AddScoped<TodayReader>();
+builder.Services.AddScoped<ReportReader>();
+builder.Services.AddScoped<PlanService>();
+builder.Services.AddScoped<PlatformAccess>();
+builder.Services.AddSingleton<PlatformSessions>();
 builder.Services.AddScoped<AttendanceService>();
 builder.Services.AddScoped<ShiftService>();
 builder.Services.AddScoped<OpeningHoursService>();
@@ -80,9 +90,11 @@ builder.Services.AddScoped<OrderPageReader>();
 builder.Services.AddScoped<AddMoreService>();
 
 builder.Services.AddScoped<IAuthorizationHandler, AccessRequirementHandler>();
+builder.Services.AddScoped<IAuthorizationHandler, PlatformRequirementHandler>();
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, AccessResultHandler>();
 builder.Services.AddAuthentication(CredentialHandler.SchemeName)
-    .AddScheme<AuthenticationSchemeOptions, CredentialHandler>(CredentialHandler.SchemeName, null);
+    .AddScheme<AuthenticationSchemeOptions, CredentialHandler>(CredentialHandler.SchemeName, null)
+    .AddScheme<AuthenticationSchemeOptions, PlatformHandler>(PlatformHandler.SchemeName, null);
 
 // Una ruta nueva que olvide decir quién puede usarla queda cerrada.
 builder.Services.AddAuthorizationBuilder()
@@ -129,6 +141,9 @@ app.MapStaff();
 app.MapSettings();
 app.MapSchedules();
 app.MapClosings();
+app.MapReports();
+app.MapPlan();
+app.MapPlatform();
 app.MapCatalog();
 app.MapSupplies();
 app.MapCustomers();

@@ -28,7 +28,14 @@ public sealed record BusinessOption(Guid Id, string Name);
 /// <summary>Si trae negocios, falta elegir uno.</summary>
 public sealed record LoginResponse(IReadOnlyList<BusinessOption> Businesses);
 
-public sealed record MeBusiness(string Name, string Slug, string Timezone, bool PinEnabled);
+/// <param name="IsPractice">Todavía no empieza de verdad: lo que se venda no cuenta.</param>
+public sealed record MeBusiness(string Name, string Slug, string Timezone, bool PinEnabled, bool IsPractice);
+
+/// <param name="LastDay">El último día que cubre la prueba o el pago. Vacío en práctica.</param>
+/// <param name="PausesOn">Desde este día ya no se puede abrir caja.</param>
+/// <param name="EndsSoon">Le quedan tres días o menos.</param>
+/// <param name="OnboardingStep">Hasta qué paso llegó en el arranque guiado.</param>
+public sealed record MePlan(PlanStatus Status, DateOnly? LastDay, DateOnly? PausesOn, bool EndsSoon, int OnboardingStep);
 
 /// <param name="Letter">Solo en un mostrador: va junto al número de los pedidos que toma sin internet.</param>
 public sealed record MeDevice(Guid Id, string Name, DeviceRole Role, string? Letter);
@@ -44,7 +51,8 @@ public sealed record MePerson(
     bool MustChangePassword,
     Permission[] Permissions);
 
-public sealed record MeResponse(MeBusiness? Business, MeDevice? Device, MePerson? Person);
+/// <param name="Plan">Solo lo ve el dueño.</param>
+public sealed record MeResponse(MeBusiness? Business, MeDevice? Device, MePerson? Person, MePlan? Plan);
 
 public static class AuthEndpoints
 {
@@ -67,7 +75,7 @@ public static class AuthEndpoints
         auth.MapPut("/my-pin", SetMyPinAsync).RequirePerson().AddEndpointFilter<AnnounceChange>();
     }
 
-    private static MeResponse Me(HttpContext http, CurrentAccess access)
+    private static MeResponse Me(HttpContext http, CurrentAccess access, PlanTerms terms, TimeProvider clock)
     {
         // Cada visita renueva la cookie del equipo para que nunca llegue a su vencimiento.
         if (access.Device is not null && AccessTokens.Read(http.Request, AccessTokens.Device) is { } deviceToken)
@@ -76,7 +84,9 @@ public static class AuthEndpoints
         }
 
         return new MeResponse(
-            access.Business is { } business ? new MeBusiness(business.Name, business.Slug, business.Timezone, business.PinEnabled) : null,
+            access.Business is { } business
+                ? new MeBusiness(business.Name, business.Slug, business.Timezone, business.PinEnabled, business.IsPractice)
+                : null,
             access.Device is { } device ? new MeDevice(device.Id, device.Name, device.Role, device.Letter) : null,
             access.Person is { } person
                 ? new MePerson(
@@ -89,8 +99,16 @@ public static class AuthEndpoints
                     person.HasPin,
                     person.MustChangePassword,
                     [.. Enum.GetValues<Permission>().Where(access.Can)])
-                : null);
+                : null,
+            access is { Business: { } current, Person.Role: StaffRole.Owner } ? ReadPlan(current, terms, clock.GetUtcNow()) : null);
     }
+
+    private static MePlan ReadPlan(AccessBusiness business, PlanTerms terms, DateTimeOffset now) => new(
+        business.Plan.StatusAt(now, terms),
+        business.Plan.LastDay,
+        business.Plan.PausesAt(terms) is { } pauses ? business.Plan.DateOf(pauses) : null,
+        business.Plan.EndsSoonAt(now),
+        business.OnboardingStep);
 
     private static async Task<IResult> LoginAsync(
         LoginRequest request,

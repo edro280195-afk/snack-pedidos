@@ -1,5 +1,5 @@
 import { StaffListItem } from '../api/types';
-import { AppHost, device, manager, me, person } from '../testing/app-host';
+import { AppHost, device, me, person } from '../testing/app-host';
 import { fakeCamera, photoFile } from '../testing/fake-camera';
 
 const ANA: StaffListItem = {
@@ -250,7 +250,7 @@ describe('La barra de Administración en un celular', () => {
 
   it('guarda en "Más" lo que no cabe', async () => {
     const app = await AppHost.open('/administrar/ajustes', me({ person: person() }));
-    expect(extras(app)).toEqual(['Horario', 'Pantallas', 'Ajustes']);
+    expect(extras(app)).toEqual(['Cortes', 'Personal', 'Horario', 'Pantallas', 'Ajustes']);
     expect(app.page.querySelector('.more')?.classList).toContain('active');
 
     await app.click('Más');
@@ -261,7 +261,8 @@ describe('La barra de Administración en un celular', () => {
   });
 
   it('con pocas secciones no hace falta', async () => {
-    const app = await AppHost.open('/administrar/menu', me({ person: manager() }));
+    const reader = person({ permissions: ['see_reports'] });
+    const app = await AppHost.open('/administrar/hoy', me({ person: reader }));
 
     expect(extras(app)).toEqual([]);
     expect(app.page.querySelector('.more')).toBeNull();

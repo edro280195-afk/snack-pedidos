@@ -158,7 +158,18 @@ public sealed partial class ScenarioShop
         var data = state["business"]!;
         var businessId = Guid.CreateVersion7();
         var slug = ApiHost.Unique("escenario");
-        _access = new AccessBusiness(businessId, "Elotes de ejemplo", slug, Text(data, "timezone"), false, false, true);
+        var plan = (settings?["planStatus"] ?? data["planStatus"]).Deserialize<PlanStatus>(ApiHost.Json);
+        _access = new AccessBusiness(
+            businessId,
+            "Elotes de ejemplo",
+            slug,
+            Text(data, "timezone"),
+            PinEnabled: false,
+            CashierCanRefund: false,
+            CashierSeesDifference: true,
+            new PlanState(plan, null, null, Text(data, "timezone")),
+            IsPractice: plan == PlanStatus.Practice,
+            OnboardingStep: 0);
         var business = new Business
         {
             Id = businessId,
@@ -167,7 +178,8 @@ public sealed partial class ScenarioShop
             Timezone = Text(data, "timezone"),
             VapidPublicKey = "publica",
             VapidPrivateKeyEncrypted = "cifrada",
-            PlanStatus = (settings?["planStatus"] ?? data["planStatus"]).Deserialize<PlanStatus>(ApiHost.Json),
+            PlanStatus = plan,
+            PracticeEndedAt = plan == PlanStatus.Practice ? null : Opened,
             CreatedAt = Opened,
         };
 

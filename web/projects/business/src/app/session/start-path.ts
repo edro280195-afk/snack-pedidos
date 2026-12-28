@@ -1,4 +1,5 @@
 import { Me } from '../api/types';
+import { guidePath } from '../guide/guide-steps';
 
 /** Quien vende, en una tableta de mostrador. */
 export function worksAtCounter(me: Me): boolean {
@@ -18,6 +19,9 @@ export function worksInKitchen(me: Me): boolean {
   );
 }
 
+/** El dueño que entra por primera vez, desde su celular o su computadora. */
+const isNewOwner = (me: Me): boolean => me.device === null && me.plan?.onboardingStep === 0;
+
 /** A dónde va cada quien al abrir la app. */
 export function startPath(me: Me): string {
   if (me.person) {
@@ -27,7 +31,9 @@ export function startPath(me: Me): string {
         ? '/mostrador'
         : worksInKitchen(me)
           ? '/cocina'
-          : '/';
+          : isNewOwner(me)
+            ? guidePath(1)
+            : '/';
   }
 
   if (!me.device) {

@@ -1,11 +1,14 @@
-import { formatMoney } from 'shared';
-import { PaymentMethod } from '../../api/types';
+import { formatMoney, sumMoney } from 'shared';
+import { MoneyByMethod, PaymentMethod } from '../../api/types';
 
 export const METHOD_NAMES: Readonly<Record<PaymentMethod, string>> = {
   cash: 'Efectivo',
   card: 'Tarjeta',
   transfer: 'Transferencia',
 };
+
+export const totalOf = ({ cash, card, transfer }: MoneyByMethod): number =>
+  sumMoney(cash, card, transfer);
 
 export type DifferenceKind = 'exact' | 'over' | 'short';
 

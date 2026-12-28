@@ -130,7 +130,9 @@ El celular recorta y aligera cada foto y la sube directo a un espacio **privado*
 
 ## Los negocios
 
-También desde `api`, con `dotnet run --project src/Admin --` y el comando. Actúan sobre la base configurada en ese momento.
+Lo normal es usar el **panel de plataforma**, en `/plataforma` de la app del negocio: crear negocios, registrar pagos, poner en pausa y darle acceso al dueño. Para entrar la primera vez, crea tu cuenta con `platform create-admin`; muestra una contraseña temporal una sola vez y el panel te pide cambiarla. Si la olvidas, crea otra cuenta con otro usuario.
+
+Los mismos trabajos se pueden hacer desde `api`, con `dotnet run --project src/Admin --` y el comando. Actúan sobre la base configurada en ese momento.
 
 | Quiero | Comando |
 |---|---|
@@ -195,7 +197,7 @@ Para una versión nueva sube antes `version` en `web/package.json`. Se instala e
 $env:API_BASE_URL = 'http://localhost:5080'; $env:CUSTOMER_URL = 'http://localhost:4201'; pnpm build:tablet --debug
 ```
 ```powershell
-adb reverse tcp:5080 tcp:5080; adb reverse tcp:9100 tcp:9100; adb install -r dist/antojo-listo-0.10.0-prueba.apk
+adb reverse tcp:5080 tcp:5080; adb reverse tcp:9100 tcp:9100; adb install -r dist/antojo-listo-0.11.0-prueba.apk
 ```
 
 ### En Google TV
@@ -217,6 +219,7 @@ Es el mismo archivo de las tabletas. Se necesita el control remoto solo esta vez
 - Los seis `R2__…` de [Las fotos](#las-fotos), con la llave que solo lee y escribe.
 - `App__AllowedOrigins`: la dirección de la app del negocio, sin diagonal al final. La página del cliente no va aquí.
 - `App__CustomerBaseUrl`: la dirección de la página del cliente, sin diagonal al final. Debe ser la misma que `CUSTOMER_URL`.
+- El precio y los días de prueba y de gracia ya vienen en [render.yaml](render.yaml), en `Plan__…`. Si los cambias, también cambia lo que ven los dueños.
 - `Push__ContactUrl`: una página o correo de contacto tuyo, como `https://ejemplo.com` o `mailto:hola@ejemplo.com`. Google y Apple lo piden para avisarte si algo falla con los envíos.
 
 **Las dos apps y la API deben colgar del mismo dominio**, por ejemplo `negocio.ejemplo.com`, `pedido.ejemplo.com` y `api.ejemplo.com`. Con las direcciones gratuitas `vercel.app` y `onrender.com` el navegador no manda la sesión y nadie puede entrar.

@@ -1,5 +1,5 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { Icon, Sheet } from 'shared';
@@ -19,6 +19,9 @@ import { timeAgo } from '../time-ago';
   templateUrl: './devices-page.html',
 })
 export class DevicesPage {
+  /** Dentro del arranque guiado, que ya trae su título. */
+  readonly guided = input(false);
+
   private readonly http = inject(HttpClient);
   private readonly session = inject(Session);
   private readonly notices = inject(Notices);

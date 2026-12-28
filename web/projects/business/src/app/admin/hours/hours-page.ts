@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { describeOpenings, Icon, Sheet, WEEK } from 'shared';
 import { OpeningHours, SpecialDay } from '../../api/types';
 import { longDate } from '../../schedules/dates';
@@ -55,10 +55,12 @@ import { WeekdayForm } from './weekday-form';
     }
   `,
   template: `
-    <header>
-      <h1>Horario</h1>
-      <p>Tus clientes lo ven en su pedido. No abre ni cierra tu caja.</p>
-    </header>
+    @if (!guided()) {
+      <header>
+        <h1>Horario</h1>
+        <p>Tus clientes lo ven en su pedido. No abre ni cierra tu caja.</p>
+      </header>
+    }
     @if (hours.error()) {
       <p>No pudimos cargar tu horario.</p>
       <button type="button" class="button" (click)="hours.reload()">Reintentar</button>
@@ -117,6 +119,9 @@ import { WeekdayForm } from './weekday-form';
   `,
 })
 export class HoursPage {
+  /** Dentro del arranque guiado, que ya trae su título. */
+  readonly guided = input(false);
+
   protected readonly weekday = signal<{ readonly number: number; readonly name: string } | null>(
     null,
   );

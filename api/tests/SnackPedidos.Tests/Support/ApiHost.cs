@@ -68,6 +68,7 @@ public sealed class ApiHost : IAsyncDisposable
             .AddPersistence(database.AdminConnection)
             .AddAccess(keys)
             .Replace(ServiceDescriptor.Singleton(hasher))
+            .AddSingleton(Terms)
             .AddSingleton<BusinessService>()
             .BuildServiceProvider();
     }
@@ -76,6 +77,9 @@ public sealed class ApiHost : IAsyncDisposable
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower), new ClockTimeConverter() },
     };
+
+    /// <summary>Lo que la API usa si nadie escribe otra cosa.</summary>
+    public static PlanTerms Terms { get; } = new(MonthlyPrice: 299, TrialDays: 15, GraceDays: 5);
 
     public TestClock Clock { get; } = new();
 

@@ -76,6 +76,11 @@ export const routes: Routes = [
     loadComponent: () => import('./access/link-device').then((file) => file.LinkDevice),
   },
   {
+    path: 'empezar',
+    canActivate: [ownerGuard],
+    loadChildren: () => import('./guide/guide.routes').then((file) => file.guideRoutes),
+  },
+  {
     path: 'mi-cuenta',
     title: titled('Mi cuenta'),
     canActivate: [insideGuard],
@@ -86,7 +91,18 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     loadComponent: () => import('./admin/admin-layout').then((file) => file.AdminLayout),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'menu' },
+      { path: '', pathMatch: 'full', redirectTo: 'hoy' },
+      {
+        path: 'hoy',
+        title: titled('Hoy'),
+        loadComponent: () => import('./admin/today/today-page').then((file) => file.TodayPage),
+      },
+      {
+        path: 'reportes',
+        title: titled('Reportes'),
+        loadComponent: () =>
+          import('./admin/reports/reports-page').then((file) => file.ReportsPage),
+      },
       {
         path: 'menu',
         loadChildren: () => import('./admin/menu/menu.routes').then((file) => file.menuRoutes),
@@ -131,7 +147,17 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./admin/settings/settings-page').then((file) => file.SettingsPage),
       },
+      {
+        path: 'ajustes/plan',
+        title: titled('Tu plan'),
+        canActivate: [ownerGuard],
+        loadComponent: () => import('./admin/plan/plan-page').then((file) => file.PlanPage),
+      },
     ],
+  },
+  {
+    path: 'plataforma',
+    loadChildren: () => import('./platform/platform.routes').then((file) => file.platformRoutes),
   },
   { path: '**', redirectTo: '' },
 ];

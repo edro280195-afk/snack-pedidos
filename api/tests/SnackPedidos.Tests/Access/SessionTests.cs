@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using SnackPedidos.Api.Access;
+using SnackPedidos.Infrastructure.Platform;
 using SnackPedidos.Tests.Support;
 
 namespace SnackPedidos.Tests.Access;
@@ -67,8 +68,8 @@ public sealed class SessionTests(ApiHost api) : IClassFixture<ApiHost>
     {
         var shop = await api.CreateShopAsync();
         using var open = await api.SignInAsync(shop);
-        var replaced = await api.Platform.CreateOwnerResetAsync(shop.Slug, shop.Owner, Token);
-        var link = await api.Platform.CreateOwnerResetAsync(shop.Slug, shop.Owner, Token);
+        var replaced = await api.Platform.CreateOwnerResetAsync(shop.BusinessId, shop.Owner, BusinessService.Console, Token);
+        var link = await api.Platform.CreateOwnerResetAsync(shop.BusinessId, shop.Owner, BusinessService.Console, Token);
 
         Assert.Equal("reset_expired", await ApiHost.ExpectAsync(HttpStatusCode.BadRequest, ResetAsync(replaced, "Nueva-mazorca-3")));
         await ApiHost.ExpectAsync(HttpStatusCode.BadRequest, ResetAsync(link, "12345678"));
@@ -77,7 +78,7 @@ public sealed class SessionTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Null((await ApiHost.MeAsync(open)).Person);
         await ApiHost.ExpectAsync(HttpStatusCode.OK, LoginAsync(api.OpenBrowser(), shop.Owner, "Nueva-mazorca-3"));
 
-        var late = await api.Platform.CreateOwnerResetAsync(shop.Slug, shop.Owner, Token);
+        var late = await api.Platform.CreateOwnerResetAsync(shop.BusinessId, shop.Owner, BusinessService.Console, Token);
         api.Clock.Advance(TimeSpan.FromMinutes(61));
         Assert.Equal("reset_expired", await ApiHost.ExpectAsync(HttpStatusCode.BadRequest, ResetAsync(late, "Nueva-mazorca-5")));
 

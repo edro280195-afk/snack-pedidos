@@ -53,9 +53,9 @@ describe('A dónde llega cada quien', () => {
       'al dueño le basta su PIN para lo de todos los días',
       '/administrar',
       ownerWithPin,
-      '/administrar/menu',
+      '/administrar/hoy',
     ],
-    ['al encargado también', '/administrar', managerWithPin, '/administrar/menu'],
+    ['al encargado también', '/administrar', managerWithPin, '/administrar/hoy'],
     [
       'del personal, al encargado le tocan los turnos',
       '/administrar/personal',

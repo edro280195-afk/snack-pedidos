@@ -153,6 +153,12 @@ export class ShopStore {
       : null,
   );
 
+  /** Con la caja abierta manda ese día: pudo abrirse antes de empezar a vender de verdad. */
+  readonly practicing = computed(() => {
+    const state = this.state();
+    return state !== null && (state.day?.isPractice ?? state.business.planStatus === 'practice');
+  });
+
   /** La API no puede confirmar en este momento quién lo hace: queda marcado así. */
   readonly unconfirmed = computed(() => !this.online() || this.session.unconfirmed());
 

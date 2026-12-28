@@ -22,7 +22,7 @@ export interface ShopChanges extends Omit<ShopState, 'catalog'> {
   readonly catalog: Catalog | null;
 }
 
-export type PlanStatus = 'practice' | 'trial' | 'active' | 'suspended';
+export type PlanStatus = 'practice' | 'trial' | 'active' | 'past_due' | 'suspended';
 
 export interface Business {
   readonly name: string;

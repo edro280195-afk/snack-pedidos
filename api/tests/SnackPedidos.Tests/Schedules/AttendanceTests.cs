@@ -32,7 +32,8 @@ public sealed class AttendanceTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Null(entered.Minutes);
         Assert.Equal(store.CashierId, (await ApiHost.MeAsync(store.Counter.Http)).Person!.Id);
         Assert.NotNull(await CheckedInAtAsync(store, friend));
-        var working = Assert.Single((await PersonAsync(store, friend)).Entries);
+        // La semana de la entrada, por si las pruebas corren justo cuando empieza el lunes.
+        var working = Assert.Single((await PersonAsync(store, friend, Clock.DateOf(entered.CheckInAt))).Entries);
         Assert.Equal((AttendanceState.Working, false, null), (working.State, working.Unconfirmed, working.Minutes));
 
         var left = await ApiHost.ReadAsync<AttendanceReceipt>(MarkAsync(store.Counter.Http, friend, AttendanceKind.Out));
@@ -52,7 +53,7 @@ public sealed class AttendanceTests(ApiHost api) : IClassFixture<ApiHost>
         var again = await ApiHost.ReadAsync<AttendanceReceipt>(PostAsync(store.Counter.Http, request));
 
         Assert.Equal(first, again);
-        Assert.Single((await PersonAsync(store, store.CashierId)).Entries);
+        Assert.Single((await PersonAsync(store, store.CashierId, Clock.DateOf(first.CheckInAt))).Entries);
         Assert.Equal("already_checked_in", await ApiHost.ExpectAsync(
             HttpStatusCode.Conflict, MarkAsync(store.Counter.Http, store.CashierId, AttendanceKind.In, ApiHost.Pin)));
     }
@@ -224,13 +225,14 @@ public sealed class AttendanceTests(ApiHost api) : IClassFixture<ApiHost>
     {
         using var store = await TestStore.CreateAsync(api);
         var friend = await ApiHost.HireWithPinAsync(store.Owner, StaffRole.Kitchen, FriendPin, "Memo");
+        var today = Clock.DateOf(DateTimeOffset.UtcNow);
         await store.Counter.ApplyAsync(friend, "attendance.mark", new { attendanceId = Guid.CreateVersion7(), kind = "in", offline = true });
         await store.Counter.ApplyAsync(store.CashierId, "attendance.mark", new { attendanceId = Guid.CreateVersion7(), kind = "in", offline = true });
 
-        Assert.True(Assert.Single((await PersonAsync(store, friend)).Entries).Unconfirmed);
+        Assert.True(Assert.Single((await PersonAsync(store, friend, today)).Entries).Unconfirmed);
 
         // La cajera sí tenía su sesión abierta en esa tableta.
-        Assert.False(Assert.Single((await PersonAsync(store, store.CashierId)).Entries).Unconfirmed);
+        Assert.False(Assert.Single((await PersonAsync(store, store.CashierId, today)).Entries).Unconfirmed);
     }
 
     [Fact]

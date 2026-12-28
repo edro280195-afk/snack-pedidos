@@ -8,12 +8,14 @@ h1 {
 
 /* La acción principal siempre está al alcance del pulgar. */
 .main-action {
-  position: fixed;
+  position: var(--main-action-position, fixed); /* El arranque guiado la pone con lo demás. */
   right: 32px;
   bottom: 32px;
   z-index: 4;
   min-height: 68px;
-  box-shadow: 0 8px 24px var(--sombra);
+  margin: var(--main-action-gap, 0);
+  background: var(--main-action-fill, var(--naranja));
+  box-shadow: var(--main-action-shadow, 0 8px 24px var(--sombra));
 }
 
 /* Flota sobre la lista: transparente se encimaría con lo que tiene atrás. */
@@ -173,7 +175,7 @@ legend {
 @media (max-width: 899px) {
   .main-action {
     right: 16px;
-    bottom: calc(92px + env(safe-area-inset-bottom));
+    bottom: var(--main-action-bottom, calc(92px + env(safe-area-inset-bottom)));
     left: 16px;
   }
 }

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using SnackPedidos.Api.Configuration;
+using SnackPedidos.Api.Platform;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Platform;
 
@@ -102,6 +103,15 @@ public sealed class AccessResultHandler : IAuthorizationMiddlewareResultHandler
         if (authorizeResult.Succeeded)
         {
             await next(context);
+            return;
+        }
+
+        if (policy.Requirements.OfType<PlatformRequirement>().Any())
+        {
+            var admin = context.RequestServices.GetRequiredService<PlatformAccess>().Admin;
+            await (admin is null
+                ? Problems.Unauthorized("platform_sign_in_required", "Vuelve a entrar")
+                : Problems.Forbidden("password_change_required", "Primero cambia tu contraseña")).ExecuteAsync(context);
             return;
         }
 

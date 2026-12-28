@@ -68,7 +68,12 @@ import { CashCounter } from './cash-counter';
     }
   `,
   template: `
-    @if (!shop.can('run_sales_day')) {
+    @if (isPaused()) {
+      <section>
+        <h1>El plan está en pausa</h1>
+        <p>No se puede abrir caja. El dueño lo resuelve en Administración, en Ajustes.</p>
+      </section>
+    } @else if (!shop.can('run_sales_day')) {
       <section>
         <h1>Falta abrir caja</h1>
         <p>Pídelo a {{ shop.whoCan('run_sales_day') }}.</p>
@@ -123,6 +128,10 @@ export class OpenDay {
   protected readonly action = new Action();
   protected readonly money = formatMoney;
 
+  /** Sin internet no se sabe si ya pagó: se abre y la API lo respeta. */
+  protected readonly isPaused = computed(
+    () => this.shop.state()?.business.planStatus === 'suspended' && !this.shop.unconfirmed(),
+  );
   protected readonly left = computed(() => this.shop.state()?.lastDay?.leftForNext ?? 0);
   protected readonly counting = signal(false);
   protected readonly count = signal<CashCount>({});

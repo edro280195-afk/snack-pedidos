@@ -3,6 +3,7 @@ using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Configuration;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Common;
+using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Catalog;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Infrastructure.Photos;
@@ -77,6 +78,7 @@ public sealed class CatalogService(AppDbContext db, CurrentAccess access, PhotoS
                 }
 
                 MenuTemplate.Snack.AddTo(db);
+                await db.Set<Business>().ExecuteUpdateAsync(set => set.SetProperty(business => business.HasSamplePrices, true), token);
                 return Results.NoContent();
             },
             cancellationToken);
