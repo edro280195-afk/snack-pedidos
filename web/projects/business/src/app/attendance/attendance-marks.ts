@@ -41,6 +41,7 @@ export class AttendanceMarks {
         ),
       );
       this.attempt = null;
+      this.shop.noteAttendance(person.id, kind === 'in' ? receipt.checkInAt : null);
       if ('pin' in proof) {
         void this.access.rememberPin(person, proof.pin);
       }

@@ -5,9 +5,13 @@ import {
   ElementRef,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { Icon } from '../icon/icon';
+
+/** Lo que puede tardar el segundo toque de alguien que toca dos veces. */
+const DOUBLE_TAP_MS = 500;
 
 /** Hoja sobre la pantalla. Usa el diálogo del navegador: atrapa el foco y se cierra con Escape. */
 @Component({
@@ -21,7 +25,7 @@ import { Icon } from '../icon/icon';
       [class.wide]="wide()"
       [attr.aria-label]="heading()"
       (cancel)="onCancel($event)"
-      [attr.closedby]="light() ? 'any' : null"
+      [attr.closedby]="light() && settled() ? 'any' : null"
     >
       <header>
         <ng-content select="[sheetLead]" />
@@ -44,6 +48,9 @@ export class Sheet {
   readonly light = input(false);
   readonly closed = output();
 
+  /** El segundo toque de un doble toque cae fuera de la hoja que apenas se abrió: ese no la cierra. */
+  protected readonly settled = signal(false);
+
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
   private readonly close = viewChild.required<ElementRef<HTMLElement>>('close');
@@ -55,6 +62,9 @@ export class Sheet {
       if (document.activeElement === this.close().nativeElement) {
         this.title().nativeElement.focus();
       }
+      setTimeout(() => {
+        this.settled.set(true);
+      }, DOUBLE_TAP_MS);
     });
   }
 

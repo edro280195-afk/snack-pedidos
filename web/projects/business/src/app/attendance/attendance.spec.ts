@@ -137,7 +137,7 @@ describe('Entrada y salida sin internet, en la app instalada', () => {
       await host.settle();
     }
 
-    expect(ready()).toBe(true);
+    expect(ready(), host.text).toBe(true);
   }
 
   it('registra a quien ya usó su PIN aquí y lo manda al volver la conexión', async () => {
@@ -193,9 +193,8 @@ describe('Entrada y salida sin internet, en la app instalada', () => {
     await host.type(PIN);
     await host.tap('Listo');
     await waitFor(host, () => tablet.safe.values.get('personal')?.includes('Luis') === true);
-    host.app.announce();
-    await host.settle();
 
+    // Se va antes de que llegue el aviso de que Luis ya entró: aun así, lo que sigue es su salida.
     host.shop.network = 'lost';
     await host.tap('Luis');
     await host.type(PIN);

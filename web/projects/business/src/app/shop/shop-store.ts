@@ -298,6 +298,20 @@ export class ShopStore {
   }
 
   /**
+   * La API ya registró la entrada o la salida. Se anota aquí sin esperar el aviso: si el internet se va justo después, a
+   * quien ya entró se le registraría otra entrada al irse.
+   */
+  noteAttendance(staffMemberId: string, checkedInAt: string | null): void {
+    const state = this.confirmed();
+    if (state !== null) {
+      const people = state.people.map((person) =>
+        person.id === staffMemberId ? { ...person, checkedInAt } : person,
+      );
+      this.accept({ ...state, people });
+    }
+  }
+
+  /**
    * Vuelve a mandar lo que se rechazó, a nombre de quien tiene la tableta. Conserva la hora en que pasó. Va de uno en
    * uno: lo que tampoco se pueda ahora sigue por revisar, con todo lo que le sigue.
    */
