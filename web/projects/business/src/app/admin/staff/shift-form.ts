@@ -56,7 +56,7 @@ const URL = '/api/admin/shifts';
             @for (person of people(); track person.id) {
               <button
                 type="button"
-                [class.chosen]="personId() === person.id"
+                class="key"
                 [attr.aria-pressed]="personId() === person.id"
                 (click)="personId.set(person.id)"
               >
@@ -72,7 +72,7 @@ const URL = '/api/admin/shifts';
           @for (day of days(); track day.date) {
             <button
               type="button"
-              [class.chosen]="chosen().includes(day.date)"
+              class="key"
               [attr.aria-pressed]="chosen().includes(day.date)"
               [attr.aria-label]="day.label"
               (click)="toggle(day.date)"

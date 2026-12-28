@@ -1,17 +1,27 @@
 /* Lo que va pegado abajo usa estas medidas para llegar de orilla a orilla. */
 dialog {
+  --sheet-top: 20px;
   --sheet-side: 24px;
   --sheet-bottom: 24px;
 
   width: min(560px, 100vw - 32px);
   max-height: calc(100dvh - 32px);
-  padding: 24px var(--sheet-side) var(--sheet-bottom);
+  padding: var(--sheet-top) var(--sheet-side) var(--sheet-bottom);
   overflow: auto;
   overscroll-behavior: contain;
   border: 0;
   border-radius: var(--radius-l);
   background: var(--blanco);
+  box-shadow: 0 -6px 30px rgb(16 38 59 / 24%);
   color: var(--tinta);
+  animation: rise var(--motion);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
 }
 
 .wide {
@@ -22,21 +32,37 @@ dialog::backdrop {
   background: var(--velo);
 }
 
+/* El título y Cerrar no se van al deslizar. */
 header {
+  position: sticky;
+  top: calc(-1 * var(--sheet-top));
+  z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: 14px;
+  margin: calc(-1 * var(--sheet-top)) calc(-1 * var(--sheet-side)) 8px;
+  padding: var(--sheet-top) var(--sheet-side) 14px;
+  background: var(--blanco);
 }
 
 h2 {
-  font-size: 30px;
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  font-size: 28px;
+  overflow-wrap: break-word;
+}
+
+header .button {
+  flex: none;
+  min-height: 50px;
+  padding: 0 16px;
 }
 
 @media (max-width: 599px) {
   dialog,
   .wide {
+    --sheet-top: 14px;
     --sheet-side: 16px;
     --sheet-bottom: calc(20px + env(safe-area-inset-bottom));
 
@@ -44,7 +70,10 @@ h2 {
     max-width: 100%;
     max-height: calc(100dvh - 24px);
     margin: auto 0 0;
-    padding-top: 20px;
     border-radius: var(--radius-l) var(--radius-l) 0 0;
+  }
+
+  h2 {
+    font-size: 25px;
   }
 }

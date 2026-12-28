@@ -46,7 +46,8 @@ li .button {
 }
 
 .done {
-  background: var(--limon);
+  --chosen: var(--limon);
+  --on-chosen: var(--tinta);
 }
 
 .off .text strong,
@@ -91,7 +92,6 @@ aside p {
 
 .actions .quiet {
   flex: 0 1 auto;
-  background: transparent;
 }
 
 .actions .danger {

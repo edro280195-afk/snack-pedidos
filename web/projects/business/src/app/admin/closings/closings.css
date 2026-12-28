@@ -3,18 +3,15 @@ a.row {
   text-decoration: none;
 }
 
-a.row:active {
-  background: var(--agua-suave);
-}
-
 .main > span {
   display: block;
 }
 
 .open-day {
+  --face: var(--agua);
+  --edge: var(--canto-agua);
+
   margin-bottom: 28px;
-  background: var(--agua);
-  box-shadow: none;
 }
 
 .money {

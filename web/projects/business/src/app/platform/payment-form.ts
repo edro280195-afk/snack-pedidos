@@ -39,7 +39,7 @@ import { BusinessSummary } from './platform-types';
       <fieldset>
         <legend>¿Cuánto pagó?</legend>
         @for (choice of choices; track choice.months) {
-          <label class="option">
+          <label class="option key">
             <input type="radio" name="months" [value]="choice.months" [(ngModel)]="months" />
             <strong>{{ choice.name }}</strong>
           </label>

@@ -22,59 +22,51 @@ import {
 import { ShopStore } from '../../shop/shop-store';
 import { ItemPhoto } from '../../shop/item-photo';
 
-/** Opciones de un producto, para agregarlo o para cambiar uno que ya está en el pedido. */
+/** Opciones de un producto en pantalla angosta, para agregarlo o para cambiar uno que ya está en el pedido. */
 @Component({
   selector: 'app-product-sheet',
   imports: [Icon, ItemPhoto, OptionPicker, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .body {
-      display: grid;
-      grid-template-columns: 280px 1fr;
-      gap: 28px;
-      align-items: start;
+    app-item-photo {
+      --photo-size: 64px;
     }
 
-    app-item-photo {
-      --photo-size: 100%;
+    /* Aquí el nombre necesita todo el renglón. */
+    @media (max-width: 369px) {
+      app-item-photo {
+        display: none;
+      }
     }
 
     .actions {
+      position: sticky;
+      bottom: calc(-1 * var(--sheet-bottom));
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      position: sticky;
-      bottom: calc(-1 * var(--sheet-bottom));
-      margin: 24px calc(-1 * var(--sheet-side)) calc(-1 * var(--sheet-bottom));
-      padding: 16px var(--sheet-side) var(--sheet-bottom);
+      margin: 20px calc(-1 * var(--sheet-side)) calc(-1 * var(--sheet-bottom));
+      padding: 12px var(--sheet-side) calc(var(--sheet-bottom) + 4px);
       background: var(--blanco);
     }
 
-    .button-primary {
-      flex: 1 1 260px;
-      min-height: 68px;
+    .actions .button {
+      flex: 1 1 auto;
+      min-height: 60px;
+      padding: 0 14px;
     }
 
-    .actions .button:not(.button-primary) {
+    .actions .button-primary {
+      flex: 1 1 100%;
       min-height: 68px;
-    }
-
-    @media (max-width: 699px) {
-      .body {
-        grid-template-columns: 1fr;
-      }
-
-      app-item-photo {
-        --photo-size: 120px;
-      }
+      border-radius: 20px;
+      font: 400 24px/1 var(--font-display);
     }
   `,
   template: `
-    <al-sheet [wide]="true" [heading]="product().name" (closed)="closed.emit()">
-      <div class="body">
-        <app-item-photo sizes="280px" [item]="product()" />
-        <al-option-picker [groups]="groups()" [(chosen)]="chosen" />
-      </div>
+    <al-sheet [heading]="product().name" [light]="true" (closed)="closed.emit()">
+      <app-item-photo sheetLead sizes="64px" [item]="product()" />
+      <al-option-picker [groups]="groups()" [(chosen)]="chosen" />
       <div class="actions">
         @if (current()) {
           <button type="button" class="button" (click)="removed.emit()">

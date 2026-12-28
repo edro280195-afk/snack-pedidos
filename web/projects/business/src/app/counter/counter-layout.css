@@ -2,145 +2,199 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
-}
-
-header {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  min-height: 72px;
-  padding: 8px 16px;
   background: var(--agua);
 }
 
+/* Siempre un solo renglón: si falta espacio, cede el nombre del negocio. */
+header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 76px;
+  padding: 0 16px 4px;
+}
+
 .place {
-  max-width: 260px;
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  min-width: 0;
+  height: 46px;
   overflow: hidden;
-  font: 400 26px/1.1 var(--font-display);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font: 400 20px/23px var(--font-display);
+}
+
+/* Si no caben unas diez letras, el nombre baja de renglón y no se ve: es mejor que verlo cortado. */
+.place::before {
+  width: 1px;
+  height: 46px;
+  content: '';
+}
+
+.place span {
+  display: -webkit-box;
+  flex: 1 1 0;
+  align-self: center;
+  min-width: 100px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 nav {
   display: flex;
-  gap: 6px;
-  margin-left: 8px;
+  flex: none;
+  gap: 9px;
+  margin-right: auto;
 }
 
 nav a,
-.chip {
+.home,
+.supplies,
+.away {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   min-height: 56px;
-  padding: 0 16px;
-  border-radius: var(--radius-m);
-  background: rgb(255 255 255 / 44%);
-  color: var(--tinta);
+  padding: 0 15px;
+  border-radius: 17px;
   font-weight: 700;
-  text-align: left;
   text-decoration: none;
+  white-space: nowrap;
 }
 
-nav .active {
+.supplies {
+  --face: var(--elote);
+  --edge: var(--canto-elote);
+}
+
+/* Avisa, no se toca: por eso es plano. */
+.away {
+  gap: 7px;
+  max-width: 156px;
+  padding: 0 12px;
   background: var(--tinta);
   color: var(--blanco);
+  line-height: 1.12;
+  white-space: normal;
 }
 
 .count {
   min-width: 28px;
   padding: 1px 8px;
   border-radius: 14px;
-  background: var(--blanco);
-  color: var(--tinta);
+  background: var(--tinta);
+  color: var(--blanco);
   text-align: center;
 }
 
-.space {
-  flex: 1;
-}
-
-.attention {
-  background: var(--elote);
+[aria-current] .count {
+  background: var(--blanco);
+  color: var(--tinta);
 }
 
 main {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  background: var(--piso);
 }
 
 @media (max-width: 1279px) {
+  .home > span,
+  nav al-icon {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
   header {
-    gap: 8px;
+    gap: 9px;
+    padding: 0 12px 4px;
+  }
+
+  .supplies > span:not(.count) {
+    display: none;
+  }
+}
+
+/* En celular las secciones van abajo, al alcance del pulgar. */
+@media (max-width: 599px) {
+  :host {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+
+  :host(.charging) {
+    padding-bottom: 0;
+  }
+
+  :host(.charging) header {
+    display: none;
+  }
+
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
 
   .home,
-  nav a {
+  .supplies {
+    min-height: 50px;
     padding: 0 12px;
+    border-radius: 15px;
   }
 
-  .place {
-    max-width: 150px;
-    font-size: 22px;
-  }
-}
-
-/* En celular o tableta parada las secciones van en su propio renglón. */
-@media (max-width: 899px) {
-  .place {
-    flex: 1;
+  .away {
+    flex: 1 0 100%;
+    order: 1;
+    justify-content: center;
     max-width: none;
-  }
-
-  .space {
-    display: none;
+    min-height: 34px;
+    margin: 2px -12px -8px;
+    border-radius: 0;
   }
 
   nav {
-    order: 1;
-    flex-basis: 100%;
-    margin: 0;
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    gap: 8px;
+    padding: 5px 10px calc(9px + env(safe-area-inset-bottom));
+    background: var(--blanco);
+    box-shadow: 0 -2px 10px rgb(16 38 59 / 14%);
   }
 
   nav a {
+    --lift: 3px;
+
+    position: relative;
     flex: 1;
+    flex-direction: column;
     justify-content: center;
-  }
-}
-
-/* En celular cada renglón cuenta: el nombre del negocio cede su lugar al menú. */
-@media (max-width: 599px) {
-  header {
-    padding: 8px 12px;
-  }
-
-  .place {
-    display: none;
+    gap: 0;
+    min-height: 54px;
+    padding: 0;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.2;
   }
 
-  .space {
+  nav al-icon {
     display: block;
   }
 
-  nav a {
-    padding: 0 8px;
-    font-size: 17px;
-    white-space: nowrap;
-  }
-}
-
-@media (max-width: 359px) {
-  nav a {
-    gap: 5px;
-    padding: 0 4px;
-    font-size: 16px;
-  }
-
-  .count {
-    min-width: 24px;
-    padding: 1px 5px;
+  nav .count {
+    position: absolute;
+    top: -4px;
+    left: calc(50% + 12px);
+    min-width: 22px;
+    padding: 0 6px;
   }
 }

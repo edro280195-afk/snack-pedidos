@@ -16,6 +16,23 @@
   --velo: rgb(16 26 51 / 60%); /* Detrás de una hoja abierta. */
   --sombra: rgb(16 26 51 / 24%);
 
+  /* El canto de lo que se toca: el mismo color, más oscuro. */
+  --canto: #b4d0d5;
+  --canto-agua: #5fa5aa;
+  --canto-naranja: #cc4c13;
+  --canto-elote: #d79c0c;
+  --canto-limon: #8bab24;
+  --canto-azul: #1a2895;
+  --canto-rojo: #841127;
+  --canto-tinta: #050a18;
+
+  /* Fondo de cada antojo sin foto: hace resaltar su dibujo. */
+  --sabor-durazno: #ffd9c7;
+  --sabor-elote: #ffe79a;
+  --sabor-cielo: #c5dcff;
+  --sabor-fresa: #ffcbd9;
+  --sabor-menta: #c3ecd4;
+
   /* Reconocer a cada persona. El nombre del color lo reparte la API. */
   --persona-elote: #ffc833;
   --persona-agua: #85ced1;
@@ -24,7 +41,7 @@
   --persona-uva: #cdb6e8;
   --persona-cielo: #9fd3e6;
 
-  --font-display: 'Lilita One', 'Arial Black', sans-serif;
+  --font-display: 'Gabarito', 'Arial Black', sans-serif;
   --font-text: 'Figtree', system-ui, sans-serif;
 
   --radius-s: 8px;
@@ -36,5 +53,5 @@
   --touch-counter: 56px;
   --touch-kitchen: 64px;
 
-  --motion: 180ms ease-out;
+  --motion: 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }

@@ -10,22 +10,25 @@ import { Session } from './session';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     button {
+      --face: var(--chip, var(--blanco));
+      --edge: var(--chip-edge, var(--canto));
+
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       min-height: 56px;
-      padding: 0 16px;
-      border-radius: var(--radius-m);
-      background: var(--chip, rgb(255 255 255 / 44%));
+      padding: 0 14px 0 9px;
+      border-radius: 17px;
+      color: var(--chip-ink, var(--tinta));
       font-size: 16px;
       font-weight: 500;
-      line-height: 1.2;
+      line-height: 1.12;
       text-align: left;
     }
 
     strong {
       display: block;
-      max-width: 200px;
+      max-width: 130px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -38,15 +41,20 @@ import { Session } from './session';
       white-space: nowrap;
     }
 
+    /* Donde falta espacio basta su inicial; el lector de pantalla sigue diciendo todo. */
     @media (max-width: 599px) {
       button {
-        padding: 0 12px;
+        min-height: 50px;
+        border-radius: 15px;
+      }
+    }
+
+    @media (max-width: 899px) {
+      button {
+        padding: 0 7px;
       }
 
-      strong {
-        max-width: clamp(88px, 28vw, 160px);
-      }
-
+      strong,
       small {
         position: absolute;
         width: 1px;
@@ -58,7 +66,7 @@ import { Session } from './session';
   `,
   template: `
     @if (session.person(); as person) {
-      <button type="button" (click)="changePerson()">
+      <button type="button" class="key" (click)="changePerson()">
         <app-person-badge [name]="person.name" [color]="person.color" [size]="36" />
         <span>
           <strong>{{ person.name }}</strong>

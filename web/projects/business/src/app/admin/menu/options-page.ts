@@ -32,7 +32,7 @@ import { KINDS } from './option-kinds';
           <li>
             <button
               type="button"
-              class="row"
+              class="row key"
               [class.off]="!row.group.active"
               (click)="open.set({ group: row.group })"
             >

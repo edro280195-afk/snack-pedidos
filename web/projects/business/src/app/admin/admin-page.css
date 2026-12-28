@@ -14,16 +14,11 @@ h1 {
   z-index: 4;
   min-height: 68px;
   margin: var(--main-action-gap, 0);
-  background: var(--main-action-fill, var(--naranja));
-  box-shadow: var(--main-action-shadow, 0 8px 24px var(--sombra));
 }
 
-/* Flota sobre la lista: transparente se encimaría con lo que tiene atrás. */
-.main-action:disabled {
-  background: var(--linea);
-  box-shadow: none;
-  color: var(--gris);
-  opacity: 1;
+.main-action:enabled {
+  --face: var(--main-action-fill, var(--naranja));
+  --edge: var(--main-action-edge, var(--canto-naranja));
 }
 
 .list {
@@ -43,13 +38,13 @@ h1 {
   min-height: 88px;
   padding: 12px 18px;
   border-radius: var(--radius-l);
-  background: var(--blanco);
-  box-shadow: inset 0 0 0 2px var(--linea);
   text-align: left;
 }
 
-button.row:active {
-  background: var(--agua-suave);
+/* Los que no se tocan son planos. */
+.row:not(.key) {
+  background: var(--blanco);
+  box-shadow: inset 0 0 0 2px var(--linea);
 }
 
 .row > div,
@@ -130,7 +125,6 @@ legend {
   min-height: 72px;
   padding: 12px 16px;
   border-radius: var(--radius-m);
-  background: var(--agua-suave);
   cursor: pointer;
 }
 
@@ -142,11 +136,6 @@ legend {
 .option strong {
   display: block;
   font-size: 19px;
-}
-
-.option:has(:checked) {
-  background: var(--tinta);
-  color: var(--blanco);
 }
 
 .option:has(:focus-visible) {

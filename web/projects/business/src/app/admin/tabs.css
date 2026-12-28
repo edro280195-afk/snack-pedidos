@@ -1,4 +1,4 @@
-/* Pestañas de una sección. En celular se recorren de lado. */
+/* Pestañas de una sección. Si no caben, bajan de renglón: de lado quedarían escondidas. */
 .tabbed {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -7,11 +7,9 @@
 
 .tabs {
   display: flex;
-  gap: 8px;
-  margin: 0 -16px;
-  padding: 4px 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  gap: 12px 10px;
+  padding: 4px 0 8px;
 }
 
 .tabs a {
@@ -19,17 +17,9 @@
   padding: 0 20px;
 }
 
-.tabs .active {
-  background: var(--tinta);
-  color: var(--blanco);
-}
-
 @media (max-width: 599px) {
-  .tabs {
-    gap: 6px;
-  }
-
   .tabs a {
+    flex: 1 1 auto;
     padding: 0 14px;
   }
 }

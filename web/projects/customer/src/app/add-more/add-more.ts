@@ -26,7 +26,7 @@ const FIRST = 4;
       <div class="filters" role="group" aria-label="Categorías">
         <button
           type="button"
-          [class.chosen]="category() === null"
+          class="key"
           [attr.aria-pressed]="category() === null"
           (click)="category.set(null)"
         >
@@ -35,7 +35,7 @@ const FIRST = 4;
         @for (item of catalog().categories; track item.id) {
           <button
             type="button"
-            [class.chosen]="category() === item.id"
+            class="key"
             [attr.aria-pressed]="category() === item.id"
             (click)="category.set(item.id)"
           >
@@ -47,13 +47,14 @@ const FIRST = 4;
     <ul>
       @for (product of visible(); track product.id) {
         <li>
-          <button type="button" (click)="chosen.set(product)">
+          <button type="button" class="key" (click)="chosen.set(product)">
             <al-product-photo
               sizes="(max-width: 560px) 45vw, 240px"
               [photosUrl]="photosUrl()"
               [photoId]="product.photoId"
               [color]="product.photoColor"
               [drawing]="drawingOf(product)"
+              [name]="product.name"
             />
             <span class="name">{{ product.name }}</span>
             <span class="price">{{ money(product.basePrice) }}</span>

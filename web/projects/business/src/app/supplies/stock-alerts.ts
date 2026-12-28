@@ -60,18 +60,16 @@ interface ProductName {
     .actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px 10px;
     }
 
     .button {
       flex: 1 1 auto;
       padding: 0 10px;
-      background: var(--blanco);
     }
 
-    .yes {
-      background: var(--tinta);
-      color: var(--blanco);
+    .button:not(.button-strong) {
+      --edge: var(--canto-elote);
     }
 
     .sold-out {
@@ -107,7 +105,7 @@ interface ProductName {
           <div class="actions">
             <button
               type="button"
-              class="button yes"
+              class="button button-strong"
               [disabled]="action.busy()"
               (click)="answer(entry.alert, 'buy')"
             >

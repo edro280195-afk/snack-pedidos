@@ -42,7 +42,7 @@ const LEVELS = { out: 'Se acabó', low: 'Queda poco' } as const;
         <li>
           <button
             type="button"
-            class="row"
+            class="row key"
             (click)="open.set({ kind: 'supply', id: row.supply.id })"
           >
             <span class="main">

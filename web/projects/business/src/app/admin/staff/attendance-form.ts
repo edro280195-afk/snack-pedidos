@@ -36,7 +36,7 @@ const URL = '/api/admin/attendance';
             @for (person of people(); track person.id) {
               <button
                 type="button"
-                [class.chosen]="personId() === person.id"
+                class="key"
                 [attr.aria-pressed]="personId() === person.id"
                 (click)="personId.set(person.id)"
               >

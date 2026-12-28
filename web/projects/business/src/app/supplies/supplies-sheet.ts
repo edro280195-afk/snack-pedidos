@@ -31,7 +31,7 @@ import { SuppliesApi } from './supplies-api';
     ul {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-      gap: 10px;
+      gap: 13px 10px;
       margin: 0;
       padding: 0;
       list-style: none;
@@ -43,7 +43,6 @@ import { SuppliesApi } from './supplies-api';
       min-height: 72px;
       padding: 10px 16px;
       border-radius: var(--radius-m);
-      background: var(--agua-suave);
       text-align: left;
     }
 
@@ -86,7 +85,7 @@ import { SuppliesApi } from './supplies-api';
             <ul>
               @for (supply of all; track supply.id) {
                 <li>
-                  <button type="button" (click)="counting.set(supply)">
+                  <button type="button" class="key" (click)="counting.set(supply)">
                     <strong>{{ supply.name }}</strong> Aprox. {{ stockOf(supply) }}
                   </button>
                 </li>

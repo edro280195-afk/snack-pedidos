@@ -51,7 +51,7 @@ const SEARCH_FROM = 7;
       <ul class="list">
         @for (row of rows(); track row.id) {
           <li>
-            <a class="row" [routerLink]="['/plataforma', row.id]">
+            <a class="row key" [routerLink]="['/plataforma', row.id]">
               <span class="main">
                 <strong>{{ row.name }}</strong>
                 <span>{{ row.line }}</span>

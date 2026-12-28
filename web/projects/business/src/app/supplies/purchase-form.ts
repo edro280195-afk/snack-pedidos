@@ -54,7 +54,7 @@ interface Editing {
     ul {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-      gap: 10px;
+      gap: 13px 10px;
       margin: 0;
       padding: 0;
       list-style: none;
@@ -68,13 +68,7 @@ interface Editing {
       min-height: 72px;
       padding: 10px 16px;
       border-radius: var(--radius-m);
-      background: var(--agua-suave);
       text-align: left;
-    }
-
-    li .added {
-      background: var(--tinta);
-      color: var(--blanco);
     }
 
     li span {
@@ -181,7 +175,7 @@ interface Editing {
             @for (option of shelf().suppliers; track option.id) {
               <button
                 type="button"
-                [class.chosen]="option === supplier()"
+                class="key"
                 [attr.aria-pressed]="option === supplier()"
                 (click)="supplier.set(option)"
               >
@@ -190,7 +184,7 @@ interface Editing {
             }
             <button
               type="button"
-              [class.chosen]="supplier() === null"
+              class="key"
               [attr.aria-pressed]="supplier() === null"
               (click)="supplier.set(null)"
             >
@@ -207,7 +201,8 @@ interface Editing {
               <li>
                 <button
                   type="button"
-                  [class.added]="lineOf(supply)"
+                  class="key"
+                  [attr.aria-pressed]="lineOf(supply) !== undefined"
                   (click)="edit(supply, lineOf(supply))"
                 >
                   <span>

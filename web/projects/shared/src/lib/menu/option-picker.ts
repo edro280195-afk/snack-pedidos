@@ -15,8 +15,8 @@ import { isFull, toggleOption } from './option-choice';
     }
 
     h3 {
-      margin-bottom: 10px;
-      font: 700 19px/1.3 var(--font-text);
+      margin-bottom: 8px;
+      font: 700 18px/1.3 var(--font-text);
     }
 
     small {
@@ -29,26 +29,31 @@ import { isFull, toggleOption } from './option-choice';
     div {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 11px 9px;
+    }
+
+    /* Lo que se elige siempre reparte el renglón: son los botones que más se tocan. */
+    .choice {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
     }
 
     button {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 72px;
       min-height: 56px;
-      padding: 0 18px;
+      padding: 3px 13px;
       border-radius: var(--radius-m);
-      background: var(--blanco);
-      box-shadow: inset 0 0 0 2px var(--linea);
       font-weight: 700;
+      line-height: 1.15;
     }
 
-    .chosen {
-      background: var(--tinta);
-      box-shadow: none;
-      color: var(--blanco);
-    }
-
-    button:disabled {
-      opacity: 0.45;
+    b {
+      font-size: 16px;
+      font-weight: 500;
     }
   `,
   template: `
@@ -58,18 +63,18 @@ import { isFull, toggleOption } from './option-choice';
           {{ group.name }}
           <small>{{ hint(group) }}</small>
         </h3>
-        <div>
+        <div [class.choice]="group.kind === 'choice'">
           @for (option of group.options; track option.id) {
             <button
               type="button"
-              [class.chosen]="chosen().includes(option.id)"
+              class="key"
               [attr.aria-pressed]="chosen().includes(option.id)"
               [disabled]="isFull(group, chosen()) && !chosen().includes(option.id)"
               (click)="toggle(group, option.id)"
             >
               {{ label({ name: option.name, kind: group.kind }) }}
               @if (option.priceDelta > 0) {
-                +{{ money(option.priceDelta) }}
+                <b>+{{ money(option.priceDelta) }}</b>
               }
             </button>
           }

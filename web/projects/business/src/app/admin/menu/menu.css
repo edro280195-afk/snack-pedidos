@@ -52,15 +52,18 @@ section {
   width: 100%;
   height: 100%;
   padding: 0 0 12px;
-  overflow: hidden;
   border-radius: var(--radius-l);
-  background: var(--blanco);
-  box-shadow: inset 0 0 0 2px var(--linea);
   text-align: left;
 }
 
-button.card:active {
-  background: var(--agua-suave);
+.card:not(.key) {
+  background: var(--blanco);
+  box-shadow: inset 0 0 0 2px var(--linea);
+}
+
+.card al-product-photo {
+  margin: 5px 5px 0;
+  border-radius: 15px;
 }
 
 .card strong {

@@ -30,7 +30,7 @@
       <ul>
         @for (step of steps(); track step.path) {
           <li>
-            <a [routerLink]="step.path" [class.next]="step === next()">
+            <a class="key" [routerLink]="step.path" [class.next]="step === next()">
               <al-icon
                 [name]="step.done ? 'check' : step.icon"
                 [size]="32"

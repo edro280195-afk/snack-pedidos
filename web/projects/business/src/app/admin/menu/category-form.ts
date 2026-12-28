@@ -44,7 +44,12 @@ import { MenuStore } from './menu-store';
               [checked]="drawing() === item.key"
               (change)="drawing.set(item.key)"
             />
-            <img [src]="'arte/' + item.key + '.svg'" [alt]="item.name" width="96" height="96" />
+            <img
+              [src]="'arte/' + item.key + '-160.webp'"
+              [alt]="item.name"
+              width="96"
+              height="96"
+            />
           </label>
         }
       </fieldset>

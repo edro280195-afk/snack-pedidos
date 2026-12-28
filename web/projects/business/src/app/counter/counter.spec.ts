@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Notices } from '../ui/notices';
-import { ShopHost } from '../testing/shop-host';
 import { EXAMPLE_SHOP, PIN } from '../testing/fake-shop';
+import { useNarrowScreen } from '../testing/narrow-screen';
+import { ShopHost } from '../testing/shop-host';
 
 /** Un pedido de papas ($40) pagado con un billete de $50. */
 async function sellChips(host: ShopHost): Promise<void> {
@@ -15,7 +16,7 @@ describe('Mostrador', () => {
     await host.openDay(5);
 
     // 1. Efectivo: 55 + 40 + 20.50 = 115.50, paga con 200.
-    await host.tap('Elote en vaso', 'Agregar $55', 'Papas preparadas', 'Agua fresca');
+    await host.tap('Elote en vaso', 'Papas preparadas', 'Agua fresca');
     await host.tap('Cobrar $115.50', '$200');
     expect(host.text).toContain('Dale $84.50 de cambio');
     await host.write('Nombre del cliente', 'María');
@@ -26,7 +27,7 @@ describe('Mostrador', () => {
     await host.tap('Siguiente pedido');
 
     // 2. Tarjeta: un elote grande, 75.
-    await host.tap('Elote en vaso', 'Grande', 'Agregar $75', 'Cobrar $75', 'Tarjeta');
+    await host.tap('Elote en vaso', 'Grande', 'Cobrar $75', 'Tarjeta');
     expect(host.isDisabled('Enviar a cocina')).toBe(true);
     await host.tap('Ya pasó', 'Enviar a cocina', 'Siguiente pedido');
 
@@ -35,8 +36,14 @@ describe('Mostrador', () => {
     await host.tap('Enviar a cocina', 'Siguiente pedido');
 
     // 4. Dividido: 55 + 55 + 40 = 150, 100 con tarjeta y 50 en efectivo.
-    await host.tap('Elote en vaso', 'Agregar $55', 'Elote en vaso', 'Agregar $55');
-    await host.tap('Papas preparadas', 'Cobrar $150', 'Dividir pago', 'Este pago');
+    await host.tap(
+      'Elote en vaso',
+      'Elote en vaso',
+      'Papas preparadas',
+      'Cobrar $150',
+      'Dividir pago',
+      'Este pago',
+    );
     await host.type('100');
     await host.tap('Listo', 'Tarjeta', 'Ya pasó', 'Agregar y seguir');
     expect(host.text).toContain('Falta $50');
@@ -109,10 +116,9 @@ describe('Mostrador', () => {
     await host.openDay(5);
 
     host.taps = 0;
-    // El caso más largo: los tres piden elegir tamaño.
-    await host.tap('Elote en vaso', 'Agregar $55', 'Elote en vaso', 'Agregar $55');
-    await host.tap('Elote en vaso', 'Agregar $55', 'Cobrar $165', '$200', 'Enviar a cocina');
-    await host.tap('Siguiente pedido');
+    // El caso más largo: los tres llevan tamaño.
+    await host.tap('Elote en vaso', 'Elote en vaso', 'Elote en vaso', 'Cobrar $165', '$200');
+    await host.tap('Enviar a cocina', 'Siguiente pedido');
 
     expect(host.taps).toBeLessThanOrEqual(10);
     expect(host.shop.state.orders).toHaveLength(1);
@@ -125,7 +131,7 @@ describe('Mostrador', () => {
     await host.tap('Elote en vaso');
     expect(host.app.page.querySelectorAll('input, textarea')).toHaveLength(0);
 
-    await host.tap('Agregar $55', 'Cobrar $55');
+    await host.tap('Cobrar $55');
     expect(host.app.page.querySelectorAll('input, textarea')).toHaveLength(1);
   });
 
@@ -259,11 +265,11 @@ describe('Mostrador', () => {
   it('un renglón se cambia, se duplica y se quita', async () => {
     const host = await ShopHost.open();
     await host.openDay(1);
-    await host.tap('Elote en vaso', 'Agregar $55');
+    await host.tap('Elote en vaso', 'Listo');
     const line = '.line';
     host.app.page.querySelector<HTMLButtonElement>(line)?.click();
     await host.settle();
-    await host.tap('Grande', 'Sin chile', 'Guardar $75');
+    await host.tap('Grande', 'Sin chile', 'Listo');
     expect(host.app.page.querySelector(line)?.textContent).toContain('Grande, Sin chile');
 
     host.app.page.querySelector<HTMLButtonElement>(line)?.click();
@@ -277,6 +283,47 @@ describe('Mostrador', () => {
     TestBed.inject(Notices).notice()?.undo?.();
     await host.settle();
     expect(host.text).toContain('Cobrar $150');
+  });
+
+  it('lo que se toca entra al pedido, y tocar otro producto deja el anterior como quedó', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    await host.tap('Elote en vaso', 'Grande');
+    expect(host.text).toContain('Cobrar $75');
+
+    await host.tap('Papas preparadas');
+    expect(host.text).toContain('Cobrar $115');
+    expect(host.app.page.querySelector('.line')?.textContent).toContain('Grande');
+    expect(host.app.page.querySelector('.product .count')?.textContent).toBe('1');
+  });
+
+  it('una categoría lleva a sus productos sin esconder los demás', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    await host.tap('Bebidas');
+
+    const current = host.app.page.querySelector('app-menu-board [aria-current]');
+    expect(current?.textContent).toContain('Bebidas');
+    expect(host.text).toContain('Elote en vaso');
+    expect(host.text).toContain('Agua fresca');
+  });
+
+  it('se puede regresar de Cobrar a agregar algo sin perder el nombre', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    await host.tap('Papas preparadas', 'Cobrar $40');
+    await host.write('Nombre del cliente', 'Beto');
+    await host.tap('Pedido');
+    expect(host.app.path).toBe('/mostrador');
+
+    await host.tap('Agua fresca', 'Cobrar $60.50', '$100', 'Enviar a cocina');
+    expect(host.shop.state.orders[0].customerName).toBe('Beto');
+  });
+
+  it('sin nada que cobrar, Cobrar regresa a tomar el pedido', async () => {
+    const host = await ShopHost.open({ path: '/mostrador/cobrar' });
+
+    expect(host.app.path).toBe('/mostrador');
   });
 
   it('sin permiso para abrir caja dice a quién pedírselo', async () => {
@@ -348,3 +395,38 @@ async function openOrder(host: ShopHost, folio: number): Promise<void> {
   open?.click();
   await host.settle();
 }
+
+describe('Mostrador en celular', () => {
+  useNarrowScreen();
+
+  it('tres productos en efectivo se cobran en 10 toques o menos', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(5);
+
+    host.taps = 0;
+    await host.tap('Elote en vaso', 'Agregar $55', 'Elote en vaso', 'Agregar $55');
+    await host.tap('Elote en vaso', 'Agregar $55', 'Cobrar $165', '$200', 'Enviar a cocina');
+    await host.tap('Siguiente pedido');
+
+    expect(host.taps).toBeLessThanOrEqual(10);
+    expect(host.shop.state.orders).toHaveLength(1);
+  });
+
+  it('sin opciones obligatorias entra con un toque, y el pedido se abre desde abajo', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    await host.tap('Papas preparadas', 'Elote en vaso', 'Agregar $55', '2 productos');
+
+    host.app.page.querySelectorAll<HTMLButtonElement>('dialog .line')[1].click();
+    await host.settle();
+    await host.tap('Grande', 'Guardar $75');
+    expect(host.text).toContain('Cobrar $115');
+
+    await host.tap('Vaciar');
+    expect(host.app.page.querySelector('dialog')).toBeNull();
+    expect(host.text).toContain('Toca un producto para empezar');
+    TestBed.inject(Notices).notice()?.undo?.();
+    await host.settle();
+    expect(host.text).toContain('Cobrar $115');
+  });
+});

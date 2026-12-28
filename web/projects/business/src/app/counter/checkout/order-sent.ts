@@ -26,7 +26,15 @@ const CLOSES_AFTER_MS = 20_000;
     }
 
     .number {
-      font: 400 clamp(96px, 16vw, 170px) / 0.9 var(--font-display);
+      font: 400 clamp(104px, 18vw, 190px) / 0.86 var(--font-display);
+      animation: arrive 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    @keyframes arrive {
+      from {
+        opacity: 0;
+        transform: scale(0.7);
+      }
     }
 
     .name {
@@ -54,7 +62,8 @@ const CLOSES_AFTER_MS = 20_000;
       width: 100%;
       min-height: 72px;
       margin-top: 24px;
-      font-size: 24px;
+      border-radius: 20px;
+      font: 400 26px/1 var(--font-display);
     }
 
     @media (max-width: 699px) {

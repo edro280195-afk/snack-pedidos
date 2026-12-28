@@ -22,22 +22,14 @@ import { ChangeDetectionStrategy, Component, input, model, signal } from '@angul
     .options {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px 10px;
     }
 
     .options button {
       min-height: 56px;
       padding: 0 18px;
       border-radius: var(--radius-m);
-      background: var(--blanco);
-      box-shadow: inset 0 0 0 2px var(--linea);
       font-weight: 700;
-    }
-
-    .options .chosen {
-      background: var(--tinta);
-      box-shadow: none;
-      color: var(--blanco);
     }
   `,
   template: `
@@ -47,19 +39,14 @@ import { ChangeDetectionStrategy, Component, input, model, signal } from '@angul
         @for (option of reasons(); track option) {
           <button
             type="button"
-            [class.chosen]="!other() && reason() === option"
+            class="key"
             [attr.aria-pressed]="!other() && reason() === option"
             (click)="choose(option)"
           >
             {{ option }}
           </button>
         }
-        <button
-          type="button"
-          [class.chosen]="other()"
-          [attr.aria-pressed]="other()"
-          (click)="write()"
-        >
+        <button type="button" class="key" [attr.aria-pressed]="other()" (click)="write()">
           Otro
         </button>
       </div>

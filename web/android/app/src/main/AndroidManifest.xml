@@ -53,6 +53,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Un golpecito al tocar, para sentir el botón sin tener que verlo. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- Para abrirse sola al encender la tele. La persona lo permite en los ajustes; en tabletas no se pide. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />

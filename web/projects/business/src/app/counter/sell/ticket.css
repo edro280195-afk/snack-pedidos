@@ -1,8 +1,10 @@
-/* El menú a la izquierda y el pedido a la derecha. Lo comparten tomar un pedido y editarlo. */
+/* Categorías, menú y pedido. Lo comparten tomar un pedido, cobrarlo y editarlo: nada cambia de lugar entre los tres. */
 :host {
   display: grid;
-  grid-template-columns: 128px 1fr 372px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 132px minmax(0, 1fr) 376px;
   height: 100%;
+  background: var(--agua);
 }
 
 .hidden {
@@ -16,14 +18,28 @@
 .ticket {
   display: flex;
   flex-direction: column;
+  gap: 12px;
   min-height: 0;
-  padding: 16px;
-  border-left: 2px solid var(--linea);
+  padding: 0 16px 20px;
+}
+
+/* El pedido es un papel: solo se lee. Sus renglones y botones sí tienen canto. */
+.paper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 14px 18px;
+  border-radius: 20px 20px 0 0;
   background: var(--blanco);
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 11px) no-repeat,
+    radial-gradient(circle at 50% 0, #000 10.5px, transparent 11px) 0 100% / 22px 11px repeat-x;
 }
 
 .ticket header {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 10px;
   min-height: 48px;
@@ -44,37 +60,63 @@
 }
 
 .lines {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 11px;
   min-height: 0;
-  margin: 4px 0 12px;
-  padding: 0;
+  margin: 0;
+  padding: 4px 2px 12px;
   overflow: auto;
+  overscroll-behavior: contain;
   list-style: none;
 }
 
 .lines li {
   display: flex;
-  align-items: center;
+  flex: none;
+  align-items: stretch;
   gap: 8px;
-  border-bottom: 2px solid var(--agua-suave);
+  animation: enter var(--motion);
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
 }
 
 .line {
+  --lift: 3px;
+
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
-  min-height: 76px;
-  padding: 8px 0;
-  background: transparent;
+  min-height: 68px;
+  padding: 6px 12px 6px 7px;
+  border-radius: var(--radius-m);
   text-align: left;
+}
+
+.line app-item-photo {
+  --photo-size: 54px;
+
+  border-radius: 11px;
+}
+
+.line > span:not(.amount) {
+  flex: 1;
+  min-width: 0;
 }
 
 .line strong,
 .line small {
   display: block;
-  line-height: 1.2;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
 }
 
 .line small {
@@ -87,13 +129,13 @@
 }
 
 .take-off {
+  --lift: 3px;
+
   display: grid;
   flex: none;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 52px;
   border-radius: var(--radius-m);
-  background: var(--agua-suave);
 }
 
 .start {
@@ -106,34 +148,155 @@
 
 .charge {
   flex: none;
-  min-height: 72px;
-  font-size: 25px;
+  min-height: 76px;
+  border-radius: 20px;
+  font: 400 27px/1 var(--font-display);
+}
+
+.charge b {
+  margin-left: auto;
 }
 
 @media (max-width: 1100px) {
   :host {
-    grid-template-columns: 112px 1fr 320px;
-  }
-}
-
-/* En celular o tableta parada: categorías arriba, pedido abajo. */
-@media (max-width: 899px) {
-  :host {
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 124px minmax(0, 1fr) 330px;
   }
 
   .ticket {
-    padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
-    border-top: 2px solid var(--linea);
-    border-left: 0;
+    padding: 0 12px 18px;
+  }
+}
+
+/* En celular o tableta parada, el pedido se dobla abajo y el menú conserva su lugar. */
+@media (max-width: 899px) {
+  :host {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: 128px minmax(0, 1fr);
   }
 
-  .lines {
-    max-height: 24dvh;
+  .ticket {
+    flex-direction: row;
+    grid-column: 1 / -1;
+    gap: 10px;
+    padding: 10px 12px calc(16px + env(safe-area-inset-bottom));
+    background: var(--agua);
   }
 
   .start {
-    padding-bottom: 12px;
+    flex: 0 1 160px;
+    color: var(--tinta);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .fold,
+  .charge {
+    min-height: 64px;
+  }
+
+  .fold {
+    flex: 0 1 auto;
+    gap: 8px;
+    padding: 0 14px;
+    line-height: 1.1;
+  }
+
+  .pile {
+    display: flex;
+    flex: none;
+  }
+
+  .pile app-item-photo {
+    --photo-size: 38px;
+
+    border: 2px solid var(--blanco);
+    border-radius: 11px;
+    animation: enter var(--motion);
+  }
+
+  .pile app-item-photo + app-item-photo {
+    margin-left: -20px;
+  }
+
+  .so-far {
+    min-width: 0;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  /* Lo último que entró: confirma el toque sin abrir el pedido. */
+  .so-far small {
+    display: block;
+    max-width: 150px;
+    overflow: hidden;
+    color: var(--gris);
+    font-size: 15px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+
+  .charge {
+    flex: 1 1 auto;
+    padding: 0 18px;
+    font-size: 23px;
+  }
+
+  .unfolded-actions {
+    position: sticky;
+    bottom: calc(-1 * var(--sheet-bottom));
+    display: flex;
+    gap: 10px;
+    margin: 4px calc(-1 * var(--sheet-side)) calc(-1 * var(--sheet-bottom));
+    padding: 12px var(--sheet-side) calc(var(--sheet-bottom) + 4px);
+    background: var(--blanco);
+  }
+
+  .unfolded-actions > .button:first-child {
+    min-height: 64px;
+    padding: 0 18px;
+  }
+}
+
+@media (max-width: 599px) {
+  :host {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+
+  .pile {
+    display: none;
+  }
+
+  .fold {
+    flex: 1 0 auto;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 16px;
+  }
+
+  .so-far small {
+    max-width: 88px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 369px) {
+  :host {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+
+  .ticket {
+    gap: 8px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .fold {
+    padding: 0 10px;
+    font-size: 15px;
+  }
+
+  .charge {
+    padding: 0 13px;
+    font-size: 19px;
   }
 }

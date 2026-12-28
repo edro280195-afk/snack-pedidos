@@ -42,7 +42,7 @@ import { formatQuantity, Measure, measuresOf, startingMeasure, toBase } from './
         @for (option of measures(); track option.name) {
           <button
             type="button"
-            [class.chosen]="option === measure()"
+            class="key"
             [attr.aria-pressed]="option === measure()"
             (click)="choose(option)"
           >

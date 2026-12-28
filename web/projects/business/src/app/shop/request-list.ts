@@ -46,14 +46,16 @@ import { ShopStore } from './shop-store';
     }
 
     .button {
+      --edge: var(--canto-azul);
+
       min-height: 64px;
-      background: var(--blanco);
       font-size: 19px;
       font-weight: 800;
     }
 
     .refuse {
-      background: rgb(255 255 255 / 18%);
+      --face: #4c5ff0;
+
       color: var(--blanco);
     }
 

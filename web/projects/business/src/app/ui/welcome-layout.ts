@@ -12,7 +12,7 @@ import { APP_NAME } from 'shared';
       <p class="phrase">Tus pedidos, tu caja y tu cocina en orden.</p>
       <div class="art">
         @for (drawing of drawings; track drawing) {
-          <img [src]="'arte/' + drawing + '.svg'" width="128" height="128" alt="" />
+          <img [src]="'arte/' + drawing + '-160.webp'" width="128" height="128" alt="" />
         }
       </div>
     </aside>

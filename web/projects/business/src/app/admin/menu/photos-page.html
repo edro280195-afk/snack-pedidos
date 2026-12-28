@@ -51,7 +51,7 @@
       <li>
         <button
           type="button"
-          class="card"
+          class="card key"
           [disabled]="!current() && assigned().get(product.id)?.state !== 'failed'"
           (click)="tap(product)"
         >
@@ -63,6 +63,7 @@
               [photoId]="product.photoId"
               [color]="product.photoColor"
               [drawing]="menu.drawingOf(product)"
+              [name]="product.name"
             />
           }
           <strong>{{ product.name }}</strong>

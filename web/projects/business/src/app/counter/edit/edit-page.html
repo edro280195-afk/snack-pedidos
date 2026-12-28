@@ -1,74 +1,120 @@
 @if (order(); as order) {
   @if (canEdit()) {
     <h1 class="hidden">Editar pedido {{ order | orderNumber }}</h1>
-    <app-menu-board (picked)="pick($event)" />
+    <app-menu-board [counts]="counts()" (picked)="pick($event)" />
 
-    <section class="ticket" aria-label="Pedido">
-      <header>
-        <al-icon name="edit" [size]="26" />
-        <h2>
-          Editando el {{ order | orderNumber
-          }}{{ order.customerName ? ' de ' + order.customerName : '' }}
-        </h2>
-      </header>
+    @if (plan(); as plan) {
+      <section class="ticket" aria-label="Pedido">
+        @if (screen.wide()) {
+          <header>
+            <al-icon name="edit" [size]="26" />
+            <h2>{{ heading() }}</h2>
+          </header>
+          @if (editing(); as line) {
+            <div class="paper">
+              <app-options-panel
+                [product]="line.product"
+                [current]="line.options"
+                (changed)="change(line, $event)"
+                (duplicated)="duplicate(line)"
+                (removed)="takeOff(line)"
+                (closed)="editingId.set(null)"
+              />
+            </div>
+          } @else {
+            <ng-container [ngTemplateOutlet]="linesView" />
+          }
+          <ng-container [ngTemplateOutlet]="totalView" />
+          <div class="actions">
+            <ng-container [ngTemplateOutlet]="backButton" />
+            <ng-container [ngTemplateOutlet]="saveButton" />
+          </div>
+        } @else {
+          <button type="button" class="button fold" (click)="unfolded.set(true)">
+            <al-icon name="edit" [size]="22" />
+            <span class="so-far">
+              Editando {{ order | orderNumber }}
+              <small>Total {{ money(plan.total) }}</small>
+            </span>
+            <al-icon name="up" [size]="20" />
+          </button>
+          <ng-container [ngTemplateOutlet]="saveButton" />
+        }
+      </section>
 
-      <ul class="lines">
-        @for (line of lines(); track line.id) {
-          <li [class.removed]="line.kind === 'removed'" [class.fresh]="kindNames[line.kind]">
-            <button
-              type="button"
-              class="line"
-              [disabled]="
-                line.done ||
-                line.product === null ||
-                line.kind === 'removed' ||
-                line.kind === 'requested'
-              "
-              (click)="open.set({ sheet: 'line', line })"
-            >
-              <app-item-photo [item]="line" />
-              <span>
-                @if (kindNames[line.kind]; as name) {
-                  <em>{{ name }}</em>
-                } @else if (line.done) {
-                  <em class="done"><al-icon name="check" [size]="16" /> Hecho</em>
-                }
-                <strong>{{ line.name }}</strong>
-                @if (line.options.length > 0) {
-                  <small>{{ describe(line.options) }}</small>
-                }
-                @if (line.reason) {
-                  <small>{{ line.reason }}</small>
-                }
+      @if (!screen.wide() && unfolded()) {
+        <al-sheet [heading]="heading()" [light]="true" (closed)="unfolded.set(false)">
+          <ng-container [ngTemplateOutlet]="linesView" />
+          <button type="button" class="button more" (click)="unfolded.set(false)">
+            <al-icon name="plus" [size]="22" /> Agregar productos
+          </button>
+          <ng-container [ngTemplateOutlet]="totalView" />
+          <div class="unfolded-actions">
+            <ng-container [ngTemplateOutlet]="backButton" />
+            <ng-container [ngTemplateOutlet]="saveButton" />
+          </div>
+        </al-sheet>
+      }
+
+      <ng-template #linesView>
+        <ul class="lines">
+          @for (line of lines(); track line.id) {
+            <li [class.removed]="line.kind === 'removed'" [class.fresh]="kindNames[line.kind]">
+              <button
+                type="button"
+                class="line key"
+                [disabled]="
+                  line.done ||
+                  line.product === null ||
+                  line.kind === 'removed' ||
+                  line.kind === 'requested'
+                "
+                (click)="editingId.set(line.id)"
+              >
+                <app-item-photo [item]="line" />
+                <span>
+                  @if (kindNames[line.kind]; as name) {
+                    <em>{{ name }}</em>
+                  } @else if (line.done) {
+                    <em class="done"><al-icon name="check" [size]="16" /> Hecho</em>
+                  }
+                  <strong>{{ line.name }}</strong>
+                  @if (line.options.length > 0) {
+                    <small>{{ describe(line.options) }}</small>
+                  }
+                  @if (line.reason) {
+                    <small>{{ line.reason }}</small>
+                  }
+                </span>
                 <span class="amount">{{
                   money(line.kind === 'removed' ? line.oldPrice : line.price)
                 }}</span>
-              </span>
-            </button>
-            @if (line.kind === 'removed') {
-              <button
-                type="button"
-                class="button"
-                [attr.aria-label]="'Regresar ' + line.name"
-                (click)="keep(line)"
-              >
-                Regresar
               </button>
-            } @else if (line.kind !== 'requested') {
-              <button
-                type="button"
-                class="take-off"
-                [attr.aria-label]="'Quitar ' + line.name"
-                (click)="takeOff(line)"
-              >
-                <al-icon name="minus" [size]="22" />
-              </button>
-            }
-          </li>
-        }
-      </ul>
+              @if (line.kind === 'removed') {
+                <button
+                  type="button"
+                  class="button"
+                  [attr.aria-label]="'Regresar ' + line.name"
+                  (click)="keep(line)"
+                >
+                  Regresar
+                </button>
+              } @else if (line.kind !== 'requested') {
+                <button
+                  type="button"
+                  class="take-off key"
+                  [attr.aria-label]="'Quitar ' + line.name"
+                  (click)="takeOff(line)"
+                >
+                  <al-icon name="minus" [size]="22" />
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </ng-template>
 
-      @if (plan(); as plan) {
+      <ng-template #totalView>
         <p class="total">
           Total {{ money(plan.total) }}
           @if (plan.difference !== 0) {
@@ -78,23 +124,27 @@
             >
           }
         </p>
-        <div class="actions">
-          @if (hasChanges()) {
-            <button type="button" class="button" (click)="discard()">Descartar</button>
-          } @else {
-            <button type="button" class="button" (click)="leave()">Regresar</button>
-          }
-          <button
-            type="button"
-            class="button button-primary"
-            [disabled]="!hasChanges()"
-            (click)="review()"
-          >
-            {{ plan.empties ? 'Cancelar pedido' : 'Guardar' }}
-          </button>
-        </div>
-      }
-    </section>
+      </ng-template>
+
+      <ng-template #backButton>
+        @if (hasChanges()) {
+          <button type="button" class="button" (click)="discard()">Descartar</button>
+        } @else {
+          <button type="button" class="button" (click)="leave()">Regresar</button>
+        }
+      </ng-template>
+
+      <ng-template #saveButton>
+        <button
+          type="button"
+          class="button button-primary save"
+          [disabled]="!hasChanges()"
+          (click)="review()"
+        >
+          {{ plan.empties ? 'Cancelar pedido' : 'Guardar' }}
+        </button>
+      </ng-template>
+    }
   } @else if (open()?.sheet !== 'refund') {
     <div class="closed">
       <h1>
@@ -110,6 +160,17 @@
     </div>
   }
 
+  @if (!screen.wide() && editing(); as line) {
+    <app-product-sheet
+      [product]="line.product"
+      [current]="line.options"
+      (saved)="change(line, $event); editingId.set(null)"
+      (duplicated)="duplicate(line)"
+      (removed)="takeOff(line)"
+      (closed)="editingId.set(null)"
+    />
+  }
+
   @if (open(); as open) {
     @switch (open.sheet) {
       @case ('new') {
@@ -118,18 +179,6 @@
           (saved)="add(open.product, $event)"
           (closed)="this.open.set(null)"
         />
-      }
-      @case ('line') {
-        @if (open.line.product; as product) {
-          <app-product-sheet
-            [product]="product"
-            [current]="open.line.options"
-            (saved)="change(open.line, $event)"
-            (duplicated)="duplicate(open.line, product)"
-            (removed)="takeOff(open.line)"
-            (closed)="this.open.set(null)"
-          />
-        }
       }
       @case ('remove-done') {
         <app-reason-sheet

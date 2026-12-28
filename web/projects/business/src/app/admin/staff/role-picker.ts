@@ -10,7 +10,7 @@ import { STAFF_ROLES } from '../../session/roles';
     <fieldset [disabled]="disabled()">
       <legend>Puesto</legend>
       @for (option of roles; track option.id) {
-        <label class="option">
+        <label class="option key">
           <input
             type="radio"
             name="role"

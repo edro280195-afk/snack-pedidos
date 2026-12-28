@@ -46,13 +46,14 @@ import { SuppliesStore } from './supplies-store';
           <ul class="list">
             @for (row of section.rows; track row.owner.id) {
               <li>
-                <button type="button" class="row" (click)="open.set(row.owner)">
+                <button type="button" class="row key" (click)="open.set(row.owner)">
                   @if (row.photo; as product) {
                     <al-product-photo
                       [photosUrl]="menu.catalog().photosUrl"
                       [photoId]="product.photoId"
                       [color]="product.photoColor"
                       [drawing]="menu.drawingOf(product)"
+                      [name]="product.name"
                     />
                   }
                   <span class="main">

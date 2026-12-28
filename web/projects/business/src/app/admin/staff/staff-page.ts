@@ -23,7 +23,7 @@ import { StaffEdit } from './staff-edit';
           <li>
             <button
               type="button"
-              class="row"
+              class="row key"
               [class.off]="!person.active"
               (click)="editing.set(person)"
             >

@@ -33,7 +33,7 @@ describe('Foto de producto', () => {
   });
 
   it('sin foto muestra el dibujo', () => {
-    expect(show(null).image().getAttribute('src')).toBe('arte/nachos.svg');
+    expect(show(null).image().getAttribute('src')).toBe('arte/nachos-480.webp');
   });
 
   it('si la foto no carga, nunca queda un hueco', () => {
@@ -42,6 +42,6 @@ describe('Foto de producto', () => {
     image().dispatchEvent(new Event('error'));
     render();
 
-    expect(image().getAttribute('src')).toBe('arte/nachos.svg');
+    expect(image().getAttribute('src')).toBe('arte/nachos-480.webp');
   });
 });

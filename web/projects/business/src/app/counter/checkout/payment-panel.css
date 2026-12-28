@@ -4,16 +4,28 @@
   align-content: start;
 }
 
+section > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
 h3 {
   margin-bottom: 8px;
   font: 700 18px/1.3 var(--font-text);
+}
+
+header h3 {
+  margin: 0;
 }
 
 .methods,
 .bills {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 14px 12px;
 }
 
 .methods button,
@@ -24,31 +36,63 @@ h3 {
   gap: 8px;
   min-height: 64px;
   padding: 0 10px;
-  border-radius: var(--radius-m);
-  background: var(--blanco);
-  box-shadow: inset 0 0 0 2px var(--linea);
+  border-radius: 18px;
   font-weight: 700;
 }
 
-.methods .chosen,
-.answers .chosen {
-  background: var(--tinta);
-  box-shadow: none;
-  color: var(--blanco);
-}
-
 .bills button {
-  min-height: 64px;
-  border-radius: var(--radius-m);
-  background: var(--agua-suave);
+  min-height: 74px;
+  border-radius: 16px;
   font-size: 21px;
   font-weight: 800;
-  transition: transform var(--motion);
+  line-height: 1.1;
 }
 
-.bills button:active {
-  background: var(--agua);
-  transform: scale(0.97);
+.exact small {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* Cada billete con su color de verdad: se busca con los ojos, no leyendo. */
+.bills .bill {
+  --lift: 5px;
+
+  position: relative;
+  overflow: hidden;
+  background: repeating-radial-gradient(
+      circle at calc(100% - 26px) 50%,
+      rgb(255 255 255 / 20%) 0 2px,
+      transparent 2px 9px
+    )
+    var(--face);
+  color: var(--blanco);
+  font: 400 28px/1 var(--font-display);
+}
+
+.b50 {
+  --face: #963aa8;
+  --edge: #642070;
+}
+
+.b100 {
+  --face: #bd3b2b;
+  --edge: #801f13;
+}
+
+.b200 {
+  --face: #2b7738;
+  --edge: #164a20;
+}
+
+.b500 {
+  --face: #2b58ad;
+  --edge: #163570;
+}
+
+.b1000 {
+  --face: #6a5782;
+  --edge: #443356;
 }
 
 .bills .other {
@@ -61,23 +105,19 @@ h3 {
   font-size: 18px;
 }
 
-.bills .erase:disabled {
-  opacity: 0.45;
-}
-
 .result {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 100px;
-  margin-top: 12px;
-  padding: 12px 20px;
+  min-height: 98px;
+  margin-top: 16px;
+  padding: 10px 22px;
   border-radius: var(--radius-l);
   background: var(--agua-suave);
 }
 
 .result strong {
-  font: 400 38px/1.1 var(--font-display);
+  font: 400 40px/1.1 var(--font-display);
 }
 
 .result small {
@@ -140,11 +180,8 @@ h3 {
   font-weight: 700;
 }
 
-.more {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 20px;
+.add {
+  justify-self: start;
 }
 
 .pad {
@@ -168,8 +205,21 @@ h3 {
     font-size: 16px;
   }
 
+  .bills {
+    gap: 13px 10px;
+  }
+
   .bills button {
-    min-height: 56px;
+    min-height: 60px;
+    font-size: 19px;
+  }
+
+  .bills .bill {
+    font-size: 25px;
+  }
+
+  .exact small {
+    font-size: 16px;
   }
 
   .result {
@@ -184,6 +234,15 @@ h3 {
   /* El cambio nunca queda escondido detrás de los botones de abajo. */
   .good {
     position: sticky;
-    bottom: 84px;
+    bottom: var(--result-bottom, 84px);
+    min-height: 74px;
+    margin-top: 12px;
+    padding: 8px 16px;
+  }
+}
+
+@media (max-width: 369px) {
+  .result strong {
+    font-size: 25px;
   }
 }

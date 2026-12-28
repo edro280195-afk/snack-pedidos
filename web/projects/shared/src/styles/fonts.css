@@ -1,8 +1,8 @@
 /* Van dentro de la app: en la tableta deben verse igual sin internet. */
 @font-face {
-  font-family: 'Lilita One';
-  src: url('./fonts/lilita-one.woff2') format('woff2');
-  font-weight: 400;
+  font-family: 'Gabarito';
+  src: url('./fonts/gabarito.woff2') format('woff2');
+  font-weight: 400 900; /* Es una sola, extragruesa: ningún peso la engorda de más. */
   font-display: swap;
 }
 

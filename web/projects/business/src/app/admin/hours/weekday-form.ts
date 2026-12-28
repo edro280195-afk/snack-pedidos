@@ -62,7 +62,7 @@ const NEW_RANGE: ClockRange = { opensAt: '', closesAt: '' };
           @for (day of others(); track day.number) {
             <button
               type="button"
-              [class.chosen]="also().includes(day.number)"
+              class="key"
               [attr.aria-pressed]="also().includes(day.number)"
               [attr.aria-label]="day.name"
               (click)="toggleDay(day.number)"

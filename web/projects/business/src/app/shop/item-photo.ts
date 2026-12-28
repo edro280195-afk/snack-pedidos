@@ -3,7 +3,7 @@ import { ProductPhoto } from 'shared';
 import { PhotoShelf } from './photo-shelf';
 import { ShopStore } from './shop-store';
 
-/** La foto de un producto del menú o de un pedido. Sin foto, el dibujo de su categoría. */
+/** La foto de un producto del menú o de un pedido. Sin foto, el dibujo que se le parece. */
 @Component({
   selector: 'app-item-photo',
   imports: [ProductPhoto],
@@ -21,6 +21,7 @@ import { ShopStore } from './shop-store';
     <al-product-photo
       [photosUrl]="photosUrl()"
       [photoId]="item().photoId"
+      [name]="item().name ?? item().productName ?? ''"
       [color]="item().photoColor ?? null"
       [drawing]="drawing()"
       [sizes]="sizes()"
@@ -32,6 +33,8 @@ export class ItemPhoto {
     readonly categoryId: string;
     readonly photoId: string | null;
     readonly photoColor?: string | null;
+    readonly name?: string;
+    readonly productName?: string;
   }>();
 
   /** Ancho en pantalla, para bajar la medida justa. */

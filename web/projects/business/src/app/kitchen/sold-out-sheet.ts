@@ -21,7 +21,7 @@ import { ProblemNote } from '../ui/problem-note';
     ul {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-      gap: 10px;
+      gap: 13px 10px;
       margin: 16px 0 0;
       padding: 0;
       list-style: none;
@@ -35,7 +35,6 @@ import { ProblemNote } from '../ui/problem-note';
       min-height: 80px;
       padding: 10px 14px;
       border-radius: var(--radius-m);
-      background: var(--agua-suave);
       font-size: 19px;
       font-weight: 700;
       line-height: 1.2;
@@ -51,9 +50,8 @@ import { ProblemNote } from '../ui/problem-note';
       font-weight: 700;
     }
 
-    .off {
-      background: var(--tinta);
-      color: var(--blanco);
+    .key {
+      --chosen: var(--tinta);
     }
   `,
   template: `
@@ -65,7 +63,7 @@ import { ProblemNote } from '../ui/problem-note';
           <li>
             <button
               type="button"
-              [class.off]="!product.available"
+              class="key"
               [attr.aria-pressed]="!product.available"
               (click)="toggle(product)"
             >

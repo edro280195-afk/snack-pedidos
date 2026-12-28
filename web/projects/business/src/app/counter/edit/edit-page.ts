@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,22 +10,29 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
+  defaultChoice,
   describeOptions,
   formatMoney,
+  groupsOf,
   Icon,
   ItemOption,
   OrderNumberPipe,
+  orderNumber,
   Product,
   quickChoice,
+  readChoice,
+  Sheet,
 } from 'shared';
 import { ItemPhoto } from '../../shop/item-photo';
 import { WASTE_REASONS } from '../../shop/reasons';
 import { Change, ShopStore } from '../../shop/shop-store';
 import { Notices } from '../../ui/notices';
 import { ReasonSheet } from '../../ui/reason-sheet';
+import { WideScreen } from '../../ui/wide-screen';
 import { CancelSheet } from '../orders/cancel-sheet';
 import { RefundSheet } from '../orders/refund-sheet';
 import { MenuBoard } from '../sell/menu-board';
+import { OptionsPanel } from '../sell/options-panel';
 import { ProductSheet } from '../sell/product-sheet';
 import { EditDraft } from './edit-draft';
 import { EditLine, editLines, EditPlan, planEdit, toCommands } from './order-edit';
@@ -39,9 +47,12 @@ const KIND_NAMES: Readonly<Partial<Record<EditLine['kind'], string>>> = {
 
 type Open =
   | { readonly sheet: 'new'; readonly product: Product }
-  | { readonly sheet: 'line' | 'remove-done'; readonly line: EditLine }
+  | { readonly sheet: 'remove-done'; readonly line: EditLine }
   | { readonly sheet: 'save'; readonly plan: EditPlan; readonly commands: readonly Change[] }
   | { readonly sheet: 'cancel' | 'refund' };
+
+/** Un renglón al que todavía se le pueden cambiar las opciones. */
+type Changeable = EditLine & { readonly product: Product };
 
 /** Un pedido ya enviado, en la misma pantalla con la que se tomó. */
 @Component({
@@ -51,12 +62,15 @@ type Open =
     Icon,
     ItemPhoto,
     MenuBoard,
+    NgTemplateOutlet,
+    OptionsPanel,
     OrderNumberPipe,
     ProductSheet,
     ReasonSheet,
     RefundSheet,
     RouterLink,
     SaveEditSheet,
+    Sheet,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../sell/ticket.css', './edit-page.css'],
@@ -70,6 +84,7 @@ export class EditPage {
   private readonly draft = inject(EditDraft);
   private readonly notices = inject(Notices);
   private readonly router = inject(Router);
+  protected readonly screen = inject(WideScreen);
 
   protected readonly money = formatMoney;
   protected readonly describe = describeOptions;
@@ -79,6 +94,11 @@ export class EditPage {
   protected readonly order = computed(
     () => this.shop.state()?.orders.find((order) => order.id === this.id()) ?? null,
   );
+  protected readonly heading = computed(() => {
+    const order = this.order();
+    const name = order?.customerName ? ` de ${order.customerName}` : '';
+    return order ? `Editando el ${orderNumber(order)}${name}` : '';
+  });
   protected readonly canEdit = computed(() => {
     const status = this.order()?.status;
     return this.shop.can('edit_orders') && (status === 'open' || status === 'ready');
@@ -95,6 +115,27 @@ export class EditPage {
 
   protected readonly open = signal<Open | null>(null);
 
+  /** En pantalla angosta se empieza viendo el pedido, que es lo que se vino a cambiar. */
+  protected readonly unfolded = signal(true);
+  protected readonly editingId = signal<string | null>(null);
+  protected readonly editing = computed(
+    () =>
+      this.lines().find(
+        (line): line is Changeable => line.id === this.editingId() && line.product !== null,
+      ) ?? null,
+  );
+
+  protected readonly counts = computed(() => {
+    const counts = new Map<string, number>();
+    for (const { kind, product } of this.lines()) {
+      if (product !== null && kind !== 'removed') {
+        counts.set(product.id, (counts.get(product.id) ?? 0) + 1);
+      }
+    }
+
+    return counts;
+  });
+
   constructor() {
     effect(() => {
       this.draft.useFor(this.id());
@@ -102,7 +143,15 @@ export class EditPage {
   }
 
   protected pick(product: Product): void {
-    const options = quickChoice(product, this.shop.catalog());
+    const catalog = this.shop.catalog();
+    if (this.screen.wide()) {
+      const groups = catalog ? groupsOf(product, catalog) : [];
+      const line = this.draft.added.add(product, readChoice(groups, defaultChoice(groups)));
+      this.editingId.set(groups.length > 0 ? line.id : null);
+      return;
+    }
+
+    const options = quickChoice(product, catalog);
     if (options === null) {
       this.open.set({ sheet: 'new', product });
     } else {
@@ -121,17 +170,16 @@ export class EditPage {
     } else {
       this.draft.change(line.id, options);
     }
-
-    this.open.set(null);
   }
 
-  protected duplicate(line: EditLine, product: Product): void {
-    this.draft.added.add(product, line.options);
-    this.open.set(null);
+  protected duplicate(line: Changeable): void {
+    this.draft.added.add(line.product, line.options);
+    this.editingId.set(null);
   }
 
   /** Lo que cocina ya hizo se tira: hay que decir por qué. */
   protected takeOff(line: EditLine): void {
+    this.editingId.set(null);
     if (line.done) {
       this.open.set({ sheet: 'remove-done', line });
     } else {

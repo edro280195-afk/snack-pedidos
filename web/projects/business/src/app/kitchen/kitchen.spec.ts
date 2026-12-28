@@ -196,10 +196,29 @@ describe('Cocina', () => {
     expect(host.text).not.toContain('quiere agregar');
   });
 
+  it('un pedido sin nombre lo dice, en vez de dejar el hueco', async () => {
+    const host = await ShopHost.open({ role: 'kitchen', staffId: '@cook' });
+    await host.fromCounter(DAY, sell(1, '', ['@water']));
+    expect(host.app.page.querySelector('app-ticket-card .name')?.textContent).toBe('Sin nombre');
+  });
+
+  it('al elegir qué ver dice cuántos pedidos esperan en cada parte', async () => {
+    const host = await ShopHost.open({ role: 'kitchen', staffId: '@cook' });
+    await host.fromCounter(DAY, sell(1, 'Ana', ['@corn', '@small'], ['@water']));
+    await host.fromCounter(sell(2, 'Luis', ['@water']));
+    await host.tap('Ver: Todo');
+    const parts = Array.from(host.app.page.querySelectorAll('.parts button'), (part) =>
+      part.textContent.replace(/\s+/g, ' ').trim(),
+    );
+    expect(parts).toContain('Todo 2 en fila');
+    expect(parts).toContain('Bebidas 2 en fila');
+    expect(parts.filter((part) => part.endsWith(' 1 en fila'))).toHaveLength(1);
+  });
+
   it('el filtro se recuerda en esa tableta', async () => {
     const host = await ShopHost.open({ role: 'kitchen', staffId: '@cook' });
     await host.fromCounter(DAY, sell(1, 'Ana', ['@corn', '@small'], ['@water']));
-    await host.tap('Bebidas');
+    await host.tap('Ver: Todo', 'Bebidas');
     expect(host.app.page.querySelectorAll('app-ticket-card .line')).toHaveLength(1);
     await host.tap('Agua fresca');
     expect(TestBed.inject(Notices).notice()?.message).toBe('1 Ana: tu parte está lista');

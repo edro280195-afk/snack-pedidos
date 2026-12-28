@@ -1,15 +1,18 @@
 <header>
-  <a class="chip home" routerLink="/"><al-icon name="back" [size]="22" /> Inicio</a>
-  <span class="place">{{ session.business()?.name }}</span>
+  <a class="key home" routerLink="/"><al-icon name="back" [size]="22" /> <span>Inicio</span></a>
+  <p class="place">
+    <span>{{ session.business()?.name }}</span>
+  </p>
 
   @if (shop.state()?.day) {
     <nav aria-label="Mostrador">
       @for (section of sections; track section.path) {
         <a
+          class="key"
           [routerLink]="section.path"
-          [class.active]="section === current()"
           [attr.aria-current]="section === current() ? 'page' : null"
-          >{{ section.name }}
+        >
+          <al-icon [name]="section.icon" [size]="22" /> {{ section.name }}
           @if (section.path === '/mostrador/abiertos' && waiting() > 0) {
             <span class="count">{{ waiting() }}</span>
           }
@@ -18,15 +21,15 @@
     </nav>
   }
 
-  <span class="space"></span>
   @if (shop.kitchenAway() && shop.online()) {
-    <span class="chip attention" role="status">
-      <al-icon name="warning" [size]="20" /> Cocina sin conexión
+    <span class="away" role="status">
+      <al-icon name="warning" [size]="20" /> <span>Cocina sin conexión</span>
     </span>
   }
   @if (alerts() > 0 && shop.can('count_supplies')) {
-    <button type="button" class="chip attention" (click)="countingSupplies.set(true)">
-      <al-icon name="box" [size]="22" /> Insumos <span class="count">{{ alerts() }}</span>
+    <button type="button" class="key supplies" (click)="countingSupplies.set(true)">
+      <al-icon name="box" [size]="22" /> <span>Insumos</span>&ngsp;
+      <span class="count">{{ alerts() }}</span>
     </button>
   }
   <app-person-chip />

@@ -32,9 +32,15 @@ import { ProblemNote } from '../../ui/problem-note';
       padding: 0 18px;
     }
 
-    .yes {
-      background: var(--tinta);
-      color: var(--blanco);
+    /* En celular las dos respuestas van juntas, abajo del dato. */
+    @media (max-width: 599px) {
+      .text {
+        flex-basis: 100%;
+      }
+
+      .button {
+        flex: 1;
+      }
     }
   `,
   template: `
@@ -47,7 +53,12 @@ import { ProblemNote } from '../../ui/problem-note';
       <button type="button" class="button" [disabled]="action.busy()" (click)="resolve(false)">
         No cayó
       </button>
-      <button type="button" class="button yes" [disabled]="action.busy()" (click)="resolve(true)">
+      <button
+        type="button"
+        class="button button-strong"
+        [disabled]="action.busy()"
+        (click)="resolve(true)"
+      >
         Ya cayó
       </button>
     </div>

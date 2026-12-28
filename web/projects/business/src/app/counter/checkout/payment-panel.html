@@ -34,12 +34,21 @@
 
 @if (left() > 0) {
   <section>
-    <h3 id="metodo">¿Cómo paga?</h3>
+    <header>
+      <h3 id="metodo">¿Cómo paga?</h3>
+      <button
+        type="button"
+        class="link"
+        (click)="change(current.splitting ? stopSplitting : split)"
+      >
+        {{ current.splitting ? 'Un solo pago' : 'Dividir pago' }}
+      </button>
+    </header>
     <div class="methods" role="group" aria-labelledby="metodo">
       @for (entry of methods; track entry.method) {
         <button
           type="button"
-          [class.chosen]="current.method === entry.method"
+          class="key"
           [attr.aria-pressed]="current.method === entry.method"
           (click)="change(chooseMethod, entry.method)"
         >
@@ -54,16 +63,18 @@
       <section>
         <h3 id="recibido">¿Con cuánto paga?</h3>
         <div class="bills" role="group" aria-labelledby="recibido">
-          <button type="button" (click)="change(setTendered, amount())">Exacto</button>
+          <button type="button" class="key exact" (click)="change(setTendered, amount())">
+            Exacto <small>{{ money(amount()) }}</small>
+          </button>
           @for (bill of bills; track bill) {
-            <button type="button" (click)="change(addBill, bill)">
+            <button type="button" [class]="'key bill b' + bill" (click)="change(addBill, bill)">
               {{ money(bill) }}
             </button>
           }
-          <button type="button" class="other" (click)="write('tendered')">Otra cantidad</button>
+          <button type="button" class="key other" (click)="write('tendered')">Otra cantidad</button>
           <button
             type="button"
-            class="erase"
+            class="key erase"
             [disabled]="current.tendered === null"
             (click)="change(setTendered, null)"
           >
@@ -100,7 +111,7 @@
         <div class="answers">
           <button
             type="button"
-            [class.chosen]="current.confirmation === 'done'"
+            class="key"
             [attr.aria-pressed]="current.confirmation === 'done'"
             (click)="confirm(current.confirmation === 'done' ? null : 'done')"
           >
@@ -117,7 +128,7 @@
         <div class="answers">
           <button
             type="button"
-            [class.chosen]="current.confirmation === 'done'"
+            class="key"
             [attr.aria-pressed]="current.confirmation === 'done'"
             (click)="confirm('done')"
           >
@@ -125,7 +136,7 @@
           </button>
           <button
             type="button"
-            [class.chosen]="current.confirmation === 'later'"
+            class="key"
             [attr.aria-pressed]="current.confirmation === 'later'"
             (click)="confirm('later')"
           >
@@ -137,18 +148,14 @@
   }
 }
 
-<div class="more">
-  @if (canAdd()) {
-    <button type="button" class="button add" (click)="change(addPart)">
-      <al-icon name="plus" [size]="22" /> Agregar y seguir con otro pago
-    </button>
-  }
-  @if (current.splitting) {
-    <button type="button" class="link" (click)="change(stopSplitting)">Un solo pago</button>
-  } @else {
-    <button type="button" class="link" (click)="change(split)">Dividir pago</button>
-  }
-</div>
+@if (canAdd()) {
+  <button type="button" class="button add" (click)="change(addPart)">
+    <al-icon name="plus" [size]="22" /> Agregar y seguir con otro pago
+  </button>
+}
+@if (current.splitting && left() === 0) {
+  <button type="button" class="link" (click)="change(stopSplitting)">Un solo pago</button>
+}
 
 @if (typing(); as what) {
   <al-sheet

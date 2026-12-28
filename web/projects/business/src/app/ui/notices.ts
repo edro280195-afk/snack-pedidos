@@ -79,12 +79,12 @@ export class Notices {
 
     .undoable {
       padding-right: 8px;
+      padding-bottom: 12px;
     }
 
     button {
       min-height: 48px;
       margin-left: 8px;
-      background: var(--blanco);
       pointer-events: auto;
     }
   `,

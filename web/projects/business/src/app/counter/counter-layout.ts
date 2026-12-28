@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { Icon } from 'shared';
+import { Icon, IconName } from 'shared';
 import { PersonChip } from '../session/person-chip';
 import { PracticeStrip } from '../ui/practice-strip';
 import { Session } from '../session/session';
@@ -16,21 +16,28 @@ import { LongDay } from './long-day';
 import { needsAttention } from './orders/open-orders';
 import { Draft } from './sell/draft';
 
-const SELL = { path: '/mostrador', name: 'Tomar pedido', pages: [] };
+const SELL = { path: '/mostrador', name: 'Tomar pedido', icon: 'grid', pages: [] } as const;
 
 /** Cada botón de la barra y las pantallas que le pertenecen: editar es parte de Abiertos, y el corte, de Caja. */
 const SECTIONS: readonly {
   readonly path: string;
   readonly name: string;
+  readonly icon: IconName;
   readonly pages: readonly string[];
 }[] = [
   SELL,
   {
     path: '/mostrador/abiertos',
     name: 'Abiertos',
+    icon: 'list',
     pages: ['/mostrador/abiertos', '/mostrador/editar'],
   },
-  { path: '/mostrador/caja', name: 'Caja', pages: ['/mostrador/caja', '/mostrador/corte'] },
+  {
+    path: '/mostrador/caja',
+    name: 'Caja',
+    icon: 'cash',
+    pages: ['/mostrador/caja', '/mostrador/corte'],
+  },
 ];
 
 /** El mostrador: la barra del negocio y la pantalla de turno. Sin caja abierta, lo único que hay es abrirla. */
@@ -49,6 +56,7 @@ const SECTIONS: readonly {
     SuppliesSheet,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.charging]': 'charging()' },
   styleUrl: './counter-layout.css',
   templateUrl: './counter-layout.html',
 })
@@ -68,6 +76,9 @@ export class CounterLayout {
 
   /** El corte termina cerrando el día y todavía tiene que enseñar su resumen. */
   protected readonly closing = computed(() => this.url().startsWith('/mostrador/corte'));
+
+  /** En celular, al cobrar solo se ve el cobro. */
+  protected readonly charging = computed(() => this.url().startsWith('/mostrador/cobrar'));
   protected readonly sections = SECTIONS;
   protected readonly current = computed(
     () =>

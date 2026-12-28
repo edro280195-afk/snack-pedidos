@@ -1,14 +1,15 @@
 /* Se parece a tomar un pedido: la franja amarilla recuerda que este ya se envió. */
 .ticket header {
-  margin: -16px -16px 8px;
-  padding: 10px 16px;
+  padding: 8px 16px;
+  border-radius: 20px;
   background: var(--elote);
 }
 
 .ticket h2 {
   overflow: hidden;
-  font-size: 25px;
+  font-size: 23px;
   text-overflow: ellipsis;
+  text-wrap: balance;
 }
 
 em {
@@ -43,6 +44,11 @@ em {
   text-decoration: line-through;
 }
 
+.lines {
+  margin: 0 -4px;
+  padding: 4px 4px 12px;
+}
+
 .lines li > .button {
   flex: none;
   padding: 0 14px;
@@ -54,7 +60,6 @@ em {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
   font-size: 22px;
   font-weight: 800;
 }
@@ -79,7 +84,8 @@ em {
 
 .actions .button-primary {
   flex: 1.5;
-  font-size: 22px;
+  border-radius: 20px;
+  font: 400 24px/1.05 var(--font-display);
 }
 
 .closed {
@@ -92,9 +98,26 @@ em {
   text-align: center;
 }
 
+.more {
+  width: 100%;
+  margin: 4px 0 16px;
+}
+
 @media (max-width: 899px) {
-  .ticket header {
-    margin: -8px -12px 4px;
-    padding: 6px 12px;
+  .fold {
+    --face: var(--elote);
+    --edge: var(--canto-elote);
+  }
+
+  .fold .so-far small {
+    max-width: none;
+    color: var(--tinta);
+  }
+
+  .save {
+    flex: 1 1 0;
+    min-height: 64px;
+    border-radius: 20px;
+    font: 400 22px/1.05 var(--font-display);
   }
 }

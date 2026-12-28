@@ -10,7 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Icon, Order, OrderItem, orderNumber } from 'shared';
+import { Icon, Order, OrderItem, orderNumber, Sheet } from 'shared';
 import { readProblem } from '../api/problem';
 import { PersonChip } from '../session/person-chip';
 import { PracticeStrip } from '../ui/practice-strip';
@@ -30,6 +30,10 @@ import { Station } from './station';
 import { TicketCard } from './ticket-card';
 import { soundFor, Ticket, ticketsFor } from './tickets';
 
+/** Un cancelado se queda a la vista hasta que alguien diga "Enterado", pero ya no espera a nadie. */
+const waitingIn = (tickets: readonly Ticket[]): number =>
+  tickets.filter((ticket) => ticket.order.status !== 'cancelled').length;
+
 /** La pantalla de cocina: qué preparar, en qué orden y qué cambió. */
 @Component({
   selector: 'app-kitchen-page',
@@ -40,6 +44,7 @@ import { soundFor, Ticket, ticketsFor } from './tickets';
     PracticeStrip,
     RequestList,
     RouterLink,
+    Sheet,
     ShopCover,
     SoldOutSheet,
     SoundSheet,
@@ -59,7 +64,7 @@ export class KitchenPage {
   protected readonly shop = inject(ShopStore);
   protected readonly sounds = inject(Sounds);
 
-  protected readonly sheet = signal<'sound' | 'sold-out' | 'supplies' | null>(null);
+  protected readonly sheet = signal<'view' | 'sound' | 'sold-out' | 'supplies' | null>(null);
   protected readonly alerts = computed(() => this.shop.state()?.stockAlerts.length ?? 0);
   protected readonly volume = computed(() => this.station.settings().volume);
 
@@ -79,11 +84,19 @@ export class KitchenPage {
   private readonly categoryId = computed(() => this.category()?.id ?? null);
 
   private readonly orders = computed(() => this.shop.state()?.orders ?? null);
+
+  /** Lo que se puede ver en esta pantalla, con cuántos pedidos esperan en cada parte. */
+  protected readonly parts = computed(() =>
+    [{ id: null, name: 'Todo', artKey: null }, ...this.categories()].map((part) => ({
+      id: part.id,
+      name: part.name,
+      artKey: part.artKey,
+      waiting: waitingIn(ticketsFor(this.orders() ?? [], part.id)),
+    })),
+  );
   protected readonly tickets = computed(() => ticketsFor(this.orders() ?? [], this.categoryId()));
   protected readonly requests = computed(() => pendingRequests(this.orders() ?? []));
-  protected readonly inLine = computed(
-    () => this.tickets().filter((ticket) => ticket.order.status !== 'cancelled').length,
-  );
+  protected readonly inLine = computed(() => waitingIn(this.tickets()));
 
   private readonly isSettled = settleGuard(() =>
     [
@@ -121,6 +134,7 @@ export class KitchenPage {
 
   protected showOnly(categoryId: string | null): void {
     this.station.showOnly(categoryId);
+    this.sheet.set(null);
   }
 
   protected async toggle(ticket: Ticket, item: OrderItem): Promise<void> {

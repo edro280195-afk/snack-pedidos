@@ -1,37 +1,68 @@
 <h1 class="hidden">Tomar pedido</h1>
 
-<app-menu-board (picked)="pick($event)" />
+<app-menu-board [counts]="counts()" (picked)="pick($event)" />
 
 <section class="ticket" aria-label="Pedido">
-  <header>
-    <h2>Pedido</h2>
-    @if (draft.lines().length > 0) {
-      <span class="soft">{{ draft.lines().length }}</span>
-      <button type="button" class="link" (click)="clear()">Vaciar</button>
-    }
-  </header>
+  @if (screen.wide()) {
+    <div class="paper">
+      @if (editing(); as line) {
+        <app-options-panel
+          [product]="line.product"
+          [current]="line.options"
+          (changed)="draft.change(line.id, $event)"
+          (duplicated)="duplicate(line)"
+          (removed)="remove(line)"
+          (closed)="editingId.set(null)"
+        />
+      } @else {
+        <header>
+          <h2>Pedido</h2>
+          @if (draft.lines().length > 0) {
+            <span class="soft">{{ draft.lines().length }}</span>
+            <button type="button" class="link" (click)="clear()">Vaciar</button>
+          }
+        </header>
+        <ng-container [ngTemplateOutlet]="lines" />
+      }
+    </div>
+  } @else if (draft.lines().length > 0) {
+    <button type="button" class="button fold" (click)="unfolded.set(true)">
+      <span class="pile">
+        @for (line of draft.lines().slice(-3); track line.id) {
+          <app-item-photo [item]="line.product" />
+        }
+      </span>
+      <span class="so-far">
+        {{ draft.lines().length === 1 ? '1 producto' : draft.lines().length + ' productos' }}
+        <small>{{ draft.lines().at(-1)?.product?.name }}</small>
+      </span>
+      <al-icon name="up" [size]="20" />
+    </button>
+  } @else {
+    <p class="start">Toca un producto para empezar.</p>
+  }
 
+  <ng-container [ngTemplateOutlet]="charge" />
+</section>
+
+<ng-template #lines>
   @if (draft.lines().length > 0) {
     <ul class="lines">
       @for (line of draft.lines(); track line.id) {
         <li>
-          <button
-            type="button"
-            class="line"
-            (click)="picked.set({ product: line.product, line: line })"
-          >
+          <button type="button" class="line key" (click)="editingId.set(line.id)">
             <app-item-photo [item]="line.product" />
             <span>
               <strong>{{ line.product.name }}</strong>
               @if (line.options.length > 0) {
                 <small>{{ describe(line.options) }}</small>
               }
-              <span class="amount">{{ money(line.price) }}</span>
             </span>
+            <span class="amount">{{ money(line.price) }}</span>
           </button>
           <button
             type="button"
-            class="take-off"
+            class="take-off key"
             [attr.aria-label]="'Quitar ' + line.product.name"
             (click)="remove(line)"
           >
@@ -43,28 +74,43 @@
   } @else {
     <p class="start">Toca un producto para empezar.</p>
   }
+</ng-template>
 
+<ng-template #charge>
   <button
     type="button"
     class="button button-primary charge"
     [disabled]="draft.lines().length === 0"
-    (click)="charging.set(true)"
+    (click)="checkOut()"
   >
-    Cobrar {{ money(draft.total()) }}
+    Cobrar <b>{{ money(draft.total()) }}</b>
   </button>
-</section>
+</ng-template>
 
-@if (picked(); as open) {
-  <app-product-sheet
-    [product]="open.product"
-    [current]="open.line?.options ?? null"
-    (saved)="save($event)"
-    (duplicated)="open.line && duplicate(open.line)"
-    (removed)="open.line && remove(open.line)"
-    (closed)="picked.set(null)"
-  />
-}
-
-@if (charging()) {
-  <app-checkout-sheet (closed)="charging.set(false)" />
+@if (!screen.wide()) {
+  @if (unfolded()) {
+    <al-sheet heading="Pedido" [light]="true" (closed)="unfolded.set(false)">
+      <ng-container [ngTemplateOutlet]="lines" />
+      <div class="unfolded-actions">
+        <button type="button" class="button" (click)="clear()">Vaciar</button>
+        <ng-container [ngTemplateOutlet]="charge" />
+      </div>
+    </al-sheet>
+  }
+  @if (editing(); as line) {
+    <app-product-sheet
+      [product]="line.product"
+      [current]="line.options"
+      (saved)="save(line, $event)"
+      (duplicated)="duplicate(line)"
+      (removed)="remove(line)"
+      (closed)="editingId.set(null)"
+    />
+  } @else if (choosing(); as product) {
+    <app-product-sheet
+      [product]="product"
+      (saved)="add(product, $event)"
+      (closed)="choosing.set(null)"
+    />
+  }
 }

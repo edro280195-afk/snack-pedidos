@@ -1,0 +1,89 @@
+@if (sent(); as order) {
+  <app-order-sent
+    [number]="order.number"
+    [name]="order.name"
+    [change]="order.change"
+    [token]="order.token"
+    (closed)="leave()"
+  />
+} @else {
+  <h1 class="hidden">Cobrar</h1>
+
+  <section class="desk" aria-label="Cobro">
+    <div class="who">
+      <button type="button" class="button back" (click)="leave()">
+        <al-icon name="back" [size]="22" /> Pedido
+      </button>
+      <p class="sum">{{ money(draft.total()) }}</p>
+      <label class="field">
+        Nombre del cliente
+        <input
+          #name
+          class="input"
+          autocomplete="off"
+          autocapitalize="words"
+          maxlength="40"
+          enterkeyhint="done"
+          [value]="draft.customerName()"
+          (input)="draft.customerName.set(name.value)"
+          (keydown.enter)="name.blur()"
+        />
+      </label>
+      <button
+        type="button"
+        class="button nameless"
+        [attr.aria-pressed]="draft.customerName().trim() === ''"
+        (click)="draft.customerName.set('')"
+      >
+        Sin nombre
+      </button>
+    </div>
+    @if (draft.total() > 0) {
+      <app-payment-panel [(draft)]="payment" />
+    } @else {
+      <p>Este pedido no cuesta nada. Solo envíalo.</p>
+    }
+  </section>
+
+  <section class="ticket" aria-label="Pedido">
+    <div class="paper">
+      <header>
+        <h2>Total</h2>
+        <p class="total">{{ money(draft.total()) }}</p>
+      </header>
+      <ul class="lines">
+        @for (line of draft.lines(); track line.id) {
+          <li>
+            <app-item-photo [item]="line.product" />
+            <span>
+              <strong>{{ line.product.name }}</strong>
+              @if (line.options.length > 0) {
+                <small>{{ describe(line.options) }}</small>
+              }
+            </span>
+            <span class="amount">{{ money(line.price) }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+    <app-problem-note [message]="problem()" />
+    @if (draft.total() > 0) {
+      <button
+        type="button"
+        class="button later"
+        [disabled]="action.busy()"
+        (click)="send(payment().parts)"
+      >
+        {{ payment().parts.length > 0 ? 'El resto al recoger' : 'Paga al recoger' }}
+      </button>
+    }
+    <button
+      type="button"
+      class="button button-primary charge"
+      [disabled]="action.busy() || !parts()"
+      (click)="send(parts() ?? [])"
+    >
+      {{ action.busy() ? 'Enviando…' : 'Enviar a cocina' }}
+    </button>
+  </section>
+}

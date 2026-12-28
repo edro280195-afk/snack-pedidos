@@ -79,7 +79,7 @@ import { SuppliesStore } from './supplies-store';
           @for (day of week; track day.number) {
             <button
               type="button"
-              [class.chosen]="days().includes(day.number)"
+              class="key"
               [attr.aria-pressed]="days().includes(day.number)"
               [attr.aria-label]="day.name"
               (click)="toggleDay(day.number)"
@@ -96,7 +96,7 @@ import { SuppliesStore } from './supplies-store';
             @for (supply of store.supplies(); track supply.id) {
               <button
                 type="button"
-                [class.chosen]="supplyIds().includes(supply.id)"
+                class="key"
                 [attr.aria-pressed]="supplyIds().includes(supply.id)"
                 (click)="toggleSupply(supply.id)"
               >

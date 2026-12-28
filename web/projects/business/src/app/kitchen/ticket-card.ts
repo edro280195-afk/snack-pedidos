@@ -24,7 +24,7 @@ const MARK_NAMES: Readonly<Record<LineMark, string>> = {
     >
       <header>
         <strong class="folio">{{ order() | orderNumber }}</strong>
-        <b class="name">{{ order().customerName }}</b>
+        <b class="name">{{ order().customerName || 'Sin nombre' }}</b>
         @if (isCancelled()) {
           <span class="tag late">Cancelado</span>
         } @else {
@@ -49,7 +49,11 @@ const MARK_NAMES: Readonly<Record<LineMark, string>> = {
                   }
                 </span>
                 @if (!isCancelled()) {
-                  <button type="button" class="seen" (click)="seen.emit([line.item])">
+                  <button
+                    type="button"
+                    class="button button-strong seen"
+                    (click)="seen.emit([line.item])"
+                  >
                     Enterado
                   </button>
                 }
@@ -90,7 +94,9 @@ const MARK_NAMES: Readonly<Record<LineMark, string>> = {
         }
       </ul>
       @if (isCancelled()) {
-        <button type="button" class="seen all" (click)="seen.emit(items())">Enterado</button>
+        <button type="button" class="button button-strong seen all" (click)="seen.emit(items())">
+          Enterado
+        </button>
       }
     </article>
   `,

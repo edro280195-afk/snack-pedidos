@@ -68,35 +68,52 @@ ul {
   border-top: 2px solid var(--agua-suave);
   background: transparent;
   text-align: left;
-  transition: background-color var(--motion);
 }
 
 button.line:active {
   background: var(--agua-suave);
 }
 
+button.fresh:active {
+  background: #ffd566;
+}
+
 .line.fresh {
   background: var(--elote);
 }
 
+/* Se toca todo el renglón, y lo que se hunde es su casilla. */
 .box {
   display: grid;
   flex: none;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 3px solid var(--gris);
-  border-radius: 10px;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #8fb3ba;
+  border-radius: 13px;
+  background: var(--blanco);
+  box-shadow: 0 4px 0 #8fb3ba;
+  transition:
+    transform var(--motion),
+    box-shadow var(--motion);
+}
+
+button:active .box {
+  box-shadow: 0 1px 0 #8fb3ba;
+  transform: translateY(3px);
+  transition-duration: 40ms;
 }
 
 .fresh .box {
-  border-color: var(--tinta);
-  background: var(--blanco);
+  border-color: var(--canto-elote);
+  box-shadow: 0 4px 0 var(--canto-elote);
 }
 
 .done .box {
-  border-color: var(--limon);
+  border-color: var(--canto-limon);
   background: var(--limon);
+  box-shadow: inset 0 3px 3px rgb(52 72 0 / 34%);
+  transform: translateY(3px);
 }
 
 .text {
@@ -170,9 +187,6 @@ button.line:active {
   flex: none;
   min-height: 64px;
   padding: 0 18px;
-  border-radius: var(--radius-m);
-  background: var(--tinta);
-  color: var(--blanco);
   font-size: 19px;
   font-weight: 800;
 }

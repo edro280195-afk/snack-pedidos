@@ -80,7 +80,7 @@ const MENU_STEP = guidePath(2);
                   >
                 </span>
               } @else {
-                <a class="row" [routerLink]="task.path">
+                <a class="row key" [routerLink]="task.path">
                   <al-icon [name]="task.icon" [size]="28" />
                   <span class="main">
                     <strong>{{ task.name }}</strong>
@@ -96,7 +96,7 @@ const MENU_STEP = guidePath(2);
         <h3>Qué sigue</h3>
         <ul class="list">
           <li>
-            <a class="row" routerLink="/administrar/insumos">
+            <a class="row key" routerLink="/administrar/insumos">
               <al-icon name="box" [size]="28" />
               <span class="main">
                 <strong>Cuenta tus insumos</strong>

@@ -40,20 +40,14 @@ const MAX_PIECES = 9_999;
       min-width: 56px;
       min-height: 56px;
       border-radius: var(--radius-m);
-      background: var(--agua-suave);
     }
 
-    li button:active {
-      background: var(--agua);
-    }
-
-    li button:disabled {
-      opacity: 0.45;
-    }
-
+    /* Hundido, como todo donde se escribe: al tocarlo sale el teclado. */
     li .quantity {
-      background: var(--blanco);
-      box-shadow: inset 0 0 0 2px var(--linea);
+      background: var(--piso);
+      box-shadow:
+        inset 0 0 0 2px var(--linea),
+        inset 0 3px 5px rgb(16 38 59 / 12%);
       font-size: 21px;
       font-weight: 800;
     }
@@ -83,6 +77,7 @@ const MAX_PIECES = 9_999;
           <strong>{{ row.name }}</strong>
           <button
             type="button"
+            class="key"
             [attr.aria-label]="'Quitar uno de ' + row.name"
             [disabled]="row.quantity === 0"
             (click)="add(row.value, -1)"
@@ -99,6 +94,7 @@ const MAX_PIECES = 9_999;
           </button>
           <button
             type="button"
+            class="key"
             [attr.aria-label]="'Agregar uno de ' + row.name"
             (click)="add(row.value, 1)"
           >

@@ -53,8 +53,6 @@ import { ShopStore } from './shop-store';
 
     .button {
       min-height: 56px;
-      background: var(--blanco);
-      color: var(--tinta);
     }
   `,
   template: `

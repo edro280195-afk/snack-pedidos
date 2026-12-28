@@ -53,7 +53,7 @@ import { RolePicker } from './role-picker';
         }
         <fieldset>
           <legend>¿Cómo va a entrar?</legend>
-          <label class="option">
+          <label class="option key">
             <input
               type="radio"
               name="entry"
@@ -63,7 +63,7 @@ import { RolePicker } from './role-picker';
             <strong>Con PIN</strong>
             En tus tabletas
           </label>
-          <label class="option">
+          <label class="option key">
             <input
               type="radio"
               name="entry"

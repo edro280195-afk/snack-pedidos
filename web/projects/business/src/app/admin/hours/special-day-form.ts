@@ -34,11 +34,11 @@ const URL = '/api/admin/hours/special-days';
       }
       <fieldset>
         <legend>Ese día</legend>
-        <label class="option">
+        <label class="option key">
           <input type="radio" name="opens" [checked]="!opens()" (change)="opens.set(false)" />
           <strong>No abrimos</strong>
         </label>
-        <label class="option">
+        <label class="option key">
           <input type="radio" name="opens" [checked]="opens()" (change)="opens.set(true)" />
           <strong>Otro horario</strong>
         </label>

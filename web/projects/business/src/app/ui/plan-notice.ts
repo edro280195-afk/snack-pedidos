@@ -16,6 +16,9 @@ import { Session } from '../session/session';
     }
 
     a {
+      --face: var(--elote);
+      --edge: var(--canto-elote);
+
       display: flex;
       align-items: center;
       gap: 12px;
@@ -23,8 +26,6 @@ import { Session } from '../session/session';
       margin-bottom: 20px;
       padding: 12px 18px;
       border-radius: var(--radius-m);
-      background: var(--elote);
-      color: var(--tinta);
       font-weight: 700;
       text-decoration: none;
     }
@@ -35,7 +36,7 @@ import { Session } from '../session/session';
   `,
   template: `
     @if (text(); as text) {
-      <a routerLink="/administrar/ajustes/plan">
+      <a class="key" routerLink="/administrar/ajustes/plan">
         <al-icon name="warning" [size]="24" /> <span>{{ text }}</span>
         <al-icon name="next" [size]="20" />
       </a>

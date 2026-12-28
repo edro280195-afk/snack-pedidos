@@ -19,31 +19,28 @@
 
 .dots .filled {
   background: var(--tinta);
+  animation: fill var(--motion);
+}
+
+@keyframes fill {
+  from {
+    transform: scale(0.6);
+  }
 }
 
 .keys {
   display: grid;
   grid-template-columns: repeat(3, 92px);
-  gap: 12px;
+  gap: 15px 13px;
 }
 
 button {
+  --lift: 5px;
+
   height: 78px;
-  border-radius: 18px;
-  background: var(--agua-suave);
-  font-size: 30px;
+  border-radius: 20px;
+  font-size: 31px;
   font-weight: 800;
-  transition: transform var(--motion);
-}
-
-button:active {
-  background: var(--agua);
-  transform: scale(0.96);
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 .zero {

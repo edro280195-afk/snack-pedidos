@@ -3,6 +3,7 @@ import { Order } from 'shared';
 import { vi } from 'vitest';
 import { Change } from '../../shop/shop-store';
 import { EXAMPLE_SHOP, PIN } from '../../testing/fake-shop';
+import { useNarrowScreen } from '../../testing/narrow-screen';
 import { ShopHost } from '../../testing/shop-host';
 import { Notices } from '../../ui/notices';
 
@@ -54,8 +55,8 @@ async function openEdit(...more: readonly Change[]): Promise<ShopHost> {
 const orderOf = (host: ShopHost): Order => host.shop.state.orders[0];
 
 /** Un producto del pedido, no el del menú que se llama igual. */
-async function tapLine(host: ShopHost, name: string): Promise<void> {
-  const line = Array.from(host.app.page.querySelectorAll<HTMLButtonElement>('.ticket .line')).find(
+async function tapLine(host: ShopHost, name: string, place = '.ticket'): Promise<void> {
+  const line = Array.from(host.app.page.querySelectorAll<HTMLButtonElement>(`${place} .line`)).find(
     (one) => one.textContent.includes(name),
   );
   line?.click();
@@ -74,7 +75,7 @@ describe('Editar un pedido enviado', () => {
     expect(host.isDisabled('Guardar')).toBe(true);
 
     await tapLine(host, 'Elote en vaso');
-    await host.tap('Grande', 'Guardar $75', 'Agua fresca');
+    await host.tap('Grande', 'Listo', 'Agua fresca');
     expect(host.text).toContain('Cambió');
     expect(host.text).toContain('Agregado');
     await host.tap('Guardar');
@@ -149,7 +150,7 @@ describe('Editar un pedido enviado', () => {
   it('si cocina lo hizo mientras se editaba, ya no se cambia', async () => {
     const host = await openEdit();
     await tapLine(host, 'Elote en vaso');
-    await host.tap('Grande', 'Guardar $75');
+    await host.tap('Grande', 'Listo');
     expect(host.text).toContain('Cambió');
 
     await host.fromCounter(done('elote'));
@@ -190,7 +191,7 @@ describe('Editar un pedido enviado', () => {
     await host.fromCounter(...PAID);
     await host.tap('Abiertos', 'Editar');
     await tapLine(host, 'Elote en vaso');
-    await host.tap('Grande', 'Guardar $75');
+    await host.tap('Grande', 'Listo');
 
     expect(host.text).toContain('Total $115');
   });
@@ -209,9 +210,9 @@ describe('Editar un pedido enviado', () => {
     await takeOff(host, 'Papas preparadas');
     await host.tap('Regresar');
     await tapLine(host, 'Elote en vaso');
-    await host.tap('Grande', 'Guardar $75');
+    await host.tap('Grande', 'Listo');
     await tapLine(host, 'Elote en vaso');
-    await host.tap('Chico', 'Guardar $55');
+    await host.tap('Chico', 'Listo');
 
     expect(host.isDisabled('Guardar')).toBe(true);
   });
@@ -250,6 +251,28 @@ describe('Editar un pedido enviado', () => {
     expect(host.text).toContain('No encontramos ese pedido');
     await host.tap('Ver abiertos');
     expect(host.app.path).toBe('/mostrador/abiertos');
+  });
+});
+
+describe('Editar en celular', () => {
+  useNarrowScreen();
+
+  it('empieza por el pedido, y de ahí se va al menú', async () => {
+    const host = await openEdit();
+    const dialog = (): Element | null => host.app.page.querySelector('dialog');
+    expect(dialog()?.textContent).toContain('Editando el 43 de Ana');
+
+    await tapLine(host, 'Elote en vaso', 'dialog');
+    await host.tap('Grande', 'Guardar $75');
+    expect(dialog()?.textContent).toContain('Cambió');
+
+    await host.tap('Agregar productos');
+    expect(dialog()).toBeNull();
+    await host.tap('Agua fresca');
+    expect(host.text).toContain('Total $135.50');
+
+    await host.tap('Guardar', 'Guardar sin cobrar');
+    expect(orderOf(host).items).toHaveLength(3);
   });
 });
 

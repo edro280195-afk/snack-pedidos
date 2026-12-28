@@ -55,16 +55,6 @@ import { ShopStore } from './shop-store';
     .actions .button {
       flex: 1 1 180px;
       min-height: 64px;
-      background: var(--blanco);
-    }
-
-    .actions .danger {
-      background: var(--rojo);
-      color: var(--blanco);
-    }
-
-    .actions .button-primary {
-      background: var(--naranja);
     }
 
     .empty {
@@ -92,7 +82,7 @@ import { ShopStore } from './shop-store';
               </p>
               <div class="actions">
                 <button type="button" class="button" (click)="discarding.set(null)">No</button>
-                <button type="button" class="button danger" (click)="discard(group)">
+                <button type="button" class="button button-danger" (click)="discard(group)">
                   Sí, descartar
                 </button>
               </div>

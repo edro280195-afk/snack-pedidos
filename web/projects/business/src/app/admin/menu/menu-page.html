@@ -29,7 +29,7 @@
   <p>Cargando…</p>
 } @else if (isNew()) {
   <section class="start">
-    <img src="arte/tostitos.svg" alt="" width="160" height="160" />
+    <img src="arte/tostitos-480.webp" alt="" width="160" height="160" />
     <h2>Arma tu menú</h2>
     <p>Empieza con 12 antojos ya listos. Luego cambias nombres, precios y fotos.</p>
     <app-problem-note [message]="action.problem()" />
@@ -96,6 +96,7 @@
                   [photoId]="product.photoId"
                   [color]="product.photoColor"
                   [drawing]="section.category.artKey"
+                  [name]="product.name"
                 />
                 <strong>{{ product.name }}</strong>
                 <span class="moves">
@@ -122,7 +123,7 @@
             } @else {
               <button
                 type="button"
-                class="card"
+                class="card key"
                 [class.sold-out]="!product.available"
                 (click)="open.set({ kind: 'product', product })"
               >
@@ -131,6 +132,7 @@
                   [photoId]="product.photoId"
                   [color]="product.photoColor"
                   [drawing]="section.category.artKey"
+                  [name]="product.name"
                 />
                 <strong>{{ product.name }}</strong>
                 <span class="price">

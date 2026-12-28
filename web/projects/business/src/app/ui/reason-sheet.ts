@@ -16,13 +16,7 @@ import { ReasonPicker } from './reason-picker';
 
     .confirm {
       min-height: 68px;
-      background: var(--tinta);
-      color: var(--blanco);
       font-size: 20px;
-    }
-
-    .danger {
-      background: var(--rojo);
     }
   `,
   template: `
@@ -33,8 +27,8 @@ import { ReasonPicker } from './reason-picker';
         <app-problem-note [message]="problem()" />
         <button
           type="button"
-          class="button confirm"
-          [class.danger]="danger()"
+          class="button button-strong confirm"
+          [class.button-danger]="danger()"
           [disabled]="busy() || reason().trim() === ''"
           (click)="confirmed.emit(reason().trim())"
         >

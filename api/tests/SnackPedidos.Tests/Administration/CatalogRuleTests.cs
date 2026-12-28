@@ -50,9 +50,11 @@ public sealed class CatalogRuleTests
     [Fact]
     public void Cada_dibujo_existe_y_es_el_mismo_que_conoce_la_app()
     {
-        var files = Directory.GetFiles(Path.Combine(RuleFiles.Folder, "..", "web", "projects", "shared", "public", "arte"), "*.svg");
+        // Cada dibujo viene en dos tamaños: el de los botones y el de las tarjetas.
+        var folder = Path.Combine(RuleFiles.Folder, "..", "web", "projects", "shared", "public", "arte");
+        var files = Directory.GetFiles(folder).Select(file => Path.GetFileName(file));
 
-        Assert.Equal(CategoryArt.Keys.Order(), files.Select(file => Path.GetFileNameWithoutExtension(file)).Order());
+        Assert.Equal(CategoryArt.Keys.SelectMany(key => new[] { $"{key}-160.webp", $"{key}-480.webp" }).Order(), files.Order());
         Assert.Equal(CategoryArt.Keys.Order(), RuleFiles.Read("drawings.json").AsArray().Select(key => (string)key!).Order());
     }
 

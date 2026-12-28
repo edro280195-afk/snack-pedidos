@@ -1,38 +1,26 @@
 <h1 class="hidden">Cocina</h1>
 <header>
   @if (atCounter()) {
-    <a class="chip" routerLink="/mostrador"><al-icon name="back" [size]="22" /> Mostrador</a>
+    <a class="chip key" routerLink="/mostrador"><al-icon name="back" [size]="22" /> Mostrador</a>
   } @else {
-    <a class="chip" routerLink="/"><al-icon name="back" [size]="22" /> Inicio</a>
+    <a class="chip key" routerLink="/"><al-icon name="back" [size]="22" /> Inicio</a>
   }
-  <nav aria-label="Qué ver">
+  @if (categories().length > 1) {
     <button
       type="button"
-      class="chip"
-      [class.active]="category() === null"
-      [attr.aria-pressed]="category() === null"
-      (click)="showOnly(null)"
+      class="chip key"
+      [class.narrowed]="category() !== null"
+      (click)="sheet.set('view')"
     >
-      Todo
+      <al-icon name="filter" [size]="24" /> Ver: {{ category()?.name ?? 'Todo' }}
     </button>
-    @for (option of categories(); track option.id) {
-      <button
-        type="button"
-        class="chip"
-        [class.active]="category() === option"
-        [attr.aria-pressed]="category() === option"
-        (click)="showOnly(option.id)"
-      >
-        {{ option.name }}
-      </button>
-    }
-  </nav>
+  }
   <strong class="line" role="status">{{ inLine() }} en fila</strong>
   @if (shop.can('count_supplies')) {
-    <button type="button" class="chip" (click)="sheet.set('sold-out')">Agotado</button>
+    <button type="button" class="chip key" (click)="sheet.set('sold-out')">Agotado</button>
     <button
       type="button"
-      class="chip"
+      class="chip key"
       [class.attention]="alerts() > 0"
       (click)="sheet.set('supplies')"
     >
@@ -43,11 +31,11 @@
     </button>
   }
   @if (sounds.blocked() && volume() > 0) {
-    <button type="button" class="chip attention" (click)="sheet.set('sound')">
+    <button type="button" class="chip key attention" (click)="sheet.set('sound')">
       <al-icon name="mute" [size]="24" /> Activar sonido
     </button>
   } @else {
-    <button type="button" class="chip" (click)="sheet.set('sound')">
+    <button type="button" class="chip key" (click)="sheet.set('sound')">
       <al-icon [name]="volume() === 0 ? 'mute' : 'sound'" [size]="24" />
       {{ volume() === 0 ? 'Sin sonido' : 'Sonido' }}
     </button>
@@ -80,7 +68,7 @@
           <p>Los pedidos llegan cuando la abran en el mostrador.</p>
         } @else if (category(); as only) {
           <h2>Nada en {{ only.name }}</h2>
-          <button type="button" class="chip" (click)="showOnly(null)">Ver todo</button>
+          <button type="button" class="chip key" (click)="showOnly(null)">Ver todo</button>
         } @else {
           <h2>Todo listo</h2>
           <p>Aquí aparecen los pedidos nuevos.</p>
@@ -95,6 +83,32 @@
 @switch (sheet()) {
   @case ('sound') {
     <app-sound-sheet (closed)="sheet.set(null)" />
+  }
+  @case ('view') {
+    <al-sheet heading="¿Qué quieres ver?" [light]="true" (closed)="sheet.set(null)">
+      <ul class="parts">
+        @for (part of parts(); track part.id) {
+          <li>
+            <button
+              type="button"
+              class="key"
+              [attr.aria-pressed]="part.id === (category()?.id ?? null)"
+              (click)="showOnly(part.id)"
+            >
+              @if (part.artKey; as drawing) {
+                <img [src]="'arte/' + drawing + '-160.webp'" alt="" width="52" height="52" />
+              } @else {
+                <al-icon name="grid" [size]="34" />
+              }
+              <span>
+                <strong>{{ part.name }}</strong>
+                {{ part.waiting }} en fila
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    </al-sheet>
   }
   @case ('supplies') {
     <app-supplies-sheet (closed)="sheet.set(null)" />

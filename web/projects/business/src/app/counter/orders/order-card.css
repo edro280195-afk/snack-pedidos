@@ -121,7 +121,10 @@ article:not(.ready) .done {
   padding: 0 12px;
 }
 
-.ready .button:not(.button-primary),
+.ready .button:not(.button-primary) {
+  --edge: var(--canto-limon);
+}
+
 .ready .tag:not(.due),
 .ready .more {
   background: rgb(255 255 255 / 65%);

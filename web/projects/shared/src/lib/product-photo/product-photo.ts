@@ -1,22 +1,37 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
+import { drawingFor, flavorOf } from './drawings';
 
 /** Medidas que publica la API. */
 export const PHOTO_WIDTHS = [160, 320, 640] as const;
 
 /**
- * La foto de un producto en cuadro. Mientras carga se ve su color; si no tiene foto o no se pudo bajar, el dibujo de
- * su categoría. El nombre siempre va escrito junto, por eso la imagen no lo repite.
+ * La foto de un producto. Llena el espacio que le den: si no dice cuánto mide de alto, es un cuadro. Mientras carga se
+ * ve su color; si no tiene foto o no se pudo bajar, su dibujo. El nombre siempre va escrito junto, por eso la imagen no
+ * lo repite.
  */
 @Component({
   selector: 'al-product-photo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[style.background-color]': 'color()' },
+  host: {
+    '[class.drawn]': 'photo() === null',
+    '[style.--flavor]': 'flavor()',
+    '[style.background-color]': 'photo() === null ? null : color()',
+  },
   styles: `
     :host {
       display: block;
       overflow: hidden;
-      aspect-ratio: 1;
+      height: var(--photo-height, auto);
+      aspect-ratio: var(--photo-ratio, 1);
       background: var(--agua-suave);
+    }
+
+    :host(.drawn) {
+      background: radial-gradient(
+        circle at 50% 36%,
+        color-mix(in oklab, var(--flavor), white 58%) 24%,
+        var(--flavor) 74%
+      );
     }
 
     img {
@@ -24,6 +39,10 @@ export const PHOTO_WIDTHS = [160, 320, 640] as const;
       width: 100%;
       height: 100%;
       object-fit: cover;
+    }
+
+    .drawn {
+      object-fit: contain;
     }
   `,
   template: `
@@ -40,7 +59,15 @@ export const PHOTO_WIDTHS = [160, 320, 640] as const;
         (error)="failed.set(true)"
       />
     } @else {
-      <img [src]="'arte/' + drawing() + '.svg'" alt="" width="320" height="320" />
+      <img
+        class="drawn"
+        [src]="'arte/' + drawn() + '-480.webp'"
+        [srcset]="'arte/' + drawn() + '-160.webp 160w, arte/' + drawn() + '-480.webp 480w'"
+        [sizes]="sizes()"
+        alt=""
+        width="320"
+        height="320"
+      />
     }
   `,
 })
@@ -49,7 +76,10 @@ export class ProductPhoto {
   readonly photosUrl = input.required<string>();
   readonly photoId = input.required<string | null>();
   readonly color = input<string | null>(null);
+
+  /** El de su categoría, por si su nombre no se parece a ninguno. */
   readonly drawing = input.required<string>();
+  readonly name = input('');
 
   /** Ancho en pantalla, para bajar la medida justa. */
   readonly sizes = input('180px');
@@ -63,6 +93,8 @@ export class ProductPhoto {
     const id = this.photoId();
     return id === null || this.failed() ? null : `${this.photosUrl()}/${id}`;
   });
+  protected readonly drawn = computed(() => drawingFor(this.name(), this.drawing()));
+  protected readonly flavor = computed(() => flavorOf(this.drawn()));
   protected readonly srcset = computed(() =>
     PHOTO_WIDTHS.map(
       (width) => `${this.photo() ?? ''}-${String(width)}.webp ${String(width)}w`,

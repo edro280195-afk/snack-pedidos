@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { titled } from '../page-title';
+import { CheckoutPage, hasOrder } from './checkout/checkout-page';
 import { CounterLayout } from './counter-layout';
+import { SellPage } from './sell/sell-page';
 
 export const counterRoutes: Routes = [
   {
@@ -18,7 +20,13 @@ export const counterRoutes: Routes = [
         path: '',
         pathMatch: 'full',
         title: titled('Tomar pedido'),
-        loadComponent: () => import('./sell/sell-page').then((file) => file.SellPage),
+        component: SellPage,
+      },
+      {
+        path: 'cobrar',
+        title: titled('Cobrar'),
+        canActivate: [hasOrder],
+        component: CheckoutPage,
       },
       {
         path: 'abiertos',

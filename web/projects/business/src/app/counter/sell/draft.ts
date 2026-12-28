@@ -18,6 +18,9 @@ export class Draft {
   private readonly current = signal<readonly DraftLine[]>([]);
   private deviceId = '';
 
+  /** A nombre de quién va. Sigue escrito si se regresa de Cobrar a agregar algo. */
+  readonly customerName = signal('');
+
   readonly lines = this.current.asReadonly();
   readonly total = computed(() => sumMoney(...this.current().map((line) => line.price)));
 
@@ -29,9 +32,11 @@ export class Draft {
     }
   }
 
-  add(product: Product, options: readonly ItemOption[]): void {
+  /** Regresa el renglón nuevo, para poder cambiarle las opciones. */
+  add(product: Product, options: readonly ItemOption[]): DraftLine {
     const line = { id: crypto.randomUUID(), product, options, price: priceOf(product, options) };
     this.current.update((lines) => [...lines, line]);
+    return line;
   }
 
   change(id: string, options: readonly ItemOption[]): void {
@@ -57,6 +62,7 @@ export class Draft {
 
   clear(): void {
     this.current.set([]);
+    this.customerName.set('');
   }
 
   restore(lines: readonly DraftLine[]): void {

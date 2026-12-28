@@ -30,7 +30,10 @@ import { pressKey, readAmount } from './amount-text';
       min-height: 68px;
       padding: 0 20px;
       border-radius: var(--radius-m);
-      box-shadow: inset 0 0 0 2px var(--linea);
+      background: var(--piso);
+      box-shadow:
+        inset 0 0 0 2px var(--linea),
+        inset 0 4px 6px rgb(16 38 59 / 12%);
       font: 400 38px/1 var(--font-display);
       overflow-wrap: anywhere;
     }
@@ -42,44 +45,34 @@ import { pressKey, readAmount } from './amount-text';
     .keys {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 13px 11px;
+      padding-bottom: 6px;
     }
 
     button {
       min-height: 60px;
       border-radius: var(--radius-m);
-      background: var(--agua-suave);
-      font-size: 26px;
+      font-size: 27px;
       font-weight: 800;
-      transition: transform var(--motion);
-    }
-
-    button:active {
-      background: var(--agua);
-      transform: scale(0.96);
     }
 
     .erase {
       font-size: 17px;
-    }
-
-    .erase:disabled {
-      opacity: 0.45;
     }
   `,
   template: `
     <output [class.empty]="text() === ''" [attr.aria-label]="label()">{{ shown() }}</output>
     <div class="keys">
       @for (key of keys; track key) {
-        <button type="button" (click)="press(key)">{{ key }}</button>
+        <button type="button" class="key" (click)="press(key)">{{ key }}</button>
       }
       @if (whole()) {
         <span></span>
       } @else {
-        <button type="button" aria-label="Punto" (click)="press('.')">.</button>
+        <button type="button" class="key" aria-label="Punto" (click)="press('.')">.</button>
       }
-      <button type="button" (click)="press('0')">0</button>
-      <button type="button" class="erase" [disabled]="text() === ''" (click)="erase()">
+      <button type="button" class="key" (click)="press('0')">0</button>
+      <button type="button" class="key erase" [disabled]="text() === ''" (click)="erase()">
         Borrar
       </button>
     </div>

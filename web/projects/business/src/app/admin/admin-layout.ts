@@ -46,7 +46,8 @@ const PHONE_BUTTONS = 5;
       @for (section of sections(); track section.path) {
         <a
           [routerLink]="section.path"
-          routerLinkActive="active"
+          class="key"
+          routerLinkActive
           ariaCurrentWhenActive="page"
           [class.extra]="extras().includes(section)"
         >
@@ -56,15 +57,15 @@ const PHONE_BUTTONS = 5;
       @if (extras().length > 0) {
         <button
           type="button"
-          class="more"
-          [class.active]="inExtras()"
+          class="key more"
+          [attr.aria-current]="inExtras() ? 'true' : null"
           (click)="showingMore.set(true)"
         >
           <al-icon name="grid" [size]="26" /> Más
         </button>
       }
     </nav>
-    <a class="home" routerLink="/"><al-icon name="back" [size]="26" /> Inicio</a>
+    <a class="key home" routerLink="/"><al-icon name="back" [size]="26" /> Inicio</a>
     <div class="content">
       <app-practice-strip [practicing]="session.business()?.isPractice === true" />
       <main>

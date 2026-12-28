@@ -1,5 +1,7 @@
 :host {
-  --chip: rgb(255 255 255 / 12%);
+  --chip: #2c3654;
+  --chip-edge: #04070f;
+  --chip-ink: var(--blanco);
 
   display: flex;
   flex-direction: column;
@@ -24,16 +26,10 @@ header {
   padding: 10px 16px;
 }
 
-nav {
-  display: flex;
-  flex: 1;
-  gap: 8px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
 .chip {
+  --face: var(--chip);
+  --edge: var(--chip-edge);
+
   display: flex;
   flex: none;
   align-items: center;
@@ -42,27 +38,56 @@ nav {
   min-height: 64px;
   padding: 0 18px;
   border-radius: var(--radius-m);
-  background: var(--chip);
-  color: var(--blanco);
+  color: var(--chip-ink);
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.active {
-  background: var(--blanco);
-  color: var(--tinta);
+/* Si no se ve todo, se nota: nadie debe creer que ya no hay pedidos. */
+.narrowed {
+  --face: var(--blanco);
+  --edge: var(--canto);
+  --chip-ink: var(--tinta);
 }
 
 .attention {
-  background: var(--elote);
-  color: var(--tinta);
+  --face: var(--elote);
+  --edge: var(--canto-elote);
+  --chip-ink: var(--tinta);
 }
 
 .line {
-  flex: none;
+  flex: 1;
   padding: 0 10px;
   font-size: 20px;
+  white-space: nowrap;
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 14px 12px;
+  margin: 0;
+  padding: 0 0 6px;
+  list-style: none;
+}
+
+.parts button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 80px;
+  padding: 8px 14px;
+  border-radius: var(--radius-m);
+  text-align: left;
+}
+
+.parts strong {
+  display: block;
+  font-size: 19px;
+  line-height: 1.15;
 }
 
 /* Sobre lo oscuro el foco azul no se distingue. */
@@ -105,20 +130,9 @@ main > ul {
   font-size: 48px;
 }
 
-/* Tableta parada o celular: los filtros van en su propio renglón. */
 @media (max-width: 1023px) {
   header {
     flex-wrap: wrap;
-  }
-
-  nav {
-    order: 1;
-    flex: 1 1 100%;
-  }
-
-  .line {
-    flex: 1 0 auto;
-    white-space: nowrap;
   }
 }
 

@@ -29,20 +29,20 @@ p {
 
 a,
 .more {
+  --lift: 3px;
+
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 56px;
   padding: 0 14px;
   border-radius: var(--radius-m);
-  color: var(--tinta);
   font-weight: 700;
   text-decoration: none;
 }
 
 .more {
   display: none;
-  background: transparent;
 }
 
 .options {
@@ -61,12 +61,6 @@ a,
   bottom: 24px;
   left: 16px;
   width: 208px;
-  background: var(--agua);
-}
-
-.active {
-  background: var(--tinta);
-  color: var(--blanco);
 }
 
 .content {
@@ -82,7 +76,7 @@ main {
 /* En una laptop bajita caben todas las secciones sin recorrer la barra. */
 @media (min-width: 900px) and (max-height: 779px) {
   nav {
-    gap: 2px;
+    gap: 8px;
     padding: 14px 16px 76px;
   }
 
@@ -116,10 +110,12 @@ main {
     top: auto;
     z-index: 5;
     flex-direction: row;
-    gap: 4px;
+    gap: 8px;
     height: auto;
     overflow: visible;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 8px calc(9px + env(safe-area-inset-bottom));
+    background: var(--blanco);
+    box-shadow: 0 -2px 10px rgb(16 38 59 / 14%);
   }
 
   nav a,
@@ -141,7 +137,7 @@ main {
   .home {
     position: static;
     width: max-content;
-    margin-left: 2px;
+    margin: 12px 0 0 16px;
   }
 
   main {

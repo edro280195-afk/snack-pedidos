@@ -73,7 +73,7 @@ const PACKS = ['bolsa', 'caja', 'paquete', 'costal', 'bote', 'garrafón'];
         <fieldset class="units">
           <legend>¿Cómo se mide?</legend>
           @for (option of units; track option.unit) {
-            <label class="option">
+            <label class="option key">
               <input
                 type="radio"
                 name="unit"

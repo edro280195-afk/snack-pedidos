@@ -3,103 +3,202 @@
   display: contents;
 }
 
-.categories {
+nav {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 10px;
-  overflow: auto;
-  background: var(--blanco);
+  min-height: 0;
 }
 
-.categories button {
+.categories {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 4px 10px 14px 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+nav button {
   display: flex;
   flex: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 88px;
-  padding: 6px;
-  border-radius: var(--radius-m);
-  background: transparent;
+  gap: 2px;
+  min-height: 92px;
+  padding: 4px 6px 8px;
+  border-radius: 18px;
   font-size: 16px;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.08;
+  hyphens: auto;
 }
 
-.categories .active {
-  background: var(--tinta);
-  color: var(--blanco);
+.categories span {
+  max-width: 100%;
 }
 
-.categories .mark {
+.categories img {
+  width: 54px;
+  height: 54px;
+}
+
+/* Con muchas categorías se achican: caben nueve sin deslizar. */
+.many {
+  gap: 11px;
+}
+
+.many button {
+  gap: 0;
   min-height: 64px;
-  margin-top: auto;
-  box-shadow: inset 0 0 0 2px var(--linea);
+  padding: 1px 3px 5px;
+  border-radius: 15px;
+  font-size: 14px;
+}
+
+.many img {
+  width: 30px;
+  height: 30px;
+}
+
+nav .mark {
+  min-height: 60px;
+  margin: 8px 10px 16px 14px;
 }
 
 .products {
   position: relative;
+  container-type: inline-size;
+  min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 26px 26px 0 0;
+  background: var(--piso);
+  scroll-behavior: smooth;
 }
 
-.products ul {
+/* Las categorías chicas comparten renglón, en el orden del dueño: así un menú corto se ve completo. */
+.menu {
+  --columns: 5;
+
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 0 14px;
+  padding: 2px 16px 18px;
+}
+
+/* Título y productos ocupan renglones de la misma rejilla: un título de dos renglones no descuadra a su vecina. */
+.family {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: subgrid;
+  grid-row: span 2;
+  grid-column: span min(var(--count), var(--columns));
+}
+
+.family h2 {
+  grid-column: 1 / -1;
+  align-self: end;
+  padding: 12px 0 7px;
+  font-size: 20px;
+  line-height: 1.05;
+  overflow-wrap: break-word;
+}
+
+.family ul {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  gap: 16px 14px;
+  align-content: start;
   margin: 0;
-  padding: 14px;
+  padding: 0 0 7px;
   list-style: none;
 }
 
+.lit .product {
+  animation: hop 420ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes hop {
+  35% {
+    transform: translateY(-7px);
+  }
+}
+
 .product {
+  --lift: 5px;
+
   position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
-  min-height: 222px;
-  padding: 0;
-  overflow: hidden;
-  border-radius: var(--radius-l);
-  background: var(--blanco);
-  box-shadow: 0 2px 0 var(--linea);
+  padding: 5px 5px 0;
+  border-radius: 20px;
   text-align: left;
-  transition: transform var(--motion);
-}
-
-.product:active {
-  transform: scale(0.97);
 }
 
 .product app-item-photo {
   --photo-size: 100%;
+  --photo-height: 116px;
+  --photo-ratio: auto;
 
-  height: 132px;
-  border-radius: 0;
-}
-
-.name {
-  padding: 8px 12px 0;
-  font-weight: 700;
-  line-height: 1.15;
+  border-radius: 15px;
 }
 
 .price {
-  margin-top: auto;
-  padding: 2px 12px 10px;
-  font-size: 19px;
+  position: absolute;
+  top: 88px;
+  left: 10px;
+  padding: 1px 9px 2px;
+  border-radius: 10px;
+  background: var(--blanco);
+  font-size: 18px;
   font-weight: 800;
 }
 
-.product:disabled {
-  cursor: default;
-  transform: none;
+.name {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 5px 6px 7px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.12;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.count {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 3px solid var(--piso);
+  border-radius: 17px;
+  background: var(--azul);
+  color: var(--blanco);
+  font-size: 18px;
+  font-weight: 800;
+  animation: pop var(--motion);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+  }
 }
 
 .off app-item-photo {
-  opacity: 0.45;
+  opacity: 0.5;
   filter: grayscale(1);
 }
 
@@ -107,7 +206,7 @@
   position: absolute;
   top: 12px;
   left: 12px;
-  padding: 3px 12px;
+  padding: 2px 11px 3px;
   border-radius: var(--radius-s);
   background: var(--tinta);
   color: var(--blanco);
@@ -122,7 +221,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 14px;
+  padding: 8px 14px 14px;
   background: var(--elote);
   font-weight: 700;
 }
@@ -135,19 +234,90 @@
   text-align: center;
 }
 
-/* En celular o tableta parada, las categorías van arriba. */
+@container (max-width: 739px) {
+  .menu {
+    --columns: 4;
+  }
+}
+
+@container (max-width: 579px) {
+  .menu {
+    --columns: 3;
+  }
+}
+
+@container (max-width: 409px) {
+  .menu {
+    --columns: 2;
+
+    column-gap: 12px;
+    padding: 0 12px 16px;
+  }
+
+  .family h2 {
+    font-size: 19px;
+  }
+}
+
+@container (max-width: 259px) {
+  .menu {
+    column-gap: 10px;
+    padding: 0 10px 16px;
+  }
+
+  .product app-item-photo {
+    --photo-height: 96px;
+  }
+
+  .price {
+    top: 69px;
+    left: 8px;
+    font-size: 17px;
+  }
+
+  .name {
+    padding: 4px 3px 7px;
+    font-size: 15px;
+  }
+}
+
 @media (max-width: 899px) {
+  .products {
+    border-radius: 24px 0 0;
+  }
+}
+
+@media (max-width: 599px) {
   .categories {
-    flex-direction: row;
-    padding: 8px 12px;
+    gap: 12px;
+    padding: 2px 7px 12px 8px;
   }
 
-  .categories button {
-    min-width: 92px;
-    min-height: 76px;
+  nav button {
+    min-height: 78px;
+    padding: 2px 1px 6px;
+    border-radius: 15px;
+    font-size: 12.5px;
   }
 
-  .categories .mark {
-    margin: 0;
+  .categories img {
+    width: 44px;
+    height: 44px;
+  }
+
+  .many button {
+    min-height: 58px;
+    padding: 1px 1px 4px;
+    font-size: 12.5px;
+  }
+
+  .many img {
+    width: 28px;
+    height: 28px;
+  }
+
+  nav .mark {
+    min-height: 52px;
+    margin: 6px 7px 12px 8px;
   }
 }

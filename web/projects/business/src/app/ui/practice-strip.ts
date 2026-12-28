@@ -10,10 +10,17 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     }
 
     p {
-      padding: 8px 16px;
+      padding: 5px 16px;
       background: var(--elote);
       color: var(--tinta);
       text-align: center;
+    }
+
+    @media (max-width: 599px) {
+      p {
+        padding: 5px 8px;
+        font-size: 15px;
+      }
     }
   `,
   template: `

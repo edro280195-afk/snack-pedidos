@@ -104,7 +104,9 @@ describe('Menú', () => {
     );
 
     expect(cards).toEqual(['Elote en vaso $55', 'Elote entero $55 Agotado', 'Agua fresca $35']);
-    expect(app.page.querySelector('.card img')?.getAttribute('src')).toBe('arte/elote-en-vaso.svg');
+    expect(app.page.querySelector('.card img')?.getAttribute('src')).toBe(
+      'arte/elote-en-vaso-480.webp',
+    );
     expect(app.page.querySelector('details')?.textContent).toContain('Esquite de temporada');
     expect(app.control('Fotos').textContent).toContain('Faltan 2');
   });

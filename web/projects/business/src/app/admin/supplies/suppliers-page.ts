@@ -16,7 +16,7 @@ import { SuppliesStore } from './supplies-store';
     <ul class="list">
       @for (row of rows(); track row.supplier.id) {
         <li>
-          <button type="button" class="row" (click)="open.set({ supplier: row.supplier })">
+          <button type="button" class="row key" (click)="open.set({ supplier: row.supplier })">
             <span class="main">
               <strong>{{ row.supplier.name }}</strong>
               <span class="soft">{{ row.detail }}</span>

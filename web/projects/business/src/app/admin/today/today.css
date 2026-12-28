@@ -32,7 +32,7 @@ h2 {
 }
 
 .open .button {
-  background: var(--blanco);
+  --edge: var(--canto-agua);
 }
 
 dl {

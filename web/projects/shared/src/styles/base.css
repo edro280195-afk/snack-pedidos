@@ -30,6 +30,7 @@ h3 {
   font-family: var(--font-display);
   font-weight: 400;
   line-height: 1.1;
+  letter-spacing: -0.01em;
 }
 
 button {
@@ -45,6 +46,64 @@ button {
   outline-offset: 2px;
 }
 
+/*
+ * Lo que se toca tiene grosor: descansa levantado, se hunde al tocarlo y, si queda elegido, se queda abajo. Lo que solo
+ * se lee es plano. El canto se dibuja debajo, así que entre dos teclas van 10 px o más.
+ */
+.key,
+.button {
+  --face: var(--blanco);
+  --edge: var(--canto);
+  --lift: 4px;
+
+  background: var(--face);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--edge) 55%, transparent),
+    inset 0 2px 0 rgb(255 255 255 / 34%),
+    0 var(--lift) 0 var(--edge),
+    0 calc(var(--lift) + 5px) 10px -3px rgb(16 38 59 / 26%);
+  color: var(--tinta);
+  transition:
+    transform var(--motion),
+    box-shadow var(--motion),
+    background-color var(--motion);
+}
+
+.key:active,
+.button:active {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--edge) 55%, transparent),
+    inset 0 2px 0 rgb(255 255 255 / 20%),
+    0 1px 0 var(--edge),
+    0 1px 2px rgb(16 38 59 / 26%);
+  transform: translateY(calc(var(--lift) - 1px));
+  transition-duration: 40ms;
+}
+
+.key[aria-pressed='true'],
+.key[aria-current],
+.key:has(:checked),
+.button[aria-pressed='true'],
+.button[aria-current] {
+  --face: var(--chosen, var(--azul));
+
+  box-shadow:
+    inset 0 3px 4px rgb(8 14 74 / 36%),
+    0 1px 0 rgb(255 255 255 / 50%);
+  color: var(--on-chosen, var(--blanco));
+  transform: translateY(calc(var(--lift) - 1px));
+}
+
+.key:disabled,
+.button:disabled {
+  --face: #e2ebed;
+
+  box-shadow: none;
+  color: #55607a;
+  cursor: default;
+  transform: translateY(calc(var(--lift) - 1px));
+}
+
 .button {
   display: inline-flex;
   align-items: center;
@@ -53,25 +112,30 @@ button {
   min-height: var(--touch-counter);
   padding: 0 24px;
   border-radius: var(--radius-m);
-  background: var(--agua-suave);
-  color: var(--tinta);
   font-weight: 700;
   text-decoration: none;
-  transition: transform var(--motion);
 }
 
-.button:active {
-  transform: scale(0.97);
+/* Una decisión con peso, sin ser la acción principal de la pantalla. */
+.button-strong {
+  --face: var(--tinta);
+  --edge: var(--canto-tinta);
+
+  color: var(--blanco);
 }
 
-.button:disabled {
-  opacity: 0.45;
-  cursor: default;
-  transform: none;
+.button-danger {
+  --face: var(--rojo);
+  --edge: var(--canto-rojo);
+
+  color: var(--blanco);
 }
 
 .button-primary {
-  background: var(--naranja);
+  --face: var(--naranja);
+  --edge: var(--canto-naranja);
+  --lift: 6px;
+
   font-size: 20px;
   font-weight: 800;
 }

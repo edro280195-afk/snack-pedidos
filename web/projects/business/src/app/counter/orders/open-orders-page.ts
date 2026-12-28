@@ -47,22 +47,15 @@ import { ReturnSheet } from './return-sheet';
 
     .views {
       display: flex;
-      gap: 8px;
+      gap: 10px;
+      padding-bottom: 4px;
     }
 
     .views button {
       min-height: 56px;
       padding: 0 20px;
       border-radius: var(--radius-m);
-      background: var(--blanco);
-      box-shadow: inset 0 0 0 2px var(--linea);
       font-weight: 700;
-    }
-
-    .views .active {
-      background: var(--tinta);
-      box-shadow: none;
-      color: var(--blanco);
     }
 
     .cards {
@@ -99,7 +92,7 @@ import { ReturnSheet } from './return-sheet';
     <div class="views">
       <button
         type="button"
-        [class.active]="!showsFinished()"
+        class="key"
         [attr.aria-pressed]="!showsFinished()"
         (click)="showsFinished.set(false)"
       >
@@ -107,7 +100,7 @@ import { ReturnSheet } from './return-sheet';
       </button>
       <button
         type="button"
-        [class.active]="showsFinished()"
+        class="key"
         [attr.aria-pressed]="showsFinished()"
         (click)="showsFinished.set(true)"
       >

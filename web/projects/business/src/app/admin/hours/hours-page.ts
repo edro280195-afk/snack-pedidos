@@ -68,7 +68,7 @@ import { WeekdayForm } from './weekday-form';
       <ul class="list">
         @for (day of page.week; track day.number) {
           <li>
-            <button type="button" class="row" (click)="weekday.set(day)">
+            <button type="button" class="row key" (click)="weekday.set(day)">
               <strong>{{ day.name }}</strong>
               <span class="main" [class.soft]="day.isClosed">{{ day.hours }}</span>
               <al-icon name="edit" [size]="22" />
@@ -81,7 +81,7 @@ import { WeekdayForm } from './weekday-form';
         <ul class="list">
           @for (row of page.specialDays; track row.day.date) {
             <li>
-              <button type="button" class="row" (click)="special.set({ day: row.day })">
+              <button type="button" class="row key" (click)="special.set({ day: row.day })">
                 <strong>{{ row.name }}</strong>
                 <span class="main">{{ row.hours }}</span>
                 <al-icon name="edit" [size]="22" />

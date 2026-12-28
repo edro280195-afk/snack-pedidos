@@ -251,7 +251,7 @@ describe('La barra de Administración en un celular', () => {
   it('guarda en "Más" lo que no cabe', async () => {
     const app = await AppHost.open('/administrar/ajustes', me({ person: person() }));
     expect(extras(app)).toEqual(['Cortes', 'Personal', 'Horario', 'Pantallas', 'Ajustes']);
-    expect(app.page.querySelector('.more')?.classList).toContain('active');
+    expect(app.page.querySelector('.more')?.getAttribute('aria-current')).toBe('true');
 
     await app.click('Más');
     await app.click('Pantallas');

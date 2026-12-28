@@ -1,0 +1,178 @@
+/* El menú se cambia por el cobro; el pedido y el botón de abajo se quedan donde estaban. */
+:host {
+  grid-template-columns: minmax(0, 1fr) 376px;
+}
+
+.desk {
+  min-height: 0;
+  padding: 16px 22px 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 0 26px 0 0;
+  background: var(--piso);
+}
+
+.who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.who .button {
+  margin-bottom: 4px;
+  padding: 0 18px;
+}
+
+.sum {
+  display: none;
+}
+
+.ticket header {
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.total {
+  font: 400 52px/1.1 var(--font-display);
+}
+
+.lines li {
+  align-items: center;
+  gap: 12px;
+  padding: 2px 6px 11px 0;
+  border-bottom: 2px dashed var(--linea);
+  animation: none;
+}
+
+.lines li > span:not(.amount) {
+  flex: 1;
+  min-width: 0;
+}
+
+.lines app-item-photo {
+  --photo-size: 46px;
+
+  border-radius: 11px;
+}
+
+.lines strong,
+.lines small {
+  display: block;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+
+.lines small {
+  color: var(--gris);
+  font-size: 16px;
+}
+
+.later {
+  flex: none;
+  min-height: 60px;
+  border-radius: 18px;
+}
+
+.charge {
+  font-size: 26px;
+}
+
+@media (max-width: 1100px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr) 330px;
+  }
+
+  .desk {
+    padding: 14px 16px 18px;
+  }
+}
+
+/* Con el teclado abierto en una tableta acostada, el nombre se ve completo. */
+@media (max-height: 479px) {
+  .desk {
+    padding-top: 8px;
+  }
+
+  .later {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .desk {
+    --result-bottom: 0;
+
+    padding: 12px 14px 16px;
+    border-radius: 0 0 24px 24px;
+  }
+
+  .who {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .back {
+    justify-self: start;
+  }
+
+  .sum {
+    display: block;
+    justify-self: end;
+    align-self: center;
+    font: 400 44px/1 var(--font-display);
+  }
+
+  .paper {
+    display: none;
+  }
+
+  .ticket {
+    flex-wrap: wrap;
+  }
+
+  .ticket app-problem-note {
+    flex: 1 1 100%;
+  }
+
+  .later {
+    flex: 1 1 0;
+    min-height: 64px;
+    padding: 0 10px;
+    line-height: 1.1;
+  }
+
+  .charge {
+    flex: 1.6 1 0;
+    padding: 0 10px;
+    font-size: 22px;
+  }
+}
+
+/* Una tableta parada tiene lugar de sobra para repasar el pedido. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .paper {
+    display: flex;
+    flex: 1 1 100%;
+    max-height: 34dvh;
+    padding-top: 16px;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .paper header {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .who {
+    gap: 6px 10px;
+    margin-bottom: 10px;
+  }
+}

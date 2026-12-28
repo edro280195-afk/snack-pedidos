@@ -39,7 +39,7 @@ import { SuppliesStore } from './supplies-store';
             @for (supplier of store.suppliers(); track supplier.id) {
               <button
                 type="button"
-                [class.chosen]="supplierId() === supplier.id"
+                class="key"
                 [attr.aria-pressed]="supplierId() === supplier.id"
                 (click)="supplierId.set(supplier.id)"
               >
@@ -48,7 +48,7 @@ import { SuppliesStore } from './supplies-store';
             }
             <button
               type="button"
-              [class.chosen]="supplierId() === null"
+              class="key"
               [attr.aria-pressed]="supplierId() === null"
               (click)="supplierId.set(null)"
             >

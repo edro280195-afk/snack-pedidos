@@ -70,7 +70,7 @@ type Open =
               <li>
                 <button
                   type="button"
-                  class="row"
+                  class="row key"
                   (click)="open.set({ kind: 'item', supply: row.supply, item: row.item })"
                 >
                   <span class="main">
