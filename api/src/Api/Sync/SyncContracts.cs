@@ -1,3 +1,4 @@
+using SnackPedidos.Api.Schedules;
 using SnackPedidos.Api.Supplies;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Catalog;
@@ -41,7 +42,6 @@ public sealed record DeviceState(
 public sealed record BusinessView(
     string Name,
     string Slug,
-    string? LogoKey,
     string Timezone,
     int LateMinutes,
     bool ShowNamesOnTv,
@@ -166,7 +166,8 @@ public sealed record PaymentView(
 /// <summary>La tele está a la vista de todos: solo número, nombre y estado de lo que sigue pendiente.</summary>
 public sealed record TvState(DateTimeOffset ServerTime, long Revision, TvBusiness Business, IReadOnlyList<TvOrder> Orders);
 
-public sealed record TvBusiness(string Name, string? LogoKey);
+/// <param name="Opening">El horario que corre o el que sigue. Vacío si no ha puesto su horario.</param>
+public sealed record TvBusiness(string Name, string? LogoUrl, string Timezone, OpeningView? Opening);
 
 public sealed record TvOrder(
     Guid Id,

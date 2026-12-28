@@ -27,7 +27,6 @@ export type PlanStatus = 'practice' | 'trial' | 'active' | 'suspended';
 export interface Business {
   readonly name: string;
   readonly slug: string;
-  readonly logoKey: string | null;
   readonly timezone: string;
   readonly lateMinutes: number;
   readonly showNamesOnTv: boolean;

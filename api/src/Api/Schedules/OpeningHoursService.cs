@@ -32,28 +32,29 @@ public sealed class OpeningHoursService(AppDbContext db, TimeProvider clock)
         db.InTransactionAsync(
             async token =>
             {
-                List<WeekdayRange> week = [.. (await ReadWeekAsync(token)).Select(ToRange)];
-                var now = clock.GetUtcNow();
                 var timezone = await db.Set<Business>().Select(business => business.Timezone).SingleAsync(token);
                 var store = new StoreClock(timezone);
-                var today = store.DateOf(now);
-                List<SpecialOpening> special =
-                [
-                    .. (await SpecialDaysFrom(today.AddDays(-1)).ToListAsync(token)).Select(day => new SpecialOpening(
-                        day.Date, day is { OpensAt: { } opensAt, ClosesAt: { } closesAt } ? new OpeningRange(opensAt, closesAt) : null)),
-                ];
-                var upcoming = OpeningRules.Upcoming(week, special, store, now, UpcomingDays);
+                var today = store.DateOf(clock.GetUtcNow());
+                var (week, special) = await ReadRangesAsync(today, token);
+                var upcoming = FindUpcoming(week, special, store);
                 return week.Count == 0 && upcoming.Count == 0
                     ? null
                     : new StoreHoursView(
                         timezone,
-                        [.. upcoming.Select(opening => new OpeningView(opening.OpensAt, opening.ClosesAt))],
+                        upcoming,
                         [
                             .. Enumerable.Range(0, ListedDays).Select(today.AddDays).Select(date => new StoreDayView(
                                 date, [.. OpeningRules.On(date, week, special).Select(range => new ClockRange(range.OpensAt, range.ClosesAt))])),
                         ]);
             },
             cancellationToken);
+
+    /// <summary>Lo que falta por abrir. El primero puede estar abierto ahora. Se llama dentro de una transacción.</summary>
+    public async Task<IReadOnlyList<OpeningView>> ReadUpcomingAsync(StoreClock store, CancellationToken cancellationToken)
+    {
+        var (week, special) = await ReadRangesAsync(store.DateOf(clock.GetUtcNow()), cancellationToken);
+        return FindUpcoming(week, special, store);
+    }
 
     public async Task<IResult> SaveWeekAsync(SaveWeekRequest request, CancellationToken cancellationToken)
     {
@@ -122,6 +123,23 @@ public sealed class OpeningHoursService(AppDbContext db, TimeProvider clock)
             token => db.Set<SpecialDay>().Where(day => day.Date == date).ExecuteDeleteAsync(token), cancellationToken) == 0
                 ? Problems.NotFound("No encontramos ese día")
                 : Results.NoContent();
+
+    private List<OpeningView> FindUpcoming(List<WeekdayRange> week, List<SpecialOpening> special, StoreClock store) =>
+    [
+        .. OpeningRules.Upcoming(week, special, store, clock.GetUtcNow(), UpcomingDays)
+            .Select(opening => new OpeningView(opening.OpensAt, opening.ClosesAt)),
+    ];
+
+    /// <summary>La semana y los días especiales desde ayer: lo que abrió anoche puede seguir abierto.</summary>
+    private async Task<(List<WeekdayRange> Week, List<SpecialOpening> Special)> ReadRangesAsync(
+        DateOnly today, CancellationToken cancellationToken) =>
+    (
+        [.. (await ReadWeekAsync(cancellationToken)).Select(ToRange)],
+        [
+            .. (await SpecialDaysFrom(today.AddDays(-1)).ToListAsync(cancellationToken)).Select(day => new SpecialOpening(
+                day.Date, day is { OpensAt: { } opensAt, ClosesAt: { } closesAt } ? new OpeningRange(opensAt, closesAt) : null)),
+        ]
+    );
 
     private static WeekdayRange ToRange(WeekdayHours hours) =>
         new((DayOfWeek)hours.Weekday, new OpeningRange(hours.OpensAt, hours.ClosesAt));

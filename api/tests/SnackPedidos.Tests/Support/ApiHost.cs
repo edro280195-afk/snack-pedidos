@@ -185,6 +185,18 @@ public sealed class ApiHost : IAsyncDisposable
         return (created.Id, username, password);
     }
 
+    /// <summary>Una tele con su código ya aprobado por el dueño.</summary>
+    public async Task<HttpClient> PairTvAsync(HttpClient owner)
+    {
+        var tv = OpenBrowser();
+        var pairing = await ReadAsync<PairingStarted>(tv.PostAsync("/api/device/pairing", null, Token));
+        await ExpectAsync(
+            HttpStatusCode.NoContent, owner.PostAsJsonAsync("/api/admin/devices/approve", new ApprovePairingRequest(pairing.Code), Token));
+        Assert.True((await ReadAsync<PairingClaimed>(
+            tv.PostAsJsonAsync($"/api/device/pairing/{pairing.Id}/claim", new PairingClaimRequest(pairing.Secret), Token))).Linked);
+        return tv;
+    }
+
     public static async Task<Guid> HireWithPinAsync(
         HttpClient owner, StaffRole role, string pin = Pin, string name = "Caro", bool runsSalesDay = false) =>
         (await ReadAsync<StaffCreated>(

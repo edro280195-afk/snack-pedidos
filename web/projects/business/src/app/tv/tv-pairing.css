@@ -12,10 +12,6 @@
   text-align: center;
 }
 
-h1 {
-  font-size: clamp(48px, 8vw, 140px);
-}
-
 .code {
   padding: 0.1em 0.35em;
   border-radius: var(--radius-l);
@@ -23,4 +19,15 @@ h1 {
   color: var(--tinta);
   font: 400 clamp(64px, 15vw, 280px) / 1.1 var(--font-display);
   white-space: nowrap;
+}
+
+/* Se lee y se elige desde el sillón, con el control remoto. */
+.button {
+  min-height: 2.6em;
+  font-size: 0.85em;
+}
+
+.button:focus-visible {
+  outline: 0.2em solid var(--elote);
+  outline-offset: 0.2em;
 }

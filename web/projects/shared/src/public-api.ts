@@ -19,6 +19,8 @@ export {
   monthName,
   weekdayName,
 } from './lib/format/format';
+export { openingText } from './lib/format/opening-text';
+export type { Opening } from './lib/format/opening-text';
 export { Icon } from './lib/icon/icon';
 export type { IconName } from './lib/icon/icons';
 export { groupsOf, priceOf } from './lib/menu/menu';

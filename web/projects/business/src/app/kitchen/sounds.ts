@@ -1,5 +1,6 @@
-import { inject, Injectable, signal } from '@angular/core';
-import { Note, playMelody } from 'shared';
+import { inject, Injectable } from '@angular/core';
+import { Note } from 'shared';
+import { Speaker } from '../ui/speaker';
 import { Station } from './station';
 import { KitchenSound } from './tickets';
 
@@ -25,51 +26,20 @@ const MELODIES: Readonly<Record<KitchenSound, readonly Note[]>> = {
 /** De nada a todo lo que da la tableta. El oído nota saltos parejos si crecen así. */
 const LOUDNESS = [0, 0.08, 0.18, 0.36, 0.62, 1];
 
-/** Los avisos de cocina. Se generan en la tableta: no hay archivos que descargar. */
+/** Los avisos de cocina, tan fuerte como los pidió quien usa esa tableta. */
 @Injectable({ providedIn: 'root' })
 export class Sounds {
   private readonly station = inject(Station);
-  private readonly silenced = signal(false);
-  private context: AudioContext | null = null;
+  private readonly speaker = inject(Speaker);
 
-  /** El navegador no deja sonar nada hasta que alguien toca la pantalla. */
-  readonly blocked = this.silenced.asReadonly();
+  readonly blocked = this.speaker.blocked;
 
   /** @returns Función para soltar el audio al salir de la pantalla. */
   prepare(): () => void {
-    if (typeof AudioContext === 'undefined') {
-      return () => undefined;
-    }
-
-    const context = new AudioContext();
-    const update = (): void => {
-      this.silenced.set(context.state !== 'running');
-    };
-    const wake = (): void => {
-      if (context.state !== 'running') {
-        void context.resume();
-      }
-    };
-    context.addEventListener('statechange', update);
-    // En pantallas táctiles el permiso llega al soltar el dedo, no al ponerlo.
-    document.addEventListener('click', wake);
-    this.context = context;
-    update();
-    return () => {
-      context.removeEventListener('statechange', update);
-      document.removeEventListener('click', wake);
-      this.context = null;
-      void context.close();
-    };
+    return this.speaker.prepare();
   }
 
   play(sound: KitchenSound): void {
-    const context = this.context;
-    const loudness = LOUDNESS[this.station.settings().volume];
-    if (context?.state !== 'running' || loudness === 0) {
-      return;
-    }
-
-    playMelody(context, MELODIES[sound], loudness);
+    this.speaker.play(MELODIES[sound], LOUDNESS[this.station.settings().volume]);
   }
 }

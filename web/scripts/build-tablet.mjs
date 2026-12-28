@@ -1,4 +1,4 @@
-// Genera la app para tabletas Android. Con --debug sirve para probar en esta computadora, sin firmarla.
+// Genera la app para tabletas Android y para Google TV: es la misma. Con --debug sirve para probar en esta computadora, sin firmarla.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

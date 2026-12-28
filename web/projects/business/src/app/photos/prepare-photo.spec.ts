@@ -1,5 +1,5 @@
 import { fakeCamera, photoFile } from '../testing/fake-camera';
-import { preparePhoto } from './prepare-photo';
+import { prepareLogo, preparePhoto } from './prepare-photo';
 
 describe('Preparar una foto', () => {
   it('queda en WebP y ligera', async () => {
@@ -51,5 +51,26 @@ describe('Preparar una foto', () => {
     const heavy = photoFile();
     Object.defineProperty(heavy, 'size', { value: 15 * 1024 * 1024 + 1 });
     await expect(preparePhoto(heavy)).rejects.toThrow('más de 15 MB');
+  });
+});
+
+describe('Preparar un logo', () => {
+  it('acepta uno chico o alargado, que como foto no serviría', async () => {
+    const camera = fakeCamera();
+    camera.width = 400;
+    camera.height = 120;
+
+    await expect(preparePhoto(photoFile())).rejects.toThrow('La foto es muy chica.');
+    expect((await prepareLogo(photoFile('logo.png', 'image/png'))).type).toBe('image/webp');
+  });
+
+  it('avisa si es tan chico que se vería borroso en la tele', async () => {
+    const camera = fakeCamera();
+    camera.width = 96;
+    camera.height = 96;
+
+    await expect(prepareLogo(photoFile('icono.png', 'image/png'))).rejects.toThrow(
+      'El logo es muy chico. Elige otro.',
+    );
   });
 });

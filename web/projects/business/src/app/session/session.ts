@@ -11,6 +11,12 @@ import { startPath } from './start-path';
 const NOBODY: Me = { business: null, device: null, person: null };
 const STORED_AS = 'sesion';
 
+/** Cada cuánto se vuelve a intentar solo cuando no hay con qué seguir. En una tele nadie va a tocar "Reintentar". */
+const TRY_AGAIN_MS = 10_000;
+
+/** Sin nada guardado hay que esperar, pero una pregunta que nadie contesta no puede detener la tele para siempre. */
+const GIVE_UP_MS = 30_000;
+
 /** Con algo guardado con qué seguir, no se espera más que esto a un servidor que no contesta. */
 const PATIENCE_MS = 4_000;
 
@@ -39,6 +45,7 @@ export class Session {
   /** Se abrió con lo guardado, o alguien entró o salió, y la API todavía no lo sabe. */
   private isBehind = false;
   private catching: Promise<void> | null = null;
+  private tryingAgain: ReturnType<typeof setTimeout> | undefined;
   private readonly status = signal<'loading' | 'offline' | 'ready'>('loading');
   private markLoaded: () => void = () => undefined;
   private readonly loaded = new Promise<void>((resolve) => {
@@ -64,19 +71,24 @@ export class Session {
     void this.load();
   }
 
-  /** Las guardias esperan aquí. Si no hay internet, siguen esperando hasta que alguien toque Reintentar. */
+  /** Las guardias esperan aquí. Si no hay internet, siguen esperando hasta que vuelva. */
   whenLoaded(): Promise<void> {
     return this.loaded;
   }
 
-  async load(): Promise<void> {
-    this.status.set('loading');
+  /** @param quietly Sin quitar de la pantalla el aviso de que no hay conexión. */
+  async load(quietly = false): Promise<void> {
+    clearTimeout(this.tryingAgain);
+    if (!quietly) {
+      this.status.set('loading');
+    }
+
     const remembered = this.recall();
     try {
       await this.refresh(remembered !== null);
     } catch {
       if (remembered === null) {
-        this.status.set('offline');
+        this.waitForInternet();
         return;
       }
 
@@ -91,7 +103,7 @@ export class Session {
 
   async refresh(canGoOn = false): Promise<void> {
     const me = await firstValueFrom(
-      this.http.get<Me>('/api/auth/me', canGoOn ? { timeout: PATIENCE_MS } : {}),
+      this.http.get<Me>('/api/auth/me', { timeout: canGoOn ? PATIENCE_MS : GIVE_UP_MS }),
     );
     this.confirmed.set(me);
     if (me.device === null) {
@@ -234,7 +246,7 @@ export class Session {
       await this.refresh();
     } catch (error: unknown) {
       if (!this.canGoOnWithout(error)) {
-        this.status.set('offline');
+        this.waitForInternet();
       }
 
       return;
@@ -249,6 +261,12 @@ export class Session {
   async goToStart(): Promise<void> {
     await this.refresh();
     await this.router.navigateByUrl(startPath(this.me()));
+  }
+
+  private waitForInternet(): void {
+    this.status.set('offline');
+    clearTimeout(this.tryingAgain);
+    this.tryingAgain = setTimeout(() => void this.load(true), TRY_AGAIN_MS);
   }
 
   private async enter(proof: Proof | null): Promise<void> {

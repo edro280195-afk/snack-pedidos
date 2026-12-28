@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using SkiaSharp;
 using SnackPedidos.Api.Administration;
+using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Tests.Support;
 
@@ -161,6 +162,30 @@ public sealed class PhotoTests(PhotoHost photos) : IClassFixture<PhotoHost>
     }
 
     [Fact]
+    public async Task El_logo_llega_a_la_tele_y_se_puede_quitar()
+    {
+        var shop = await photos.Api.CreateShopAsync();
+        using var owner = await photos.Api.SignInAsync(shop);
+        using var tv = await photos.Api.PairTvAsync(owner);
+        var logo = await UploadAsync(owner, Draw(600, 600));
+        var settings = new BusinessSettings("Elotes", true, false, false, true, LogoId: logo);
+
+        // Mientras no esté publicada no sirve de logo.
+        await ApiHost.ExpectAsync(HttpStatusCode.NotFound, owner.PutAsJsonAsync("/api/admin/settings", settings, Token));
+        await ApiHost.ExpectAsync(HttpStatusCode.OK, CompleteAsync(owner, logo));
+        await ApiHost.ExpectAsync(HttpStatusCode.NoContent, owner.PutAsJsonAsync("/api/admin/settings", settings, Token));
+
+        var view = await ApiHost.ReadAsync<SettingsView>(owner.GetAsync("/api/admin/settings", Token));
+        Assert.Equal(settings, view.Settings);
+        var url = (await ReadTvAsync(tv)).LogoUrl;
+        Assert.Equal($"{view.PhotosUrl}/{logo}-320.webp", url);
+        Assert.Equal(HttpStatusCode.OK, (await Internet.GetAsync(url, Token)).StatusCode);
+
+        await ApiHost.ExpectAsync(HttpStatusCode.NoContent, owner.PutAsJsonAsync("/api/admin/settings", settings with { LogoId = null }, Token));
+        Assert.Null((await ReadTvAsync(tv)).LogoUrl);
+    }
+
+    [Fact]
     public async Task Caja_no_puede_subir_fotos()
     {
         using var store = await TestStore.CreateAsync(photos.Api, open: false);
@@ -173,6 +198,9 @@ public sealed class PhotoTests(PhotoHost photos) : IClassFixture<PhotoHost>
         await ApiHost.ExpectAsync(HttpStatusCode.OK, tablet.Http.PostAsJsonAsync(
             "/api/admin/photos", new StartPhotoRequest("image/webp", 5000), ApiHost.Json, Token));
     }
+
+    private static async Task<TvBusiness> ReadTvAsync(HttpClient tv) =>
+        (await ApiHost.ReadAsync<TvState>(tv.GetAsync("/api/device/snapshot", Token))).Business;
 
     private static async Task<Guid> UploadAsync(HttpClient browser, byte[] file, string type = "image/webp")
     {

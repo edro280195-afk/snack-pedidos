@@ -3,24 +3,28 @@ import { appConfig } from '../app.config';
 import { SafeStore } from '../session/safe-store';
 import { PhotoShelf } from '../shop/photo-shelf';
 import { ShopVault } from '../shop/shop-vault';
+import { Television } from '../tv/television';
 import { listenBackButton } from './back-button';
 import { openCapacitorDatabase } from './capacitor-database';
 import { capacitorFiles } from './capacitor-files';
+import { InstalledTelevision } from './installed-television';
 import { KeystoreSafe } from './keystore-safe';
 import { runTablet } from './tablet';
 import { TabletPhotos } from './tablet-photos';
 import { TabletVault } from './tablet-vault';
 
-/** La misma app, con lo que solo puede hacer instalada en una tableta. */
+/** La misma app, con lo que solo puede hacer instalada en una tableta o en una tele. */
 export async function installedAppConfig(): Promise<ApplicationConfig> {
   const safe = await KeystoreSafe.open();
   const photos = new TabletPhotos(capacitorFiles);
+  const television = await InstalledTelevision.find();
   await listenBackButton();
   return mergeApplicationConfig(appConfig, {
     providers: [
       { provide: SafeStore, useValue: safe },
       { provide: ShopVault, useValue: new TabletVault(openCapacitorDatabase) },
       { provide: PhotoShelf, useValue: photos },
+      ...(television === null ? [] : [{ provide: Television, useValue: television }]),
       provideAppInitializer(() => {
         runTablet(photos);
       }),

@@ -1,0 +1,54 @@
+@if (feed.lost()) {
+  <section class="notice" role="alert">
+    <al-icon name="wifi-off" size="100%" />
+    <h1>Pregunta en el mostrador</h1>
+    <p>Se fue la conexión. Esta pantalla vuelve sola.</p>
+  </section>
+} @else if (view(); as view) {
+  <header class="top">
+    @if (logo(); as url) {
+      <img [src]="url" alt="" width="320" height="320" (error)="logo.set(null)" />
+    }
+    <h1>{{ view.name }}</h1>
+    @if (speaker.blocked()) {
+      <p><al-icon name="mute" size="100%" /> Haz clic para oír los avisos</p>
+    } @else if (view.hours) {
+      <p>{{ view.hours }}</p>
+    }
+  </header>
+  <app-tv-zone
+    class="preparing"
+    heading="Preparando"
+    empty="No hay pedidos en espera"
+    [page]="view.preparing.page"
+    [rows]="view.preparing.shape.rows"
+    [columns]="view.preparing.shape.columns"
+  />
+  <app-tv-zone
+    class="ready"
+    heading="Listos"
+    empty="Cuando esté tu pedido, aquí sale tu número"
+    [class.roomy]="view.ready.isRoomy"
+    [page]="view.ready.page"
+    [rows]="view.ready.shape.rows"
+    [columns]="view.ready.shape.columns"
+  />
+  @if (calls.showing().length > 0) {
+    <section class="call" role="status" [class.several]="calls.showing().length > 1">
+      <h2>{{ calls.showing().length > 1 ? '¡Ya están listos!' : '¡Ya está listo!' }}</h2>
+      <ul>
+        @for (order of calls.showing(); track order.id) {
+          <li>
+            <span class="number">{{ order | orderNumber }}</span>
+            @if (order.customerName) {
+              <span class="name">{{ order.customerName }}</span>
+            }
+          </li>
+        }
+      </ul>
+      <p>{{ calls.showing().length > 1 ? 'Pasen al mostrador' : 'Pasa al mostrador' }}</p>
+    </section>
+  }
+} @else {
+  <p class="notice" role="status">Conectando…</p>
+}

@@ -9,7 +9,9 @@ public sealed class Business : Entity
     /// <summary>Enlace corto del negocio, por ejemplo elotes-luna.</summary>
     public required string Slug { get; set; }
 
-    public string? LogoKey { get; set; }
+    /// <summary>Una de sus fotos publicadas.</summary>
+    public Guid? LogoId { get; set; }
+
     public required string Timezone { get; set; }
     public int LateMinutes { get; set; } = 15;
     public bool ShowNamesOnTv { get; set; } = true;

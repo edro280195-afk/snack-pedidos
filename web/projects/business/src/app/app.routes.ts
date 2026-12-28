@@ -67,7 +67,7 @@ export const routes: Routes = [
     path: 'tele',
     title: titled('Tele'),
     canActivate: [tvGuard],
-    loadComponent: () => import('./access/tv').then((file) => file.Tv),
+    loadComponent: () => import('./tv/tv').then((file) => file.Tv),
   },
   {
     path: 'vincular',

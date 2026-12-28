@@ -195,8 +195,19 @@ Para una versión nueva sube antes `version` en `web/package.json`. Se instala e
 $env:API_BASE_URL = 'http://localhost:5080'; $env:CUSTOMER_URL = 'http://localhost:4201'; pnpm build:tablet --debug
 ```
 ```powershell
-adb reverse tcp:5080 tcp:5080; adb reverse tcp:9100 tcp:9100; adb install -r dist/antojo-listo-0.9.0-prueba.apk
+adb reverse tcp:5080 tcp:5080; adb reverse tcp:9100 tcp:9100; adb install -r dist/antojo-listo-0.10.0-prueba.apk
 ```
+
+### En Google TV
+
+Es el mismo archivo de las tabletas. Se necesita el control remoto solo esta vez:
+
+1. En la tele instala una app para recibir archivos, como *Send Files to TV*, y pásale el APK desde tu celular. Al abrirlo, permite instalar de esa fuente.
+2. Abre **Antojo Listo**, elige **Que se abra sola al encender** y permite "Mostrar sobre otras apps". Si tu tele no tiene ese ajuste, tendrás que abrirla desde el menú cada vez que la enciendas.
+3. Regresa a la app. Escribe el código que muestra en tu celular o computadora, en Administración → Pantallas → **Agregar tele**.
+4. En los ajustes de la tele, apaga el protector de pantalla y el ahorro de energía por inactividad.
+
+**Antes de confiar en una tele nueva**, déjala encendida 12 horas con pedidos, quítale el internet un minuto, apágala y préndela. Debe regresar sola las dos veces. Luego párate a 5 metros: si no lees un nombre de la columna Preparando, la tele es chica para ese lugar.
 
 ## Publicar
 

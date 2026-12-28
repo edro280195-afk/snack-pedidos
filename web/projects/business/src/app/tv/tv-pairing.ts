@@ -13,37 +13,42 @@ import { Brand } from 'shared';
 import { readProblem } from '../api/problem';
 import { PairingStarted } from '../api/types';
 import { Session } from '../session/session';
+import { Television } from './television';
 
 const CHECK_EVERY_MS = 3000;
 
 /** La tele muestra un código y espera a que el dueño lo apruebe. Aquí no se escribe nada. */
 @Component({
-  selector: 'app-tv',
+  selector: 'app-tv-pairing',
   imports: [RouterLink, Brand],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './tv.css',
+  styleUrl: './tv-pairing.css',
   template: `
     <al-brand />
-    @if (session.device()) {
-      <h1>{{ session.business()?.name }}</h1>
-      <p role="status">Tele vinculada. Aquí saldrán los pedidos listos.</p>
-    } @else {
-      <p>En tu celular entra a Administrar → Pantallas y toca <strong>Agregar tele</strong>.</p>
-      <div class="code" role="status" [attr.aria-label]="'Código ' + spelled()">
-        {{ shown() }}
-      </div>
-      <p>
-        {{
-          offline() ? 'Sin internet. Seguimos intentando.' : 'Escribe este código. Se renueva solo.'
-        }}
-      </p>
+    <p>En tu celular entra a Administrar → Pantallas y toca <strong>Agregar tele</strong>.</p>
+    <div class="code" role="status" [attr.aria-label]="'Código ' + spelled()">
+      {{ shown() }}
+    </div>
+    <p>
+      {{
+        offline() ? 'Sin internet. Seguimos intentando.' : 'Escribe este código. Se renueva solo.'
+      }}
+    </p>
+    @if (!television) {
       <a routerLink="/entrar" class="button">No es una tele</a>
+    } @else if (television.opensAlone()) {
+      <p>Se abrirá sola al encender la tele.</p>
+    } @else {
+      <button type="button" class="button" (click)="television.askToOpenAlone()">
+        Que se abra sola al encender
+      </button>
     }
   `,
 })
-export class Tv {
+export class TvPairing {
   private readonly http = inject(HttpClient);
-  protected readonly session = inject(Session);
+  private readonly session = inject(Session);
+  protected readonly television = inject(Television, { optional: true });
   protected readonly offline = signal(false);
   private readonly pairing = signal<PairingStarted | null>(null);
   protected readonly spelled = computed(

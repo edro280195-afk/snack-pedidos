@@ -1,5 +1,6 @@
 import type {
   DeviceRole,
+  Opening,
   OptionGroupKind,
   Permission,
   PurchaseLine,
@@ -92,6 +93,40 @@ export interface BusinessSettings {
   readonly cashierSeesDifference: boolean;
   /** Desde la página de su pedido. */
   readonly allowCustomerAddons: boolean;
+  readonly showNamesOnTv: boolean;
+  readonly logoId: string | null;
+}
+
+export interface SettingsView {
+  readonly settings: BusinessSettings;
+  /** Carpeta de sus fotos, donde está el logo. */
+  readonly photosUrl: string;
+}
+
+/** Todo lo que recibe la tele. Está a la vista de cualquiera: ni productos ni dinero. */
+export interface TvState {
+  readonly serverTime: string;
+  readonly revision: number;
+  readonly business: {
+    readonly name: string;
+    readonly logoUrl: string | null;
+    readonly timezone: string;
+    /** El horario que corre o el que sigue. */
+    readonly opening: Opening | null;
+  };
+  /** Los pendientes y los listos, como fueron llegando. */
+  readonly orders: readonly TvOrder[];
+}
+
+export interface TvOrder {
+  readonly id: string;
+  readonly folio: number;
+  readonly folioLetter: string | null;
+  /** Vacío si no lo dijo o si el negocio no quiere nombres en la tele. */
+  readonly customerName: string | null;
+  readonly status: 'open' | 'ready';
+  readonly createdAt: string;
+  readonly readyAt: string | null;
 }
 
 /** Todo el menú, incluido lo que ya no se ofrece. */

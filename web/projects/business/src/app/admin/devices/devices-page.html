@@ -35,7 +35,11 @@
 @if (addingTv()) {
   <al-sheet heading="Agregar tele" (closed)="close()">
     <form (ngSubmit)="approve()">
-      <p>En la tele abre esta misma página y toca <strong>Usar como tele</strong>.</p>
+      <p>
+        Abre la app Antojo Listo en la tele y escribe aquí el código que te muestra. Si tu tele está
+        conectada a una computadora, abre ahí esta misma página y toca
+        <strong>Usar como tele</strong>.
+      </p>
       <label class="field">
         Código de la tele
         <input

@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Administration;
-using SnackPedidos.Api.Devices;
+using SnackPedidos.Api.Schedules;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Tests.Support;
@@ -120,25 +120,50 @@ public sealed class SyncTests(ApiHost api) : IClassFixture<ApiHost>
         await store.SellAsync(1, paid: 50);
         var (cancelled, _) = await store.SellAsync(2);
         await store.Counter.ApplyAsync(store.CashierId, "order.cancel", new { orderId = cancelled, reason = "Se fue" });
-        using var tv = await PairTvAsync(store.Owner);
+        using var tv = await api.PairTvAsync(store.Owner);
 
         var state = await ApiHost.ReadAsync<JsonObject>(tv.GetAsync("/api/device/snapshot", Token));
         Assert.Equal(["serverTime", "revision", "business", "orders"], state.Select(entry => entry.Key));
-        Assert.Equal(["name", "logoKey"], state["business"]!.AsObject().Select(entry => entry.Key));
+        Assert.Equal(["name", "logoUrl", "timezone", "opening"], state["business"]!.AsObject().Select(entry => entry.Key));
+        Assert.Null(state["business"]!["logoUrl"]);
+        Assert.Null(state["business"]!["opening"]);
         var order = Assert.Single(state["orders"]!.AsArray())!.AsObject();
         Assert.Equal(["id", "folio", "folioLetter", "customerName", "status", "createdAt", "readyAt"], order.Select(entry => entry.Key));
         Assert.Equal("Ana", order["customerName"]!.GetValue<string>());
 
-        await store.EditAsync(db => db.Set<Business>().ExecuteUpdateAsync(set => set.SetProperty(business => business.ShowNamesOnTv, false), Token));
+        await ApiHost.ExpectAsync(
+            HttpStatusCode.NoContent,
+            store.Owner.PutAsJsonAsync("/api/admin/settings", new BusinessSettings("Elotes", true, false, false, true, ShowNamesOnTv: false), Token));
         var changes = await ApiHost.ReadAsync<JsonObject>(tv.GetAsync("/api/device/changes?since=1", Token));
         Assert.Null(Assert.Single(changes["orders"]!.AsArray())!["customerName"]);
+    }
+
+    [Fact]
+    public async Task La_tele_dice_hasta_que_hora_esta_abierto()
+    {
+        using var store = await TestStore.CreateAsync(api);
+        using var tv = await api.PairTvAsync(store.Owner);
+
+        // Abre las 24 horas, los siete días: siempre hay algo abierto.
+        await ApiHost.ExpectAsync(
+            HttpStatusCode.NoContent,
+            store.Owner.PutAsJsonAsync(
+                "/api/admin/hours/week",
+                new SaveWeekRequest([.. Enumerable.Range(0, 7).Select(day => new WeekdayHours(day, new TimeOnly(5, 0), new TimeOnly(5, 0)))]),
+                ApiHost.Json,
+                Token));
+
+        var state = await ApiHost.ReadAsync<TvState>(tv.GetAsync("/api/device/snapshot", Token));
+        Assert.NotNull(state.Business.Opening);
+        Assert.InRange(state.ServerTime, state.Business.Opening.OpensAt, state.Business.Opening.ClosesAt);
+        Assert.Equal("America/Matamoros", state.Business.Timezone);
     }
 
     [Fact]
     public async Task La_tele_no_puede_mandar_ningun_cambio()
     {
         using var store = await TestStore.CreateAsync(api);
-        using var tv = await PairTvAsync(store.Owner);
+        using var tv = await api.PairTvAsync(store.Owner);
         using var tablet = new TestTablet(api, tv, new CookieContainer());
         foreach (var type in SnackPedidos.Api.Commands.CommandCatalog.All.Keys)
         {
@@ -190,16 +215,5 @@ public sealed class SyncTests(ApiHost api) : IClassFixture<ApiHost>
         var order = Assert.Single((await store.Counter.StateAsync())["orders"]!.AsArray())!;
         Assert.Equal(-50, order["balance"]!.GetValue<decimal>());
         Assert.Equal(store.DayId.ToString(), order["salesDayId"]!.GetValue<string>());
-    }
-
-    private async Task<HttpClient> PairTvAsync(HttpClient owner)
-    {
-        var tv = api.OpenBrowser();
-        var pairing = await ApiHost.ReadAsync<PairingStarted>(tv.PostAsync("/api/device/pairing", null, Token));
-        await ApiHost.ExpectAsync(
-            HttpStatusCode.NoContent, owner.PostAsJsonAsync("/api/admin/devices/approve", new ApprovePairingRequest(pairing.Code), Token));
-        Assert.True((await ApiHost.ReadAsync<PairingClaimed>(
-            tv.PostAsJsonAsync($"/api/device/pairing/{pairing.Id}/claim", new PairingClaimRequest(pairing.Secret), Token))).Linked);
-        return tv;
     }
 }

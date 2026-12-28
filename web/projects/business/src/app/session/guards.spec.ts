@@ -1,5 +1,7 @@
+import { TestBed } from '@angular/core/testing';
 import { Me } from '../api/types';
 import { AppHost, cashier, device, manager, me, NOBODY, person } from '../testing/app-host';
+import { Television } from '../tv/television';
 
 const temporary = me({ person: person({ mustChangePassword: true }) });
 const ownerWithPin = me({ device: device('counter'), person: person({ signedInWith: 'pin' }) });
@@ -72,5 +74,15 @@ describe('A dónde llega cada quien', () => {
     const app = await AppHost.open(path, current);
 
     expect(app.path).toBe(expected);
+  });
+
+  it('la app instalada en una tele abre directo en su código, sin pedir contraseña', async () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: Television, useValue: { opensAlone: () => false } }],
+    });
+    const app = await AppHost.open('/', NOBODY);
+
+    expect(app.path).toBe('/tele');
+    expect(app.page.querySelector('input')).toBeNull();
   });
 });

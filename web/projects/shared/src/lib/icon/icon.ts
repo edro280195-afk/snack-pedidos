@@ -27,7 +27,8 @@ import { ICONS, IconName } from './icons';
 })
 export class Icon {
   readonly name = input.required<IconName>();
-  readonly size = input(24);
+  /** En puntos, o "100%" para que mida lo que diga el estilo de quien lo usa. */
+  readonly size = input<number | string>(24);
 
   protected readonly path = computed(() => ICONS[this.name()]);
 }

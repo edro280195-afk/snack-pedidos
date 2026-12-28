@@ -1,5 +1,6 @@
 import { StaffListItem } from '../api/types';
 import { AppHost, device, manager, me, person } from '../testing/app-host';
+import { fakeCamera, photoFile } from '../testing/fake-camera';
 
 const ANA: StaffListItem = {
   id: 'persona-ana',
@@ -175,6 +176,9 @@ describe('Pantallas', () => {
   });
 });
 
+const PHOTOS = 'https://fotos.ejemplo.test/b/luna';
+const UPLOAD_URL = 'https://subidas.ejemplo.test/logo';
+
 describe('Ajustes', () => {
   it('guarda solo cuando hay cambios', async () => {
     const settings = {
@@ -182,19 +186,61 @@ describe('Ajustes', () => {
       pinEnabled: true,
       cashierCanRefund: false,
       cashierSeesDifference: true,
+      allowCustomerAddons: true,
+      showNamesOnTv: true,
+      logoId: null,
     };
     const app = await AppHost.open('/administrar/ajustes', OWNER);
-    await app.answer('GET', '/api/admin/settings', settings);
+    await app.answer('GET', '/api/admin/settings', { settings, photosUrl: PHOTOS });
     expect(app.control('Guardar').hasAttribute('disabled')).toBe(true);
 
-    app.page.querySelector<HTMLInputElement>('input[name=cashierCanRefund]')?.click();
+    app.page.querySelector<HTMLInputElement>('input[name=showNamesOnTv]')?.click();
     await app.settle();
     await app.click('Guardar');
     const sent = await app.answer('PUT', '/api/admin/settings');
     await app.answer('GET', '/api/auth/me', OWNER);
 
-    expect(sent).toEqual({ ...settings, cashierCanRefund: true });
+    expect(sent).toEqual({ ...settings, showNamesOnTv: false });
     expect(app.control('Guardar').hasAttribute('disabled')).toBe(true);
+  });
+
+  it('el logo se sube al elegirlo y queda puesto al guardar', async () => {
+    fakeCamera();
+    const settings = {
+      name: 'Elotes Luna',
+      pinEnabled: true,
+      cashierCanRefund: false,
+      cashierSeesDifference: true,
+      allowCustomerAddons: true,
+      showNamesOnTv: true,
+      logoId: null,
+    };
+    const app = await AppHost.open('/administrar/ajustes', OWNER);
+    await app.answer('GET', '/api/admin/settings', { settings, photosUrl: PHOTOS });
+    expect(app.text).toContain('Sin logo');
+
+    const field = app.page.querySelector<HTMLInputElement>('input[type=file]:not([capture])');
+    Object.defineProperty(field, 'files', { value: [photoFile('logo.png', 'image/png')] });
+    field?.dispatchEvent(new Event('change'));
+    await app.settle();
+    await app.answer('POST', '/api/admin/photos', { id: 'logo-nuevo', uploadUrl: UPLOAD_URL });
+    expect(app.text).toContain('Subiendo el logo…');
+    expect(app.control('Guardar').hasAttribute('disabled')).toBe(true);
+    app.http.expectOne({ method: 'PUT', url: UPLOAD_URL }).flush('');
+    await app.settle();
+    await app.answer('POST', '/api/admin/photos/logo-nuevo/complete', {
+      id: 'logo-nuevo',
+      color: '#fff',
+    });
+
+    expect(app.page.querySelector<HTMLImageElement>('img[alt="Tu logo"]')?.src).toBe(
+      `${PHOTOS}/logo-nuevo-320.webp`,
+    );
+    await app.click('Guardar');
+    expect(await app.answer('PUT', '/api/admin/settings')).toEqual({
+      ...settings,
+      logoId: 'logo-nuevo',
+    });
   });
 });
 

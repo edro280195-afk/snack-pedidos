@@ -56,7 +56,8 @@ public sealed class RowSecurityTests(DatabaseFixture database)
               AND k.confrelid NOT IN ('business'::regclass, 'app_user'::regclass)
               AND NOT EXISTS (
                   SELECT 1 FROM pg_attribute a
-                  WHERE a.attrelid = k.conrelid AND a.attnum = ANY(k.conkey) AND a.attname = 'business_id')
+                  WHERE a.attrelid = k.conrelid AND a.attnum = ANY(k.conkey)
+                    AND a.attname = CASE k.conrelid WHEN 'business'::regclass THEN 'id' ELSE 'business_id' END)
             """,
             connection);
 

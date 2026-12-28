@@ -3,6 +3,8 @@ import { PhotoWarning, reviewPixels } from './review-pixels';
 const MAX_ORIGINAL = 15 * 1024 * 1024;
 const MIN_SIDE = 600;
 const MAX_SIDE = 1200;
+/** Un logo casi siempre llega chico: el de una red social mide 200. En la tele se ve de 120. */
+const MIN_LOGO_SIDE = 160;
 const MAX_READY = 400 * 1024;
 const SAMPLE_SIDE = 400;
 const QUALITIES = [0.82, 0.7, 0.55, 0.4] as const;
@@ -20,10 +22,6 @@ export class PhotoProblem extends Error {}
  * 400 KB, y de paso se van la ubicación y los datos de la cámara.
  */
 export async function preparePhoto(original: File): Promise<PreparedPhoto> {
-  if (original.size > MAX_ORIGINAL) {
-    throw new PhotoProblem('La foto pesa más de 15 MB. Elige otra.');
-  }
-
   const picture = await open(original);
   try {
     const side = Math.min(picture.width, picture.height);
@@ -38,7 +36,26 @@ export async function preparePhoto(original: File): Promise<PreparedPhoto> {
   }
 }
 
+/** A un logo no se le corta nada: si no es cuadrado, se completa con blanco. */
+export async function prepareLogo(original: File): Promise<Blob> {
+  const picture = await open(original);
+  try {
+    const side = Math.max(picture.width, picture.height);
+    if (side < MIN_LOGO_SIDE) {
+      throw new PhotoProblem('El logo es muy chico. Elige otro.');
+    }
+
+    return await compress(crop(picture, side, Math.min(Math.max(side, MIN_SIDE), MAX_SIDE)));
+  } finally {
+    picture.close();
+  }
+}
+
 async function open(original: File): Promise<ImageBitmap> {
+  if (original.size > MAX_ORIGINAL) {
+    throw new PhotoProblem('La foto pesa más de 15 MB. Elige otra.');
+  }
+
   try {
     return await createImageBitmap(original, { imageOrientation: 'from-image' });
   } catch {
@@ -46,6 +63,7 @@ async function open(original: File): Promise<ImageBitmap> {
   }
 }
 
+/** Un cuadro del centro. Si es más grande que la imagen, lo que sobra queda en blanco. */
 function crop(
   picture: ImageBitmap | HTMLCanvasElement,
   side: number,

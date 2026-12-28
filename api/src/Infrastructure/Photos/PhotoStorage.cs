@@ -14,6 +14,9 @@ public sealed class PhotoStorage(PhotoStorageSettings settings) : IDisposable
     /// <summary>Carpeta pública de un negocio. A partir de aquí la app arma la dirección de cada foto.</summary>
     public string PublicFolder(Guid businessId) => $"{settings.PublicBaseUrl}/{PhotoFiles.Folder(businessId)}";
 
+    public string PublicUrl(Guid businessId, Guid photoId, int size) =>
+        $"{settings.PublicBaseUrl}/{PhotoFiles.Published(businessId, photoId, size)}";
+
     /// <summary>Permiso para subir un solo archivo, con ese tipo y ese tamaño exactos.</summary>
     public Task<string> SignUploadAsync(Guid businessId, Guid photoId, string contentType, long size)
     {

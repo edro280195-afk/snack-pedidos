@@ -204,6 +204,8 @@ La app del negocio es una sola. Según el equipo y la persona, abre lo que le to
 - **Tableta:** el dueño entra con su usuario y contraseña, y elige "¿Qué será esta tableta?": Mostrador, Cocina o Administración. El equipo guarda su propia credencial y no la vuelve a pedir.
 - **Tele:** muestra un código de 6 dígitos que vence en 10 minutos. El dueño lo captura en Administración → Pantallas. No se escribe nada con el control remoto. El código no basta para recoger la credencial: la tele además presenta un secreto que solo ella recibió.
 - Una tele solo puede ser tele: no recibe la lista del personal ni acepta PIN.
+- La app instalada en una tele abre directo en su código: ahí nadie tiene que escribir una contraseña con el control remoto.
+- Un equipo que enciende sin internet y sin nada guardado vuelve a intentar solo cada 10 segundos.
 
 ### 4.2 Barra superior del negocio
 
@@ -324,11 +326,16 @@ Si el día lleva más de 20 horas abierto, pregunta una vez: "¿Sigue siendo el 
 
 ### 4.10 Tele, Google TV, 1920×1080
 
-- Dos zonas: **Preparando** y **Listos**, con número enorme y nombre. Lleva el nombre y logo del negocio.
-- Al pasar a listo, el pedido ocupa la pantalla 6 segundos con un sonido y luego entra a su columna.
-- Si no caben, las páginas rotan cada 8 segundos. Los listos siempre están en la primera.
-- Tras 30 segundos sin conexión muestra "Pregunta en el mostrador" en lugar de datos viejos.
-- No requiere control remoto después de vincularse. Se lee a 5 metros.
+- Dos zonas: **Preparando** y **Listos**, con número enorme y nombre. Lleva el nombre y logo del negocio y, mientras está abierto, hasta qué hora.
+- Al pasar a listo, el pedido ocupa la pantalla 6 segundos con un sonido y luego entra a su columna. Si varios quedan listos casi juntos, se anuncian hasta 3 en la misma pantalla.
+- No anuncia lo que quedó listo hace más de 2 minutos, por ejemplo al encender o al volver la conexión. Si Cocina deshace, el anuncio se quita.
+- Si no caben, las páginas rotan cada 8 segundos: 6 en cada zona. Los listos van del más nuevo al más viejo, así que el recién anunciado siempre está en la primera.
+- El negocio puede apagar los nombres en Ajustes. Entonces los números se acomodan en columnas y caben más.
+- Tras 30 segundos sin conexión muestra "Pregunta en el mostrador" en lugar de datos viejos, y vuelve sola. Al salir del reposo tampoco enseña lo anterior: primero pregunta.
+- No depende del aviso en vivo: además pregunta cada 10 segundos.
+- No requiere control remoto después de vincularse. Si se le permite en los ajustes de la tele, la app se abre sola al encenderla.
+- Se lee a 5 metros en una tele de 43 pulgadas o más. Todo se mide en proporción a la pantalla, también si está en vertical, y deja 5% libre en las orillas porque algunas teles las recortan.
+- En una computadora conectada a la tele, el navegador puede bloquear el sonido: la pantalla pide un clic, una sola vez.
 
 ### 4.11 Cliente, celular
 
@@ -346,7 +353,7 @@ Funciona en tableta, computadora y celular. Requiere internet.
 | **Personal** | Tres pestañas: Personas, Turnos y Asistencias (sección 8). El encargado ve las dos últimas |
 | **Horario** | Días y horas en que abre el negocio, y días especiales (sección 8) |
 | **Reportes** | Ventas, cortes y tiempos (sección 15) |
-| **Ajustes** | Negocio, logo, pantallas vinculadas, avisos, permisos opcionales y plan |
+| **Ajustes** | Negocio, logo, nombres en la tele, pantallas vinculadas, avisos, permisos opcionales y plan. El logo no se recorta: si no es cuadrado se completa con blanco |
 
 ---
 
@@ -695,7 +702,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | Tabla | Campos propios |
 |---|---|
 | `app_user` | `username` único, `password_hash`, `must_change_password`, `password_changed_at`, `is_platform_admin`, `failed_attempts`, `locked_until`. Sin `business_id`. |
-| `business` | `name`, `slug` único, `logo_key`, `timezone`, `late_minutes`, `show_names_on_tv`, `allow_customer_addons`, `pin_enabled`, `cashier_can_refund`, `cashier_sees_difference`, `revision bigint`, `catalog_revision bigint`, `plan_status`, `trial_started_at`, `trial_ends_at`, `paid_until`, `vapid_public_key`, `vapid_private_key_encrypted`, `onboarding_step` |
+| `business` | `name`, `slug` único, `logo_id` (una foto lista del mismo negocio), `timezone`, `late_minutes`, `show_names_on_tv`, `allow_customer_addons`, `pin_enabled`, `cashier_can_refund`, `cashier_sees_difference`, `revision bigint`, `catalog_revision bigint`, `plan_status`, `trial_started_at`, `trial_ends_at`, `paid_until`, `vapid_public_key`, `vapid_private_key_encrypted`, `onboarding_step` |
 | `staff_member` | `user_id` opcional, `name`, `photo_key`, `color`, `role`, `pin_hash`, `can_run_sales_day`, `active` |
 | `user_session` | `user_id`, `staff_member_id`, `device_id`, `method` (contraseña o PIN), `token_hash`, `expires_at`, `revoked_at` |
 | `pin_attempt` | `staff_member_id`, `device_id`, `failed_attempts`, `locked_until` |
@@ -878,7 +885,7 @@ Reglas de aplicación:
 | `/api/admin/devices` | Ver, aprobar y desvincular pantallas |
 | `GET /api/admin/closings?month=2026-12` | Cortes de un mes, el día abierto y los meses vecinos que sí tienen cortes |
 | `GET /api/admin/closings/{id}` | Un corte completo: quién, cuánto, cuándo y desde qué tableta |
-| `GET`, `PUT /api/admin/settings` | Ajustes |
+| `GET`, `PUT /api/admin/settings` | Ajustes, incluido el logo. Se sube como las demás fotos |
 | `GET /api/admin/reports/{tipo}?from=&to=` | Reportes |
 | `GET /api/public/{negocio}/orders/{token}` | Estado, productos, lugar en la fila y menú disponible |
 | `POST /api/public/{negocio}/orders/{token}/requests` | Pide agregar un producto |
@@ -899,7 +906,7 @@ Los errores usan `ProblemDetails`, con texto en español listo para mostrarse.
 |---|---|
 | Mostrador | Todo: los pedidos del día y los de otro día que todavía deben algo. La diferencia del último corte, solo si la persona que entró puede verla |
 | Cocina | Los pedidos del día, sin pagos, saldos, caja ni enlaces de cliente |
-| Tele | Número, nombre (si está permitido), estado y horas de los pedidos abiertos y listos. Siempre el tablero completo |
+| Tele | Nombre, logo y horario del negocio; número, nombre (si está permitido), estado y horas de los pedidos abiertos y listos. Siempre el tablero completo |
 
 Si un equipo pide `changes` desde una revisión que no existe, por ejemplo tras restaurar la base, recibe `snapshot_required` y vuelve a cargar todo.
 
@@ -920,7 +927,7 @@ Si un equipo pide `changes` desde una revisión que no existe, por ejemplo tras 
 |---|---|
 | Mostrador (app instalada) | Abre caja, toma pedidos, cobra, edita, entrega y hace corte. Todo queda en la tableta, aunque se reinicie. |
 | Cocina | Conserva los pedidos que ya tenía y permite marcarlos. **No recibe nuevos.** |
-| Tele | Muestra "Pregunta en el mostrador". |
+| Tele | A los 30 segundos muestra "Pregunta en el mostrador". Vuelve sola. |
 | Cliente | No se actualiza. El QR funciona en cuanto vuelve la conexión. |
 | Avisos | Salen al volver, solo si pasaron menos de 20 minutos. |
 | Administración e insumos | Requieren internet. El uso de insumos se calcula al sincronizar. |
@@ -1183,7 +1190,9 @@ Sección 8.
 
 ### Fase 10. Tele
 Sección 4.10.
-- APK compatible con Google TV: lanzador, banner y pantalla táctil no obligatoria.
+- APK compatible con Google TV: lanzador, banner y pantalla táctil no obligatoria. Es el mismo archivo que se instala en las tabletas.
+- Android no deja que una app se abra sola al encender, salvo que la persona permita "Mostrar sobre otras apps". La pantalla del código lo ofrece con un botón. Con ese permiso también vuelve al frente al salir del reposo.
+- Si a Android le falta memoria y cierra la página, la app la vuelve a abrir. Vale también para las tabletas.
 
 **Listo cuando:** corre 12 horas seguidas en un Google TV real, se recupera sola de un corte y se lee a 5 metros.
 

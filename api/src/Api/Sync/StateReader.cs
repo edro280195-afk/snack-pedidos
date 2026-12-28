@@ -1,6 +1,7 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Access;
+using SnackPedidos.Api.Schedules;
 using SnackPedidos.Api.Supplies;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Customers;
@@ -17,8 +18,16 @@ namespace SnackPedidos.Api.Sync;
 /// Lee el estado del negocio como una sola foto: todo pertenece al mismo instante, aunque alguien esté vendiendo.
 /// </summary>
 public sealed class StateReader(
-    AppDbContext db, CurrentAccess access, PhotoStorage photos, CredentialService credentials, TimeProvider clock)
+    AppDbContext db,
+    CurrentAccess access,
+    PhotoStorage photos,
+    CredentialService credentials,
+    OpeningHoursService hours,
+    TimeProvider clock)
 {
+    /// <summary>Alcanza para verse nítido en una tele 4K.</summary>
+    private const int LogoSize = 320;
+
     public Task<PingResponse> PingAsync(CancellationToken cancellationToken) =>
         db.InTransactionAsync(
             async token => new PingResponse(
@@ -53,7 +62,10 @@ public sealed class StateReader(
                         order.CreatedAt,
                         order.ReadyAt))
                     .ToListAsync(token);
-                return new TvState(clock.GetUtcNow(), business.Revision, new TvBusiness(business.Name, business.LogoKey), orders);
+                var logoUrl = business.LogoId is { } logoId ? photos.PublicUrl(business.Id, logoId, LogoSize) : null;
+                var opening = (await hours.ReadUpcomingAsync(new StoreClock(business.Timezone), token)).FirstOrDefault();
+                return new TvState(
+                    clock.GetUtcNow(), business.Revision, new TvBusiness(business.Name, logoUrl, business.Timezone, opening), orders);
             },
             cancellationToken);
 
@@ -87,7 +99,6 @@ public sealed class StateReader(
             new BusinessView(
                 business.Name,
                 business.Slug,
-                business.LogoKey,
                 business.Timezone,
                 business.LateMinutes,
                 business.ShowNamesOnTv,

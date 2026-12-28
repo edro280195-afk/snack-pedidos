@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228040750_Schedules";
+    public override string LastMigrationId => "20261228044010_StoreLogo";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -587,7 +587,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("SnackPedidos.Domain.Platform.Business", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -615,9 +614,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("late_minutes");
 
-                b.Property<string>("LogoKey")
-                    .HasColumnType("text")
-                    .HasColumnName("logo_key");
+                b.Property<Guid?>("LogoId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("logo_id");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -683,6 +682,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Slug")
                     .IsUnique()
                     .HasDatabaseName("ix_business_slug");
+
+                b.HasIndex("Id", "LogoId")
+                    .HasDatabaseName("ix_business_id_logo_id");
 
                 b.ToTable("business", t =>
                     {
@@ -2695,6 +2697,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_visitor_link_visitor_business_id_visitor_id");
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Platform.Business", b =>
+            {
+                b.HasOne("SnackPedidos.Domain.Catalog.Photo", null)
+                    .WithMany()
+                    .HasForeignKey("Id", "LogoId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_business_photo_id_logo_id");
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Platform.Device", b =>

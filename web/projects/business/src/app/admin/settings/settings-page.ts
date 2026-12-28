@@ -1,16 +1,24 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { BusinessSettings } from '../../api/types';
+import { BusinessSettings, SettingsView } from '../../api/types';
 import { Session } from '../../session/session';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
+import { LogoField } from './logo-field';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, ProblemNote],
+  imports: [FormsModule, LogoField, ProblemNote],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   template: `
@@ -33,6 +41,11 @@ import { ProblemNote } from '../../ui/problem-note';
             (ngModelChange)="change({ name: $event })"
           />
         </label>
+        <app-logo-field
+          [photosUrl]="photosUrl()"
+          [logoId]="current.logoId"
+          (logoIdChange)="change({ logoId: $event })"
+        />
         <label class="check">
           <input
             type="checkbox"
@@ -69,11 +82,25 @@ import { ProblemNote } from '../../ui/problem-note';
           />
           Clientes pueden pedir más desde su celular
         </label>
+        <label class="check">
+          <input
+            type="checkbox"
+            name="showNamesOnTv"
+            [ngModel]="current.showNamesOnTv"
+            (ngModelChange)="change({ showNamesOnTv: $event })"
+          />
+          La tele muestra el nombre del cliente
+        </label>
         <app-problem-note [message]="action.problem()" />
         <button
           type="submit"
           class="button button-primary main-action"
-          [disabled]="action.busy() || !hasChanges() || current.name.trim().length < 2"
+          [disabled]="
+            action.busy() ||
+            logo()?.action.busy() ||
+            !hasChanges() ||
+            current.name.trim().length < 2
+          "
         >
           Guardar
         </button>
@@ -87,9 +114,13 @@ export class SettingsPage {
   private readonly http = inject(HttpClient);
   private readonly session = inject(Session);
   private readonly notices = inject(Notices);
-  protected readonly settings = httpResource<BusinessSettings>(() => '/api/admin/settings');
+  protected readonly logo = viewChild(LogoField);
+  protected readonly settings = httpResource<SettingsView>(() => '/api/admin/settings');
   private readonly saved = computed(() =>
-    this.settings.hasValue() ? this.settings.value() : null,
+    this.settings.hasValue() ? this.settings.value().settings : null,
+  );
+  protected readonly photosUrl = computed(() =>
+    this.settings.hasValue() ? this.settings.value().photosUrl : '',
   );
   protected readonly draft = linkedSignal(() => this.saved());
   protected readonly action = new Action();
@@ -104,7 +135,10 @@ export class SettingsPage {
   protected async save(settings: BusinessSettings): Promise<void> {
     await this.action.run(async () => {
       await firstValueFrom(this.http.put('/api/admin/settings', settings));
-      this.settings.set({ ...settings, name: settings.name.trim() });
+      this.settings.set({
+        settings: { ...settings, name: settings.name.trim() },
+        photosUrl: this.photosUrl(),
+      });
       await this.session.refresh();
       this.notices.show('Guardado');
     });

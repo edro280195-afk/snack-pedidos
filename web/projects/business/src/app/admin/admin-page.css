@@ -16,6 +16,14 @@ h1 {
   box-shadow: 0 8px 24px var(--sombra);
 }
 
+/* Flota sobre la lista: transparente se encimaría con lo que tiene atrás. */
+.main-action:disabled {
+  background: var(--linea);
+  box-shadow: none;
+  color: var(--gris);
+  opacity: 1;
+}
+
 .list {
   display: grid;
   gap: 12px;

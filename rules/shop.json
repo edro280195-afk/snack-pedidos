@@ -4,7 +4,6 @@
     "business": {
       "name": "Elotes de ejemplo",
       "slug": "elotes-ejemplo",
-      "logoKey": null,
       "timezone": "America/Matamoros",
       "lateMinutes": 15,
       "showNamesOnTv": true,

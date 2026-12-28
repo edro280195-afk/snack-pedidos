@@ -1,4 +1,5 @@
-import { formatTime, localDate, weekdayName } from 'shared';
+import { localDate } from '../sales/day-label';
+import { formatTime, weekdayName } from './format';
 
 export interface Opening {
   readonly opensAt: string;
@@ -26,7 +27,7 @@ function dayName(at: string, timezone: string, now: number): string {
   return days < 7 ? `el ${weekday}` : `el próximo ${weekday}`;
 }
 
-/** Qué le importa al cliente en este momento. Vacío si no hay nada próximo que decirle. */
+/** Hasta cuándo está abierto o cuándo abre, dicho como en la calle. Vacío si no hay nada próximo que decirle. */
 export function openingText(
   upcoming: readonly Opening[],
   timezone: string,

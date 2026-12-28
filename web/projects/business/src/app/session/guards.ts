@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { Me } from '../api/types';
+import { Television } from '../tv/television';
 import { Session } from './session';
 import { startPath, worksAtCounter, worksInKitchen } from './start-path';
 
@@ -27,9 +28,15 @@ export const counterGuard = allowWhen(worksAtCounter);
 export const kitchenGuard = allowWhen(worksInKitchen);
 
 /** Quien entró con PIN puede venir a poner su contraseña para administrar. */
-export const signInGuard = allowWhen(
+const canSignIn = allowWhen(
   (me) => me.device?.role !== 'tv' && (!me.person || me.person.signedInWith === 'pin'),
 );
+
+/** En una tele nadie teclea una contraseña con el control remoto: siempre enseña su código. */
+export const signInGuard: CanActivateFn = (route, state) =>
+  inject(Television, { optional: true }) === null
+    ? canSignIn(route, state)
+    : inject(Router).parseUrl('/tele');
 
 export const changePasswordGuard = allowWhen((me) => me.person?.mustChangePassword === true);
 export const whoGuard = allowWhen(

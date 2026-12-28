@@ -220,7 +220,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             Rejected("/api/admin/purchases", new PurchaseRequest(Guid.CreateVersion7(), [new(b.SupplyId, 1, 1)], b.SupplierId)),
 
         ["GET /api/admin/settings/"] = _ => Harmless("/api/admin/settings"),
-        ["PUT /api/admin/settings/"] = _ => Harmless("/api/admin/settings", new BusinessSettings("Tienda A", true, false, false, true)),
+        ["PUT /api/admin/settings/"] = b => Rejected("/api/admin/settings", new BusinessSettings("Tienda A", true, false, false, true, LogoId: b.PhotoId)),
     };
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -365,7 +365,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         var shop = await api.CreateShopAsync();
         using var owner = await api.SignInAsync(shop);
         var cashier = await ApiHost.HireWithPinAsync(owner, StaffRole.Cashier);
-        using var tv = await PairTvAsync(owner);
+        using var tv = await api.PairTvAsync(owner);
 
         Assert.Empty(await ApiHost.ReadAsync<List<DevicePerson>>(tv.GetAsync("/api/device/people", Token)));
         await ApiHost.ExpectAsync(HttpStatusCode.Unauthorized, tv.GetAsync("/api/admin/staff", Token));
@@ -495,17 +495,6 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
     {
         await ApiHost.ExpectAsync(HttpStatusCode.OK, browser.PostAsJsonAsync("/api/auth/login", new LoginRequest(shop.Owner, shop.Password), Token));
         return browser;
-    }
-
-    private async Task<HttpClient> PairTvAsync(HttpClient owner)
-    {
-        var tv = api.OpenBrowser();
-        var pairing = await ApiHost.ReadAsync<PairingStarted>(tv.PostAsync("/api/device/pairing", null, Token));
-        await ApiHost.ExpectAsync(
-            HttpStatusCode.NoContent, owner.PostAsJsonAsync("/api/admin/devices/approve", new ApprovePairingRequest(pairing.Code), Token));
-        Assert.True((await ApiHost.ReadAsync<PairingClaimed>(
-            tv.PostAsJsonAsync($"/api/device/pairing/{pairing.Id}/claim", new PairingClaimRequest(pairing.Secret), Token))).Linked);
-        return tv;
     }
 
     /// <summary>Todo lo que la base guarda del negocio, tabla por tabla, más los usuarios de su gente.</summary>

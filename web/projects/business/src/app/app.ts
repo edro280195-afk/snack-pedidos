@@ -38,7 +38,7 @@ import { NoticeBar } from './ui/notices';
         <div class="cover" role="alert">
           <al-icon name="wifi" [size]="56" />
           <h1>Sin conexión</h1>
-          <p>Revisa tu internet e intenta de nuevo.</p>
+          <p>Revisa tu internet. Seguimos intentando.</p>
           <button type="button" class="button button-primary" (click)="session.load()">
             Reintentar
           </button>

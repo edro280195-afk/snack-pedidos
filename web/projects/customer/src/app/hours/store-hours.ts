@@ -8,9 +8,16 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { ClockRange, describeOpenings, Icon, localDate, weekdayName } from 'shared';
+import {
+  ClockRange,
+  describeOpenings,
+  Icon,
+  localDate,
+  Opening,
+  openingText,
+  weekdayName,
+} from 'shared';
 import { OrderApi } from '../order/order-api';
-import { Opening, openingText } from './opening-text';
 
 const MINUTE_MS = 60_000;
 

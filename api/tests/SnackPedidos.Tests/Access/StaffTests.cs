@@ -139,7 +139,7 @@ public sealed class StaffTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Equal("pin_disabled", await ApiHost.ExpectAsync(HttpStatusCode.Forbidden, ApiHost.EnterPinAsync(tablet, caro, "7351")));
         Assert.Equal(
             new BusinessSettings("Elotes", false, true, false, false),
-            await ApiHost.ReadAsync<BusinessSettings>(owner.GetAsync("/api/admin/settings", Token)));
+            (await ApiHost.ReadAsync<SettingsView>(owner.GetAsync("/api/admin/settings", Token))).Settings);
     }
 
     [Fact]

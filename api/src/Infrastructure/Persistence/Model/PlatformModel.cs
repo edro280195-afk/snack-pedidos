@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
 
 namespace SnackPedidos.Infrastructure.Persistence.Model;
@@ -16,6 +17,12 @@ internal static class PlatformModel
         modelBuilder.Entity<Business>(business =>
         {
             business.HasIndex(entity => entity.Slug).IsUnique();
+
+            // La base rechaza el logo de otro negocio.
+            business.HasOne<Photo>().WithMany()
+                .HasForeignKey(entity => new { entity.Id, entity.LogoId })
+                .HasPrincipalKey(photo => new { photo.BusinessId, photo.Id })
+                .OnDelete(DeleteBehavior.Restrict);
             business.ToTable(table =>
             {
                 table.HasCheckConstraint("ck_business_slug_format", "slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'");
