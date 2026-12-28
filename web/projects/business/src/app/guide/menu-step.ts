@@ -36,14 +36,14 @@ type Open =
       <p role="status">Cargando…</p>
     } @else if (menu.catalog().categories.length === 0) {
       <div class="choices">
-        <button type="button" class="choice" [disabled]="action.busy()" (click)="useTemplate()">
+        <button type="button" class="choice key" [disabled]="action.busy()" (click)="useTemplate()">
           <al-icon name="chips" [size]="44" />
           <strong>Menú de ejemplo</strong>
           <span>12 antojos ya listos. Les pones tu precio.</span>
         </button>
         <button
           type="button"
-          class="choice"
+          class="choice key"
           [disabled]="action.busy()"
           (click)="open.set({ kind: 'category' })"
         >

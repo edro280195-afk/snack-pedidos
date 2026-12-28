@@ -118,6 +118,7 @@ type Open =
               @for (supply of others(); track supply.id) {
                 <button
                   type="button"
+                  class="key"
                   (click)="open.set({ kind: 'item', supply: supply, item: null })"
                 >
                   {{ supply.name }}

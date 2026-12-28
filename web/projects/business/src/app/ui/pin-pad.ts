@@ -16,12 +16,14 @@ export const PIN_LENGTH = 4;
     </div>
     <div class="keys">
       @for (digit of digits; track digit) {
-        <button type="button" [disabled]="disabled()" (click)="press(digit)">{{ digit }}</button>
+        <button type="button" class="key" [disabled]="disabled()" (click)="press(digit)">
+          {{ digit }}
+        </button>
       }
-      <button type="button" class="zero" [disabled]="disabled()" (click)="press('0')">0</button>
+      <button type="button" class="key zero" [disabled]="disabled()" (click)="press('0')">0</button>
       <button
         type="button"
-        class="erase"
+        class="key erase"
         [disabled]="disabled() || pin().length === 0"
         (click)="erase()"
       >

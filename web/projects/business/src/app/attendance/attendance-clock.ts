@@ -56,8 +56,7 @@ interface Result {
             <li>
               <button
                 type="button"
-                class="person"
-                [class.selected]="selected()?.person?.id === row.person.id"
+                class="person key"
                 [attr.aria-pressed]="selected()?.person?.id === row.person.id"
                 [disabled]="action.busy()"
                 (click)="select(row.person, row.since === null ? 'in' : 'out')"

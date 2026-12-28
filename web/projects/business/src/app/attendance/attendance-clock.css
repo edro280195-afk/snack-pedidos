@@ -14,6 +14,10 @@
   font-weight: 500;
 }
 
+.person[aria-pressed='true'] small:not(.inside) {
+  color: inherit;
+}
+
 .person .inside {
   width: fit-content;
   padding: 1px 8px;

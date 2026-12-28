@@ -41,7 +41,7 @@ import { describeCorrection, describeEntry, entryTags } from './attendance-texts
                   <li>
                     <button
                       type="button"
-                      class="entry"
+                      class="entry key"
                       [class.gone]="row.entry.state === 'removed'"
                       (click)="open.set({ name: person.name, entry: row.entry })"
                     >

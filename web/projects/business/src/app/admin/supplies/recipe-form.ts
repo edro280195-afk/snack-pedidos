@@ -84,7 +84,7 @@ interface Line {
         <h3>{{ rows().length > 0 ? '¿Qué más lleva?' : '¿Qué lleva?' }}</h3>
         <div class="chips">
           @for (supply of unused(); track supply.id) {
-            <button type="button" (click)="add(supply.id)">{{ supply.name }}</button>
+            <button type="button" class="key" (click)="add(supply.id)">{{ supply.name }}</button>
           }
         </div>
       }

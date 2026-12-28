@@ -26,7 +26,7 @@ form {
 
 .choices {
   display: grid;
-  gap: 12px;
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -37,13 +37,7 @@ form {
   min-height: 84px;
   padding: 0 24px;
   border-radius: var(--radius-l);
-  background: var(--blanco);
-  box-shadow: inset 0 0 0 2px var(--linea);
   font-size: 22px;
   font-weight: 800;
   text-align: left;
-}
-
-.choice:active {
-  background: var(--agua-suave);
 }

@@ -55,7 +55,7 @@ import { ShiftForm } from './shift-form';
             </h3>
             <div class="blocks">
               @for (block of day.blocks; track block.shift.id) {
-                <button type="button" class="block" (click)="editing.set(block.shift)">
+                <button type="button" class="block key" (click)="editing.set(block.shift)">
                   <app-person-badge [name]="block.name" [color]="block.color" [size]="40" />
                   <span>
                     <strong>{{ block.name }}</strong>

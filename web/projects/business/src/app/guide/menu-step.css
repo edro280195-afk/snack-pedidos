@@ -6,6 +6,8 @@
 }
 
 .choice {
+  --lift: 6px;
+
   display: grid;
   gap: 6px;
   justify-items: start;
@@ -13,13 +15,7 @@
   min-height: 180px;
   padding: 24px;
   border-radius: var(--radius-l);
-  background: var(--blanco);
-  box-shadow: inset 0 0 0 2px var(--linea);
   text-align: left;
-}
-
-.choice:active {
-  background: var(--agua-suave);
 }
 
 .choice strong {
@@ -98,8 +94,10 @@ fieldset .button {
 }
 
 form > .save {
+  --face: var(--limon);
+  --edge: var(--canto-limon);
+
   min-height: 64px;
-  background: var(--limon);
   font-size: 19px;
 }
 

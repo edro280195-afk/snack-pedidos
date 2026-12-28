@@ -23,7 +23,7 @@ import { ProblemNote } from '../ui/problem-note';
     <ul>
       @for (role of roles; track role) {
         <li>
-          <button type="button" [disabled]="action.busy()" (click)="link(role)">
+          <button type="button" class="key" [disabled]="action.busy()" (click)="link(role)">
             <al-icon [name]="texts[role].icon" [size]="44" />
             <strong>{{ texts[role].name }}</strong>
             <span>{{ texts[role].use }}</span>
