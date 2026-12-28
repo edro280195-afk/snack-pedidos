@@ -42,7 +42,7 @@ import { PLATFORM_SIGN_IN, PlatformSession } from './platform-session';
         </button>
       </form>
       <nav class="links">
-        <button type="button" class="link" (click)="leave()">
+        <button type="button" class="button button-small" (click)="leave()">
           {{ isTemporary() ? 'Salir' : 'Volver' }}
         </button>
       </nav>

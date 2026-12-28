@@ -39,7 +39,7 @@ import { WelcomeLayout } from '../ui/welcome-layout';
       } @else {
         <p>A este enlace le falta una parte. Ábrelo completo.</p>
       }
-      <nav class="links"><a routerLink="/entrar">Ir a entrar</a></nav>
+      <nav class="links"><a class="button" routerLink="/entrar">Ir a entrar</a></nav>
     </app-welcome-layout>
   `,
 })

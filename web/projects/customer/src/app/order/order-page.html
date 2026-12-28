@@ -6,7 +6,9 @@
 } @else if (orders.page(); as page) {
   <header>
     <p class="store">{{ page.store.name }}</p>
-    <p class="number">Pedido {{ page.order | orderNumber }}</p>
+    <p class="number">
+      Pedido <strong>{{ page.order | orderNumber }}</strong>
+    </p>
     <div aria-live="polite">
       <h1>{{ headline() }}</h1>
       @if (hint(); as text) {
@@ -47,7 +49,7 @@
         @if (canStayAwake) {
           <button
             type="button"
-            class="awake"
+            class="awake key"
             role="switch"
             [attr.aria-checked]="awake()"
             (click)="awake.set(!awake())"
@@ -93,7 +95,7 @@
         <p class="total">
           <span>Total</span> <strong>{{ money(page.order.total) }}</strong>
         </p>
-        <p class="payment">{{ payment() }}</p>
+        <p class="payment" [class.due]="page.order.balance > 0">{{ payment() }}</p>
       }
     </section>
 

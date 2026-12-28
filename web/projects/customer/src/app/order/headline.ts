@@ -23,7 +23,9 @@ export function headlineOf(order: PageOrder): string {
 export function hintOf(order: PageOrder): string | null {
   switch (order.status) {
     case 'ready':
-      return 'Recógelo en el mostrador.';
+      return order.balance > 0
+        ? `Recógelo en el mostrador. Pagas ${formatMoney(order.balance)}.`
+        : 'Recógelo en el mostrador.';
     case 'cancelled':
       return 'Si tienes dudas, pregunta en el mostrador.';
     default:

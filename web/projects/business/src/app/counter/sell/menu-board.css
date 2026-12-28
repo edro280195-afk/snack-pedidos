@@ -295,9 +295,9 @@ nav .mark {
 
   nav button {
     min-height: 78px;
-    padding: 2px 1px 6px;
+    padding: 2px 0 6px;
     border-radius: 15px;
-    font-size: 12.5px;
+    font-size: 14px;
   }
 
   .categories img {
@@ -307,8 +307,8 @@ nav .mark {
 
   .many button {
     min-height: 58px;
-    padding: 1px 1px 4px;
-    font-size: 12.5px;
+    padding: 1px 0 4px;
+    font-size: 14px;
   }
 
   .many img {
@@ -319,5 +319,12 @@ nav .mark {
   nav .mark {
     min-height: 52px;
     margin: 6px 7px 12px 8px;
+  }
+}
+
+@media (max-width: 369px) {
+  nav button,
+  .many button {
+    font-size: 13px;
   }
 }

@@ -39,17 +39,13 @@ export interface StoreHoursData {
       display: none;
     }
 
-    details {
-      padding: 6px 20px;
-      border-radius: var(--radius-l);
-      background: var(--blanco);
-    }
-
     summary {
       display: flex;
       align-items: center;
       gap: 12px;
-      min-height: 60px;
+      min-height: 64px;
+      padding: 8px 20px;
+      border-radius: var(--radius-l);
       font-size: 18px;
       font-weight: 700;
       line-height: 1.25;
@@ -78,9 +74,10 @@ export interface StoreHoursData {
     dl {
       display: grid;
       gap: 10px;
-      margin: 0;
-      padding: 12px 0 16px;
-      border-top: 2px solid var(--linea);
+      margin: 14px 0 0;
+      padding: 18px 20px;
+      border-radius: var(--radius-l);
+      background: var(--blanco);
     }
 
     dl div {
@@ -102,7 +99,7 @@ export interface StoreHoursData {
   template: `
     @if (view(); as view) {
       <details>
-        <summary>
+        <summary class="key">
           <al-icon name="clock" [size]="26" />
           <span>{{ view.now ?? 'Horario' }}</span>
           <al-icon class="open" name="next" [size]="20" />

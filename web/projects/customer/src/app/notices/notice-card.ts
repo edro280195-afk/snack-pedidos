@@ -30,6 +30,9 @@ import { Push } from './push';
     .button-primary {
       width: 100%;
       min-height: 64px;
+      padding: 8px 12px;
+      font-size: 19px;
+      line-height: 1.2;
     }
 
     .calm {

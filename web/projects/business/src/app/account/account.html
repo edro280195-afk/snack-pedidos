@@ -1,33 +1,27 @@
-<a routerLink="/" class="button back"><al-icon name="back" [size]="20" /> Volver</a>
-<h1>Mi cuenta</h1>
+<app-page-header heading="Mi cuenta" [back]="back" />
 
 @if (session.person(); as person) {
   @if (person.signedInWith === 'password') {
     <ul>
       <li>
-        <al-icon name="key" [size]="30" />
-        <div>
-          <strong>PIN</strong>
-          <span>{{
-            person.hasPin ? 'Ya tienes uno' : 'Entra rápido en las tabletas. Es opcional.'
-          }}</span>
-        </div>
-        <button
-          type="button"
-          class="button"
-          [class.button-primary]="!person.hasPin"
-          (click)="show('pin')"
-        >
-          {{ person.hasPin ? 'Cambiar PIN' : 'Crear PIN' }}
+        <button type="button" class="key" [class.next]="!person.hasPin" (click)="show('pin')">
+          <al-icon name="key" [size]="30" />
+          <span>
+            <strong>{{ person.hasPin ? 'Cambiar PIN' : 'Crear PIN' }}</strong>
+            {{ person.hasPin ? 'Ya tienes uno.' : 'Entra rápido en las tabletas. Es opcional.' }}
+          </span>
+          <al-icon name="next" [size]="22" />
         </button>
       </li>
       <li>
-        <al-icon name="user" [size]="30" />
-        <div>
-          <strong>Contraseña</strong>
-          <span>Al cambiarla se cierran tus otras sesiones.</span>
-        </div>
-        <button type="button" class="button" (click)="show('password')">Cambiar</button>
+        <button type="button" class="key" (click)="show('password')">
+          <al-icon name="user" [size]="30" />
+          <span>
+            <strong>Cambiar contraseña</strong>
+            Se cierran tus otras sesiones.
+          </span>
+          <al-icon name="next" [size]="22" />
+        </button>
       </li>
     </ul>
   } @else {
@@ -63,13 +57,15 @@
           [(value)]="next"
         />
         <app-problem-note [message]="passwordAction.problem()" />
-        <button
-          type="submit"
-          class="button button-primary"
-          [disabled]="passwordAction.busy() || !current() || !next()"
-        >
-          Guardar
-        </button>
+        <div class="sheet-foot">
+          <button
+            type="submit"
+            class="button button-primary"
+            [disabled]="passwordAction.busy() || !current() || !next()"
+          >
+            Guardar
+          </button>
+        </div>
       </form>
     </al-sheet>
   }

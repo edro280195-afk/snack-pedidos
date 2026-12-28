@@ -1,4 +1,5 @@
 import { AppHost, cashier, device, me } from '../testing/app-host';
+import { useNarrowScreen } from '../testing/narrow-screen';
 
 const PEOPLE = [
   { id: 'persona-ana', name: 'Ana', color: 'elote', hasPin: true },
@@ -61,5 +62,30 @@ describe('¿Quién eres?', () => {
 
     expect(app.text).toContain('Entra con tu usuario.');
     expect(app.control('Entrar con usuario').getAttribute('href')).toBe('/entrar');
+    expect(app.page.querySelector('app-pin-pad')).toBeNull();
+  });
+
+  it('en tableta el teclado siempre está a la vista, pero sin nombre no escribe', async () => {
+    const app = await open();
+    expect(app.text).toContain('Toca tu nombre');
+    expect(app.control('7').matches(':disabled')).toBe(true);
+
+    await app.click('Beto');
+    expect(app.control('7').matches(':disabled')).toBe(false);
+    expect(app.page.querySelector('dialog[open]')).toBeNull();
+  });
+
+  describe('en celular', () => {
+    useNarrowScreen();
+
+    it('el teclado sale al tocar el nombre y se puede cerrar', async () => {
+      const app = await open();
+      expect(app.page.querySelector('app-pin-pad')).toBeNull();
+
+      await app.click('Beto');
+      expect(app.page.querySelector('dialog[open]')?.textContent).toContain('Hola, Beto. Tu PIN');
+      await app.click('Cerrar');
+      expect(app.page.querySelector('app-pin-pad')).toBeNull();
+    });
   });
 });

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { Brand, Icon, IconName } from 'shared';
 import { guidePath, GUIDE_STEPS, isGuideOpen } from '../guide/guide-steps';
+import { DEVICE_ROLES } from '../session/roles';
 import { Session } from '../session/session';
 import { worksAtCounter, worksInKitchen } from '../session/start-path';
 import { Action } from '../ui/action';
@@ -19,20 +20,44 @@ interface Step {
   readonly done: boolean;
 }
 
+/** Una pantalla a la que se puede ir. */
+interface Place {
+  readonly name: string;
+  readonly use: string;
+  readonly icon: IconName;
+  readonly path: string;
+}
+
 @Component({
   selector: 'app-home',
   imports: [RouterLink, Brand, Icon, PersonBadge, PlanNotice, PracticeStrip, ProblemNote],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './home.css',
+  styleUrls: ['../ui/tiles.css', './home.css'],
   templateUrl: './home.html',
 })
 export class Home {
   protected readonly session = inject(Session);
   protected readonly action = new Action();
   protected readonly isOwner = computed(() => this.session.can('manage_business'));
-  protected readonly administers = computed(() => this.session.can('see_reports'));
-  protected readonly sells = computed(() => worksAtCounter(this.session.me()));
-  protected readonly cooks = computed(() => worksInKitchen(this.session.me()));
+
+  /** Las pantallas que esta persona puede usar en este equipo. La primera es la suya. */
+  protected readonly places = computed<readonly Place[]>(() => {
+    const me = this.session.me();
+    return [
+      ...(worksAtCounter(me) ? [{ ...DEVICE_ROLES.counter, path: 'mostrador' }] : []),
+      ...(worksInKitchen(me) ? [{ ...DEVICE_ROLES.kitchen, path: 'cocina' }] : []),
+      ...(this.session.can('see_reports')
+        ? [
+            {
+              name: 'Administrar',
+              use: 'Menú, reportes y personal',
+              icon: DEVICE_ROLES.admin.icon,
+              path: 'administrar',
+            },
+          ]
+        : []),
+    ];
+  });
 
   private readonly isPhone = isPhone();
 

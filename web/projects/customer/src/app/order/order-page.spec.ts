@@ -175,6 +175,30 @@ describe('Página del pedido', () => {
       expect(host.text).toContain('No se pudo: Se acabó');
     });
 
+    it('el menú completo va por categorías, y tocar una lleva a ella sin esconder las demás', async () => {
+      const [snack] = EXAMPLE_MENU.products;
+      const more = ['Esquite', 'Nachos', 'Maruchan'].map((name, index) => ({
+        ...snack,
+        id: `mas-${String(index)}`,
+        name,
+      }));
+      const host = await CustomerHost.open(URL, (it) => {
+        it.page = examplePage({
+          menu: { ...EXAMPLE_MENU, products: [...more, ...EXAMPLE_MENU.products] },
+        });
+      });
+      expect(host.text).not.toContain('Agua fresca');
+
+      await host.tap('Ver todo el menú');
+      const titles = [...host.element.querySelectorAll('app-add-more h3')];
+      expect(titles.map((title) => title.textContent)).toEqual(['Antojos', 'Bebidas']);
+
+      await host.tap('Bebidas');
+      expect(document.activeElement).toBe(titles[1]);
+      expect(host.text).toContain('Esquite');
+      expect(host.text).toContain('Agua fresca');
+    });
+
     it('si el dueño lo apagó, no se ofrece', async () => {
       const host = await CustomerHost.open(URL, (it) => {
         it.page = examplePage({ canAddMore: false, menu: null });

@@ -2,6 +2,7 @@
   display: grid;
   justify-items: center;
   gap: 24px;
+  width: 100%;
 }
 
 .dots {
@@ -30,8 +31,10 @@
 
 .keys {
   display: grid;
-  grid-template-columns: repeat(3, 92px);
+  grid-template-columns: repeat(3, minmax(0, 92px));
   gap: 15px 13px;
+  justify-content: center;
+  width: 100%;
 }
 
 button {

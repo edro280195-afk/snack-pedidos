@@ -8,7 +8,11 @@
   </span>
   <button type="button" class="button" [disabled]="action.busy()" (click)="leave()">
     <al-icon name="exit" [size]="22" />
-    {{ session.device() ? 'Cambiar persona' : 'Salir' }}
+    @if (session.device()) {
+      <span>Cambiar <span class="phone-hidden">persona</span></span>
+    } @else {
+      Salir
+    }
   </button>
 </header>
 
@@ -47,25 +51,25 @@
     </section>
   }
 
-  <nav aria-label="Más opciones">
-    @if (sells()) {
-      <a class="button" [class.button-primary]="!next()" routerLink="/mostrador"
-        ><al-icon name="cash" [size]="22" /> Mostrador</a
-      >
-    }
-    @if (cooks()) {
-      <a class="button" [class.button-primary]="!next()" routerLink="/cocina"
-        ><al-icon name="soup" [size]="22" /> Cocina</a
-      >
-    }
-    @if (administers()) {
-      <a
-        class="button"
-        [class.button-primary]="!next() && !sells() && !cooks()"
-        routerLink="/administrar"
-        ><al-icon name="sliders" [size]="22" /> Administrar</a
-      >
-    }
+  @if (places().length > 0) {
+    <nav class="tiles" aria-label="Pantallas">
+      @for (place of places(); track place.path; let first = $first) {
+        <a
+          class="key tile"
+          [class.button-primary]="first && !next()"
+          [routerLink]="'/' + place.path"
+        >
+          <al-icon [name]="place.icon" [size]="44" />
+          <span>
+            <strong>{{ place.name }}</strong>
+            {{ place.use }}
+          </span>
+        </a>
+      }
+    </nav>
+  }
+
+  <nav class="more" aria-label="Más opciones">
     @if (session.device()) {
       <a class="button" routerLink="/asistencia"
         ><al-icon name="clock" [size]="22" /> Entrada y salida</a

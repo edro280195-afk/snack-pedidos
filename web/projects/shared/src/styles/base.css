@@ -116,6 +116,12 @@ button {
   text-decoration: none;
 }
 
+/* Lo que se usa poco y va junto a un título. */
+.button-small {
+  min-height: var(--touch-customer);
+  padding: 0 16px;
+}
+
 /* Cada billete con su color de verdad: se busca con los ojos, no leyendo. */
 .b20 {
   --face: #2f7fa8;

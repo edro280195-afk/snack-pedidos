@@ -43,15 +43,15 @@
   align-items: center;
   gap: 10px;
   min-height: 48px;
+  margin-bottom: 8px;
 }
 
 .ticket h2 {
   font-size: 28px;
 }
 
-.ticket .link {
+.ticket header .button {
   margin-left: auto;
-  padding: 0 8px;
 }
 
 .soft {
@@ -259,7 +259,7 @@
 
 @media (max-width: 599px) {
   :host {
-    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-columns: 95px minmax(0, 1fr);
   }
 
   .pile {
@@ -281,7 +281,7 @@
 
 @media (max-width: 369px) {
   :host {
-    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-columns: 91px minmax(0, 1fr);
   }
 
   .ticket {

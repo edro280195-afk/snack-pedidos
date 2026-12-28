@@ -28,6 +28,7 @@
     class="ready"
     heading="Listos"
     empty="Cuando esté tu pedido, aquí sale tu número"
+    [drawings]="drawings"
     [class.roomy]="view.ready.isRoomy"
     [page]="view.ready.page"
     [rows]="view.ready.shape.rows"
@@ -41,7 +42,9 @@
           <li>
             <span class="number">{{ order | orderNumber }}</span>
             @if (order.customerName) {
-              <span class="name">{{ order.customerName }}</span>
+              <span class="name" [style.--letters]="order.customerName.length">{{
+                order.customerName
+              }}</span>
             }
           </li>
         }

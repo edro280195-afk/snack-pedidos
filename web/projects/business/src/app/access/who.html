@@ -12,7 +12,7 @@
   } @else if (people.isLoading()) {
     <p role="status">Cargando…</p>
   } @else {
-    <ul>
+    <ul class="faces">
       @for (person of withPin(); track person.id) {
         <li>
           <button
@@ -22,7 +22,7 @@
             (click)="select(person)"
           >
             <app-person-badge [name]="person.name" [color]="person.color" />
-            {{ person.name }}
+            <span>{{ person.name }}</span>
           </button>
         </li>
       } @empty {
@@ -30,20 +30,35 @@
       }
     </ul>
   }
-</section>
 
-<section class="pin">
-  @if (selected(); as person) {
-    <h2>Hola, {{ person.name }}. Tu PIN</h2>
-    <app-pin-pad [disabled]="action.busy()" (completed)="enter(person, $event)" />
-    <app-problem-note [message]="action.problem()" />
-  } @else if (withPin().length > 0) {
-    <p class="soft big">Toca tu nombre</p>
-  }
-  <div class="other">
+  <nav class="other" aria-label="Más opciones">
     <a routerLink="/asistencia" class="button">
       <al-icon name="clock" [size]="22" /> Entrada y salida
     </a>
-    <a routerLink="/entrar" class="button">Entrar con usuario</a>
-  </div>
+    <a routerLink="/entrar" class="button" [class.button-primary]="nobody()">
+      <al-icon name="user" [size]="22" /> Entrar con usuario
+    </a>
+  </nav>
 </section>
+
+@if (screen.wide() && !nobody()) {
+  <section class="pin">
+    <h2>
+      @if (selected(); as person) {
+        Hola, {{ person.name }}. Tu PIN
+      } @else {
+        Toca tu nombre
+      }
+    </h2>
+    <ng-container [ngTemplateOutlet]="entry" />
+  </section>
+} @else if (selected(); as person) {
+  <al-sheet [heading]="'Hola, ' + person.name + '. Tu PIN'" [light]="true" (closed)="leave()">
+    <div class="pin"><ng-container [ngTemplateOutlet]="entry" /></div>
+  </al-sheet>
+}
+
+<ng-template #entry>
+  <app-pin-pad [disabled]="action.busy() || selected() === null" (completed)="enter($event)" />
+  <app-problem-note [message]="action.problem()" />
+</ng-template>

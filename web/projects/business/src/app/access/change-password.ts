@@ -42,7 +42,7 @@ import { WelcomeLayout } from '../ui/welcome-layout';
         </button>
       </form>
       <nav class="links">
-        <button type="button" class="link" (click)="leave()">Salir</button>
+        <button type="button" class="button button-small" (click)="leave()">Salir</button>
       </nav>
     </app-welcome-layout>
   `,

@@ -182,7 +182,7 @@ main {
     min-height: 54px;
     padding: 0;
     border-radius: 14px;
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.2;
   }
 
@@ -196,5 +196,11 @@ main {
     left: calc(50% + 12px);
     min-width: 22px;
     padding: 0 6px;
+  }
+}
+
+@media (max-width: 359px) {
+  nav a {
+    font-size: 14px;
   }
 }

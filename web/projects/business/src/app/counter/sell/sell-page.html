@@ -19,7 +19,7 @@
           <h2>Pedido</h2>
           @if (draft.lines().length > 0) {
             <span class="soft">{{ draft.lines().length }}</span>
-            <button type="button" class="link" (click)="clear()">Vaciar</button>
+            <button type="button" class="button button-small" (click)="clear()">Vaciar</button>
           }
         </header>
         <ng-container [ngTemplateOutlet]="lines" />

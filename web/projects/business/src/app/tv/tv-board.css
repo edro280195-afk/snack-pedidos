@@ -60,13 +60,21 @@
 .ready {
   --number: calc(112 * var(--u));
   --name: calc(76 * var(--u));
+  --room: 13;
+  --plate: rgb(255 255 255 / 9%);
 
-  padding: calc(36 * var(--u)) calc(56 * var(--u)) calc(54 * var(--u)) calc(96 * var(--u));
+  padding: calc(36 * var(--u)) calc(48 * var(--u)) calc(54 * var(--u)) calc(96 * var(--u));
+}
+
+.preparing {
+  --number-color: var(--elote);
 }
 
 .ready {
+  --plate: var(--blanco);
+
   padding-right: calc(96 * var(--u));
-  padding-left: calc(56 * var(--u));
+  padding-left: calc(48 * var(--u));
   background: var(--limon);
   color: var(--tinta);
 }
@@ -74,16 +82,19 @@
 .ready.roomy {
   --number: calc(168 * var(--u));
   --name: calc(100 * var(--u));
+  --room: 10;
 }
 
 .call {
+  --room: 17;
+
   position: fixed;
   inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: calc(20 * var(--u));
+  gap: calc(30 * var(--u));
   padding: calc(54 * var(--u)) calc(96 * var(--u));
   background: var(--limon);
   color: var(--tinta);
@@ -116,29 +127,47 @@
   flex-direction: column;
   align-items: center;
   min-width: 0;
+  padding: calc(44 * var(--u)) calc(56 * var(--u)) calc(20 * var(--u));
+  border-radius: calc(64 * var(--u));
+  background: var(--blanco);
   animation: arrive 260ms ease-out;
 }
 
-.call .number {
-  font: 400 calc(480 * var(--u)) / 1 var(--font-display);
+/* Uno solo: la placa mide lo que su número y su nombre, no toda la pantalla. */
+.call li:only-child {
+  flex: 0 1 auto;
+  min-width: calc(820 * var(--u));
 }
 
+.call .number {
+  font: 400 calc(480 * var(--u)) / 0.86 var(--font-display);
+}
+
+/* El nombre es lo que la persona busca: si es largo se achica y usa dos renglones antes de cortarse. */
 .call .name {
+  --fit: clamp(0.6, var(--room) / var(--letters), 1);
+
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  font-size: calc(170 * var(--u));
+  font-size: calc(170 * var(--u) * var(--fit));
   font-weight: 700;
   line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .call.several .number {
   font-size: calc(270 * var(--u));
 }
 
+.call.several {
+  --room: 8;
+}
+
 .call.several .name {
-  font-size: calc(100 * var(--u));
+  font-size: calc(100 * var(--u) * var(--fit));
 }
 
 .notice {
@@ -168,7 +197,7 @@
   :host {
     --u: min(100vw / 1080, 100vh / 1920);
 
-    grid-template-rows: calc(150 * var(--u)) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: calc(230 * var(--u)) minmax(0, 1fr) minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -183,8 +212,33 @@
     grid-row: 2;
   }
 
+  /* El nombre y el horario, uno sobre otro: juntos no caben. */
   .top {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: calc(4 * var(--u)) calc(28 * var(--u));
     padding: 0 calc(72 * var(--u));
+  }
+
+  .top h1 {
+    flex-basis: calc(100% - 160 * var(--u));
+  }
+
+  .preparing,
+  .ready:not(.roomy) {
+    --room: 16;
+  }
+
+  .ready.roomy {
+    --room: 11;
+  }
+
+  .call {
+    --room: 9;
+  }
+
+  .call.several {
+    --room: 15;
   }
 
   .call ul {

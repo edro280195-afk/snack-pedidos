@@ -8,7 +8,7 @@ Plataforma para tiendas de snacks: tostitos preparados, elotes, papas, fresas, m
 
 ## 0. Cómo trabajar con este archivo
 
-1. Este documento manda. La referencia visual es `docs/referencia-visual.html`. El archivo `docs/prototipo.html` queda solo como antecedente del flujo: sus colores, letras y textos **ya no aplican**.
+1. Este documento manda. La referencia visual es `docs/referencia-visual.html`: se abre desde el repositorio, porque usa los estilos reales de la app. El archivo `docs/prototipo.html` queda solo como antecedente del flujo: sus colores, letras y textos **ya no aplican**.
 2. Trabaja **una fase a la vez** (sección 18). Al terminar, corre las pruebas, haz commit, resume qué quedó y espera confirmación.
 3. No agregues funciones que no estén en la fase actual. Lo que queda fuera está en la sección 2.
 4. Nada de `TODO`, datos simulados ni métodos vacíos en código que se entrega. Si falta un dato externo, se lee de configuración y la aplicación falla al arrancar con un mensaje claro.
@@ -143,7 +143,7 @@ Una misma persona puede pertenecer a varios negocios con un solo usuario. Al ent
 
 - Cada persona crea el suyo **después** de haber entrado al menos una vez, o el dueño se lo asigna. Son 4 dígitos y se rechazan los obvios (`1234`, `0000`).
 - **Solo funciona en equipos ya vinculados al negocio.** Desde cualquier otro lugar se pide usuario y contraseña.
-- Se usa así: tocas tu nombre y luego tu PIN.
+- Se usa así: tocas tu nombre y luego tu PIN. En tableta el teclado está siempre a un lado, apagado hasta elegir el nombre; en celular sale desde abajo.
 - Vender nunca vuelve a pedir PIN. Solo se pide al iniciar, al tocar "Cambiar persona" y para lo delicado: corte, sacar dinero y devoluciones.
 - Si el negocio no activa el PIN, en esos momentos se pide la contraseña.
 - Esta confirmación la pide la pantalla y no cambia la sesión. El servidor revisa por su cuenta el permiso y que la persona haya entrado en esa tableta.
@@ -197,7 +197,7 @@ Son varias barreras. Si una falla, la siguiente detiene el error.
 
 ## 4. Pantallas
 
-La app del negocio es una sola. Según el equipo y la persona, abre lo que le toca.
+La app del negocio es una sola. Según el equipo y la persona, abre lo que le toca. **Todas funcionan en tableta acostada, tableta parada y celular desde 320 px**; en la sección 17 está qué control se usa en cada equipo.
 
 ### 4.1 Vincular una pantalla
 
@@ -209,33 +209,39 @@ La app del negocio es una sola. Según el equipo y la persona, abre lo que le to
 
 ### 4.2 Barra superior del negocio
 
-Siempre visible en Mostrador: nombre del negocio, persona en turno, "Cambiar persona", "Insumos" con el número de avisos (solo cuando hay alguno) y conexión. Si Cocina lleva más de 30 segundos sin responder, dice "Cocina sin conexión".
+Siempre visible en Mostrador, con "Tomar pedido", "Abiertos" y "Caja". En celular esas tres van abajo, al alcance del pulgar. Además lleva: nombre del negocio, persona en turno, "Cambiar persona", "Insumos" con el número de avisos (solo cuando hay alguno) y conexión. Si Cocina lleva más de 30 segundos sin responder, dice "Cocina sin conexión".
 
 ### 4.3 Abrir caja
 
 Es lo primero que aparece cuando no hay un día abierto. No se puede vender sin abrir. La abre el dueño, el encargado o alguien de caja con ese permiso, y tiene que haber entrado en esa tableta: queda guardado quién puso la caja chica. A los demás les dice "Falta abrir caja. Pídelo a Ana o Luis".
 
 1. "¿Con cuánto abres?" Si en el corte anterior se dejó dinero, lo propone: "Dejaste $500 en caja. ¿Está completo?" con **"Sí, $500"** y "Contar".
-2. "Contar" abre el contador: se tocan billetes y monedas, y el total se suma solo.
+2. "Contar" abre el contador (sección 4.8): se tocan billetes y monedas, y el total se suma solo.
 3. "Abrir caja". A partir de ahí el primer pedido es el 1.
 
 **Los mostradores que hagan falta.** Todos venden en el mismo día y comparten una sola caja: basta con abrirla en uno.
 
-### 4.4 Tomar pedido (Mostrador), tableta horizontal
+### 4.4 Tomar pedido (Mostrador)
 
-- **Izquierda:** categorías siempre visibles y productos en tarjetas con **foto grande**, nombre y precio. El orden lo decide el dueño y **nunca cambia solo**, para que la mano aprenda dónde está cada cosa.
-- **Derecha:** el pedido con miniaturas, y abajo el botón "Cobrar $185".
-- Un producto sin opciones obligatorias se agrega con un toque.
-- Uno con opciones obligatorias (tamaño, tipo de bolsa) abre una hoja con la opción más común ya elegida. "Agregar $75" basta.
-- Tocar un renglón del pedido permite cambiarlo, duplicarlo o quitarlo.
+- **Las categorías van en una columna que crece hacia abajo**, cada una con su dibujo. No filtran: llevan a su parte del menú, y todos los productos siguen en la misma lista. Así no hay que regresar a "Todo". La columna marca en qué parte vas. Con siete o más categorías se hace más compacta, y si aun así no caben, se desliza.
+- **Los productos** van en tarjetas con **foto grande**, nombre y precio, agrupados por categoría. El orden lo decide el dueño y **nunca cambia solo**, para que la mano aprenda dónde está cada cosa. Cada tarjeta dice cuántos lleva el pedido.
+- **En tableta, un toque agrega el producto**, con lo más común ya elegido. Si lleva opciones, se ven a la derecha, en el lugar del pedido, y cada cambio se guarda al tocarlo. Nada tapa el menú: para agregar otro producto se toca, sin cerrar nada antes. "Listo" regresa al pedido.
+- **En celular**, donde no hay lugar a un lado, las opciones salen en una hoja desde abajo con "Agregar $75" siempre a la vista. Lo que no tiene opciones obligatorias entra con un toque.
+- **El pedido**, con miniaturas, está a la derecha en tableta. En celular se dobla en una barra abajo ("3 productos") que se abre al tocarla. "Cobrar $185" siempre está a la vista.
+- Cada renglón del pedido trae "−" para quitarlo. Tocar el renglón permite cambiarlo o duplicarlo.
+- "Deshacer" sale sin tapar productos ni el cobro.
 - Los agotados se ven apagados, con la palabra "Agotado".
 - El botón "Marcar agotado" está a la vista. No hay gestos escondidos ni toques prolongados.
 
-### 4.5 Cobrar (una sola hoja)
+**Meta:** tres productos cobrados en efectivo en 10 toques o menos. Hoy son 6 en tableta acostada, y 9 en tableta parada o celular.
+
+### 4.5 Cobrar (una sola pantalla)
+
+Ocupa toda la pantalla, porque es un paso y no un aviso. "Pedido" regresa sin perder el nombre ni lo que ya se tocó.
 
 1. **Nombre del cliente**, con "Sin nombre" al lado. Es lo único que se escribe.
 2. **¿Cómo paga?** Efectivo (ya elegido), Tarjeta o Transferencia. "Dividir pago" queda como opción secundaria.
-3. **Efectivo: "¿Con cuánto paga?"** Botones "Exacto", $50, $100, $200, $500 y $1,000 que se suman al tocarlos, y "Otra cantidad" con teclado en pantalla. Al instante muestra en grande: **"Dale $15 de cambio"**. Si falta dinero dice "Faltan $35" y no deja continuar.
+3. **Efectivo: "¿Con cuánto paga?"** Botones "Exacto", $50, $100, $200, $500 y $1,000 que se suman al tocarlos, **cada billete con su color real**, y "Otra cantidad" con teclado en pantalla. Al instante muestra en grande: **"Dale $15 de cambio"**. Si falta dinero dice "Faltan $35" y no deja continuar.
 4. **Tarjeta:** "Cobra $185 en tu terminal" y el botón "Ya pasó".
 5. **Transferencia:** "Revisa que ya cayó" con "Ya cayó" o "Revisar después". Lo segundo queda en una lista que se resuelve antes del corte.
 6. **"Enviar a cocina"**. Alternativa secundaria: "Paga al recoger".
@@ -244,18 +250,19 @@ Al enviar aparece el número en grande con su QR y el cambio, para que nadie lo 
 
 ### 4.6 Abiertos
 
-- Primero los listos, luego del más antiguo al más nuevo.
-- Cada tarjeta: número, nombre, **miniaturas de sus productos**, minutos, avance ("2 de 3 listos"), total y, si aplica, "Falta cobrar $55", "Devuelve $20" o "Revisa la transferencia".
+- La lista va en grupos: **listos para entregar**, **en cocina** (o "por preparar", si no hay pantalla de cocina) y **falta cobrar o devolver**. En cada uno, del más antiguo al más nuevo.
+- Cada tarjeta: número, nombre, **miniaturas de sus productos**, minutos, avance ("2 de 3 listos"), total y, si aplica, "Debe $55", "Devuelve $20" o "Revisa la transferencia".
+- **Se toca toda la tarjeta para ver el pedido.** Aparte lleva un solo botón, el de lo que sigue: "Entregar" si está listo, "Cobrar y entregar" si además debe, "Cobrar" o "Devolver".
+- **En tableta el pedido se ve a un lado de la lista** y se pasa de uno a otro sin cerrar nada. En celular sale en una hoja desde abajo, con el botón principal siempre a la vista.
+- El pedido abierto muestra sus productos y trae "Editar", "Ver QR", "Cancelar pedido" y su **"Historial"**: qué se hizo, a qué hora, quién y desde qué pantalla. Una transferencia pendiente se contesta ahí mismo. Un producto o un pedido cancelado se recupera durante 60 segundos.
 - Si el negocio no tiene pantalla de cocina, el mostrador marca los pedidos con "Ya está listo". Con cocina, ese botón no aparece.
-- Botones: "Ver pedido", "Editar" y lo que sigue: "Entregar" si está listo, "Cobrar y entregar" si además debe, "Cobrar" o "Devolver".
 - Un pedido cancelado que ya estaba pagado **sigue aquí** hasta registrar la devolución.
 - **"Terminados"** guarda los entregados y cancelados del día, con el último primero. Desde ahí se deshace una entrega o se devuelve un producto.
-- **"Ver pedido"** muestra sus productos, su QR y su **"Historial"**: qué se hizo, a qué hora, quién y desde qué pantalla. Un producto o un pedido cancelado se recupera durante 60 segundos.
 - Si el negocio no tiene pantalla de cocina, o se quedó sin conexión, las solicitudes de clientes se contestan aquí.
 
 ### 4.7 Editar un pedido ya enviado
 
-Se abre el mismo pedido en la pantalla de tomar pedido, con el aviso "Editando el 43 de Ana".
+Se abre el mismo pedido en la pantalla de tomar pedido, con el aviso "Editando el 43 de Ana". En celular se abre ya desplegado, con "Agregar productos".
 
 | Situación | Qué se puede |
 |---|---|
@@ -287,6 +294,10 @@ Cancelar todo el pedido también pide motivo: "Ya no lo quiso", "Tardó mucho", 
 
 **"Otro" está en todas las listas de motivos.** Al tocarlo se abre un campo para escribirlo con sus palabras, hasta 200 letras. Se guarda con sus palabras y así aparece en el corte. Los saltos de línea, tabuladores y espacios de sobra se quitan solos, igual que en el nombre del cliente: un texto pegado nunca detiene una venta.
 
+**Meter, sacar y registrar compra van primero.** "Hacer corte" se usa una vez al día, así que está al final y no es naranja.
+
+**El contador** muestra cada billete y moneda con su color. En tableta el teclado está siempre a un lado: se escribe cuántos hay y "Siguiente" pasa a la que sigue. En celular sale al tocar la cantidad. También se suma y se quita de uno en uno.
+
 **Hacer corte:**
 
 1. Lista lo que impide cerrar: pedidos abiertos, saldos y transferencias por revisar, cada uno con su botón para resolverlo.
@@ -296,6 +307,8 @@ Cancelar todo el pedido también pide motivo: "Ya no lo quiso", "Tardó mucho", 
 5. Si hay diferencia, pide un motivo de botón: "Di mal el cambio", "Faltó registrar un gasto", "No sé" u "Otro".
 6. "¿Cuánto dejas para mañana?" Será la caja chica propuesta al abrir.
 7. "Cerrar el día". Muestra el resumen y termina la jornada.
+
+Hay "Atrás" para corregir un dedazo, pero no después de ver si cuadró: así el conteo sigue siendo honesto.
 
 **No se saca más dinero del que hay.** La app dice "En la caja no hay tanto dinero", sin decir cuánto debería haber, para no arruinar el conteo del corte. Lo que se sacó sin internet se registra siempre, porque ya pasó.
 
@@ -313,17 +326,17 @@ Nadie puede borrar ni cambiar un corte: lo impide la propia base de datos. El d�
 
 Si el día lleva más de 20 horas abierto, pregunta una vez: "¿Sigue siendo el mismo día?" con "Sí, seguir" y "Hacer corte". **Nunca corta solo.**
 
-### 4.9 Cocina, tableta horizontal
+### 4.9 Cocina
 
-- Tarjetas del más antiguo al más nuevo: número grande, nombre, minutos y productos con miniatura.
+- Fondo oscuro para descansar la vista. Tarjetas del más antiguo al más nuevo: número grande, nombre, minutos y productos con miniatura. En celular, una por renglón.
 - Cada producto ocupa un renglón completo de al menos 64 px. Tocarlo lo marca hecho; volver a tocarlo lo desmarca.
 - Las opciones van en su propio renglón, en letra grande. Lo que se **quita** ("Sin chile") lleva icono y texto, porque es donde más se equivocan.
 - Al marcar el último, el pedido pasa a listo, sale de la lista y aparece "Deshacer". Cuando la lista se acomoda, los toques se ignoran un instante para que un doble toque no marque el pedido de abajo.
 - Lo agregado dice "Agregado"; lo editado dice "Cambió" con el antes y el después; lo cancelado aparece tachado con "Cancelado" hasta que se toca "Enterado".
 - Arriba de todo, las solicitudes de clientes: "45 Mariana quiere agregar: Elote en vaso, Chico", con "Aceptar" y "No se puede". Rechazar pide motivo de botón: "Ya está empacado", "Se acabó", "Ya vamos a cerrar" u "Otro".
 - Un pedido cancelado completo se quita con un solo "Enterado". Si cocina ya había terminado todo, no aparece.
-- Filtros por categoría para que cada quien vea su parte. El filtro se recuerda en ese equipo. Al terminar lo suyo dice "tu parte está lista"; el pedido pasa a listo cuando todos terminan.
-- "Agotado" marca desde cocina lo que se acabó.
+- **"Ver: Todo"** abre las categorías, con cuántos pedidos esperan en cada una, para que cada quien vea su parte. Es un botón y no una fila de filtros porque se elige una vez y se queda. El filtro se recuerda en ese equipo. Al terminar lo suyo dice "tu parte está lista"; el pedido pasa a listo cuando todos terminan.
+- "Agotado" marca desde cocina lo que se acabó, ordenado por categoría.
 - A partir de `late_minutes` (15 por omisión) el tiempo se pone rojo y dice "Tarde".
 - Sonidos distintos para pedido nuevo, cambio y solicitud. El volumen se ajusta con botones, se recuerda en ese equipo y cada sonido se puede probar. No suena por lo que hace la misma cocina ni, con un filtro puesto, por lo de otros.
 - Los navegadores no dejan sonar nada hasta el primer toque. Mientras tanto, la pantalla lo dice.
@@ -331,7 +344,8 @@ Si el día lleva más de 20 horas abierto, pregunta una vez: "¿Sigue siendo el 
 
 ### 4.10 Tele, Google TV, 1920×1080
 
-- Dos zonas: **Preparando** y **Listos**, con número enorme y nombre. Lleva el nombre y logo del negocio y, mientras está abierto, hasta qué hora.
+- Dos zonas: **Preparando** y **Listos**, con número enorme y nombre, cada pedido en su placa. Nada se ve como botón, porque la tele no se toca. Un nombre largo se achica antes de cortarse. Lleva el nombre y logo del negocio y, mientras está abierto, hasta qué hora.
+- Sin nadie a quien llamar, Listos enseña antojos y dice "Cuando esté tu pedido, aquí sale tu número".
 - Al pasar a listo, el pedido ocupa la pantalla 6 segundos con un sonido y luego entra a su columna. Si varios quedan listos casi juntos, se anuncian hasta 3 en la misma pantalla.
 - No anuncia lo que quedó listo hace más de 2 minutos, por ejemplo al encender o al volver la conexión. Si Cocina deshace, el anuncio se quita.
 - Si no caben, las páginas rotan cada 8 segundos: 6 en cada zona. Los listos van del más nuevo al más viejo, así que el recién anunciado siempre está en la primera.
@@ -349,6 +363,14 @@ Se detalla en la sección 9.
 ### 4.12 Administración
 
 Funciona en tableta, computadora y celular. Requiere internet.
+
+- Las secciones van a la izquierda; en celular, abajo: las cuatro de diario y "Más".
+- **La acción principal va arriba a la derecha, junto al título**, y se queda ahí al bajar. No flota sobre la lista, porque taparía lo que hay debajo.
+- **Se agrega donde se está viendo:** cada categoría del menú y cada día de turnos tienen su "+", y el formulario abre con eso ya elegido.
+- **"Guardar" siempre está a la vista** al pie del formulario. En Ajustes sale solo si algo cambió.
+- Se toca el renglón completo, no un cuadrito ni un "Editar". Lo que quita algo es un botón rojo, lejos de "Guardar".
+- Una flecha a cada lado de la fecha cambia de día, semana o mes.
+- Desde 10 productos, el menú tiene buscador. Encuentra por nombre o categoría, sin importar acentos.
 
 | Sección | Contenido |
 |---|---|
@@ -468,7 +490,7 @@ Reglas:
 - Se rechaza lo que no sea imagen o mida menos de 600 px por lado: "La foto es muy chica. Toma otra."
 - Borrosa u oscura solo avisa: "Salió oscura. ¿Tomar otra?" con "Tomar otra" y "Usar esta".
 - **Carga en grupo:** se eligen todas las fotos juntas y se toca a qué producto va cada una. Muestra "Te faltan 6". Se puede seguir tocando mientras las demás suben, y si una falla se repite con un toque.
-- Sin foto, la tarjeta usa el dibujo de su categoría. Nunca queda un hueco vacío.
+- Sin foto, la tarjeta usa un dibujo según el nombre del producto y, si no hay uno, el de su categoría. Es el mismo en todas las pantallas. Nunca queda un hueco vacío.
 - Dos espacios de almacenamiento: uno privado para lo recién subido, que se vacía solo a las 24 horas, y uno público solo con fotos ya validadas.
 
 ---
@@ -561,14 +583,15 @@ Se puede contar en la unidad de compra: "2 bolsas y media" en lugar de 12,500 g.
 Dirección `/{negocio}/p/{token}`. Se abre con el QR, sin cuenta, y muestra el nombre de esa tienda.
 
 - Estado principal, enorme: "4 van antes que tú", "¡Sigues tú!", "¡Antojo listo!" o "Entregado. ¡Provecho!".
+- **Su número de pedido siempre está arriba.** Al estar listo llena una placa blanca: basta con enseñar el teléfono en el mostrador. Si falta pagar, ahí mismo dice cuánto: "Recógelo en el mostrador. Pagas $55."
 - Pasos: Recibido, Preparando, Listo.
 - Su pedido con fotos, total y, si aplica, "Pagas $55 al recoger".
-- "¿Se te antojó algo más?" con tarjetas del menú. Al pedir queda en "Cocina lo está revisando"; después dice "Cocina lo aceptó" o "No se pudo" con el motivo.
+- "¿Se te antojó algo más?" con cuatro tarjetas y "Ver todo el menú", que lo abre por categorías. Tocar una lleva a su parte, igual que en Mostrador. Al pedir queda en "Cocina lo está revisando"; después dice "Cocina lo aceptó" o "No se pudo" con el motivo.
 - Botón "Avísame cuando esté listo".
 - Se actualiza en vivo. Al volver a la pestaña consulta de nuevo, porque el teléfono corta la conexión con la pantalla apagada.
 - Si solo se movió la fila, se le manda su nuevo lugar en lugar de pedirle que vuelva a cargar. El menú se baja una vez y solo se repite si cambió.
 - Sin internet deja lo último que supo y lo dice.
-- Pesa unos 145 KB comprimida con letras incluidas, sin contar fotos.
+- Pesa unos 160 KB comprimida con letras incluidas, sin contar fotos. Con los dibujos de quien aún no sube fotos, unos 270 KB al abrir.
 
 ### Avisos según el teléfono
 
@@ -668,7 +691,8 @@ snack-pedidos/
   rules/                       casos que prueban las mismas reglas en C# y TypeScript
   docs/
     especificacion.md
-    referencia-visual.html
+    referencia-visual.html     usa los estilos reales de la app
+    referencia-visual/         capturas
     prototipo.html             antecedente
   api/
     SnackPedidos.sln
@@ -1063,16 +1087,39 @@ Las contraseñas temporales se generan solas y se muestran una sola vez. `--temp
 
 ### Idea
 
-**El puesto de aguas frescas.** Los vitroleros, el letrero que se lee desde la calle y los colores de las bolsas de papas. Fondo limpio y fresco para que **la comida sea lo más llamativo de la pantalla**, y un solo color fuerte para lo que hay que tocar.
+**La vitrina.** Un aparador limpio y claro donde **la comida es lo más llamativo de la pantalla**. Los productos van sobre fondos suaves, el pedido es un ticket de papel y hay un solo color fuerte para lo que sigue. Se eligió el 28 de diciembre de 2026 entre tres direcciones.
 
 Parte de dos tendencias reales de 2027: **Aqua Splash**, color del año de Pantone, y **Energy Orange** con **Luminous Blue**, de los colores clave de WGSN y Coloro. No es solo moda: el agua es casi el opuesto del naranja y el rojo de la comida preparada, así que las fotos resaltan solas.
+
+### Relieve: lo que se toca se nota
+
+La pantalla no es un lienzo plano. Cada cosa dice con su forma qué se puede hacer con ella:
+
+| Qué es | Cómo se ve | En el código |
+|---|---|---|
+| **Se toca** | Tiene grosor: descansa levantado, con un canto más oscuro abajo, y **se hunde al tocarlo** | `.key`, `.button` |
+| **Está elegido** | Se queda hundido y en azul | `aria-pressed="true"`, `aria-current` o su casilla marcada |
+| **No se puede tocar todavía** | Hundido, gris y sin sombra | `:disabled` |
+| **Se escribe ahí** | Hundido, como un hueco | `.input` |
+| **Solo se lee** | Plano, sin sombra | Sin clase |
+
+Un color por tipo de acción:
+
+| Botón | Para qué | En el código |
+|---|---|---|
+| Naranja, el más grueso | La acción principal de la pantalla | `.button-primary` |
+| Tinta | Una decisión con peso que no es la principal: "Ya cayó", "Hacer corte" | `.button-strong` |
+| Rojo | Quitar o cancelar | `.button-danger` |
+| Blanco | Todo lo demás | `.button` |
+
+Entre dos teclas van 10 px o más, para que se vea el canto. **Nada que se toque se disfraza de texto:** no hay enlaces subrayados sueltos. Los tamaños, colores y sombras viven en `web/projects/shared/src/styles`; una pantalla nunca inventa los suyos.
 
 ### Colores
 
 | Nombre | Color | Uso | Texto encima | Contraste |
 |---|---|---|---|---|
 | **Agua** | `#85CED1` | Marca, encabezado y página del cliente | Tinta | 8.9:1 |
-| Agua suave | `#E1F3F3` | Tarjetas y zonas de apoyo | Tinta | 13.9:1 |
+| Agua suave | `#E1F3F3` | Zonas de apoyo y casillas marcadas | Tinta | 13.9:1 |
 | Piso | `#F4FAFA` | Fondo general | Tinta | 15.1:1 |
 | **Naranja** | `#FF6A2B` | **Solo la acción principal** de cada pantalla | Tinta | 5.6:1 |
 | Elote | `#FFC833` | Agregado, cambió, falta cobrar | Tinta | 10.3:1 |
@@ -1083,21 +1130,43 @@ Parte de dos tendencias reales de 2027: **Aqua Splash**, color del año de Panto
 | Noche | `#101A33` | Fondo de Cocina y Tele | Blanco | 17.3:1 |
 | Gris | `#4F5B73` | Texto secundario | Sobre blanco | 6.8:1 |
 
+Cada color que se toca tiene su canto, el mismo tono más oscuro (`--canto-naranja`, por ejemplo). Los billetes usan su color real. Los dibujos de comida van sobre cinco fondos suaves: durazno, elote, cielo, fresa y menta.
+
 **El naranja nunca lleva texto blanco** (2.9:1, no se lee). El color jamás es la única señal: siempre va con texto o icono. Cada negocio pone su nombre y logo; los colores de acción no cambian, para que el sistema se aprenda una sola vez.
 
 ### Letras
 
-- **Lilita One** para números de pedido, estados y títulos: gruesa y redonda, como letrero de puesto.
+- **Gabarito** para números de pedido, estados, precios grandes y títulos: gruesa, redonda y fácil de leer de lejos.
 - **Figtree** para todo lo demás, con cifras de ancho fijo en precios y tiempos.
-- Van dentro de la app, no desde internet. Texto de 16 px como mínimo.
+- Van dentro de la app, no desde internet. Texto de 16 px como mínimo. Solo las palabras que acompañan un dibujo, un icono o un número, en las barras y botones de celular, bajan a 14 o 15 px, y a 13 px en los de 320 px de ancho.
+
+### Qué control va en cada equipo
+
+La pregunta siempre es la misma: **¿hay lugar para enseñarlo sin tapar lo que la persona está viendo?** La tableta acostada sí tiene; el celular no. El cambio es a los 900 px de ancho (`WideScreen`).
+
+| Para | Tableta acostada y computadora | Tableta parada y celular | Por qué |
+|---|---|---|---|
+| Opciones de un producto | A un lado, en el lugar del pedido | Hoja desde abajo, con el botón siempre a la vista | Una ventana en medio tapa el menú y obliga a cerrarla en cada producto |
+| Ver un pedido | A un lado de la lista | Hoja desde abajo | Se pasa de un pedido a otro sin abrir y cerrar |
+| Categorías | Columna que crece hacia abajo | La misma columna, más angosta | Una fila horizontal esconde las que no caben, y en celular casi todas |
+| PIN y contar dinero | Teclado siempre a un lado | Teclado en una hoja, al tocar | Lo que se usa siempre en el mismo lugar no se busca |
+| Cobrar | Pantalla completa, con la cuenta a un lado | Pantalla completa | Es un paso con varias decisiones, no un aviso |
+| Cambiar de sección | Mostrador: arriba. Administración: a la izquierda | Celular: abajo. Tableta parada: Mostrador arriba, Administración abajo | En celular se sostiene con una mano y el pulgar llega abajo |
+| Acción principal | Mostrador: abajo a la derecha. Administración: arriba a la derecha | Mostrador: abajo. Administración: arriba, junto al título | Vender es repetir el mismo movimiento; administrar es buscar y luego actuar |
+| Elegir una de pocas | Botones a la vista | Botones a la vista | Un toque en lugar de dos, y se ve todo lo que hay |
+| Elegir una de muchas | Lista que se despliega | Lista del teléfono | Muchos botones no caben ni se leen de un vistazo |
+| Sí o no | Renglón completo con casilla | Renglón completo con casilla | Un cuadrito es difícil de atinar |
+| Un formulario | Ventana en medio, hasta en dos columnas | Hoja desde abajo | Ahí sí conviene detenerse: se hace una cosa y se guarda |
+
+**Un deslizamiento horizontal nunca es la única forma de llegar a algo.**
 
 ### Reglas de uso
 
 | Principio | Cómo se aplica |
 |---|---|
-| Una acción principal por pantalla | Un solo botón naranja, siempre abajo a la derecha en tableta y abajo en celular |
+| Una acción principal por pantalla | Un solo botón naranja, siempre en el mismo lugar (tabla de arriba) |
 | Reconocer, no recordar | Foto, nombre y precio juntos; los iconos siempre llevan texto |
-| Dedo ocupado o con chamoy | Botones de 56 px en Mostrador, 64 px en Cocina y 48 px en celular, con 8 px o más de separación |
+| Dedo ocupado o con chamoy | Botones de 56 px en Mostrador, 64 px en Cocina y 48 px en celular, con 10 px o más de separación |
 | Lo común ya viene elegido | Efectivo, tamaño más vendido, caja chica anterior |
 | Nada se mueve solo | Posiciones fijas; lo nuevo entra sin empujar lo que se está tocando |
 | Deshacer antes que preguntar | Solo se confirma lo que no tiene regreso: cerrar el día, desvincular un equipo, empezar prueba |
@@ -1106,7 +1175,7 @@ Parte de dos tendencias reales de 2027: **Aqua Splash**, color del año de Panto
 | Pantalla vacía con salida | Siempre dice qué hacer: "Aún no hay pedidos. Toca un producto." |
 | Ayuda en su lugar | La primera vez, una indicación corta junto al botón. Se cierra y no vuelve. |
 
-Además: iconos y dibujos en SVG, sin emojis; sin vidrio ni desenfoques, por rendimiento en tabletas económicas; animaciones de 150 a 250 ms que se apagan si el equipo pide menos movimiento; la pantalla no se apaga en ningún equipo.
+Además: iconos en SVG y dibujos de comida en WebP, sin emojis; sin vidrio ni desenfoques, por rendimiento en tabletas económicas; animaciones de 150 a 420 ms que se apagan si el equipo pide menos movimiento; la pantalla no se apaga en ningún equipo.
 
 ### Textos
 

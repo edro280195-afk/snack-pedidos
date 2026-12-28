@@ -25,7 +25,7 @@ const STEPS: readonly {
     ol {
       display: grid;
       gap: 12px;
-      margin: 0 0 24px;
+      margin: 0;
       padding: 0;
       list-style: none;
     }
@@ -47,10 +47,6 @@ const STEPS: readonly {
       background: var(--agua-suave);
       color: var(--azul);
     }
-
-    .button {
-      width: 100%;
-    }
   `,
   template: `
     <al-sheet heading="Recibe el aviso" (closed)="closed.emit()">
@@ -65,7 +61,9 @@ const STEPS: readonly {
           </li>
         }
       </ol>
-      <button type="button" class="button" (click)="closed.emit()">Prefiero ver la página</button>
+      <div class="sheet-foot">
+        <button type="button" class="button" (click)="closed.emit()">Prefiero ver la página</button>
+      </div>
     </al-sheet>
   `,
 })

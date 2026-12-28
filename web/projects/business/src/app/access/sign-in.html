@@ -17,7 +17,7 @@
     </ul>
     <app-problem-note [message]="action.problem()" />
     <nav class="links">
-      <button type="button" class="link" (click)="businesses.set([])">
+      <button type="button" class="button" (click)="businesses.set([])">
         Entrar con otro usuario
       </button>
     </nav>
@@ -44,7 +44,7 @@
       <app-password-field label="Contraseña" autocomplete="current-password" [(value)]="password" />
 
       @if (!session.device()) {
-        <label class="check">
+        <label class="check key">
           <input type="checkbox" name="remember" [(ngModel)]="remember" />
           Mantener abierta en este equipo
         </label>
@@ -66,11 +66,11 @@
 
     <nav class="links">
       @if (session.person()) {
-        <a routerLink="/">Volver</a>
+        <a class="button" routerLink="/">Volver</a>
       } @else if (session.device()) {
-        <a routerLink="/quien">Entrar con PIN</a>
+        <a class="button" routerLink="/quien">Entrar con PIN</a>
       } @else {
-        <a routerLink="/tele">Usar como tele</a>
+        <a class="button" routerLink="/tele">Usar como tele</a>
       }
     </nav>
   }

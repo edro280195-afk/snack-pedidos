@@ -38,7 +38,7 @@
       <h3 id="metodo">¿Cómo paga?</h3>
       <button
         type="button"
-        class="link"
+        class="button button-small"
         (click)="change(current.splitting ? stopSplitting : split)"
       >
         {{ current.splitting ? 'Un solo pago' : 'Dividir pago' }}
@@ -154,7 +154,9 @@
   </button>
 }
 @if (current.splitting && left() === 0) {
-  <button type="button" class="link" (click)="change(stopSplitting)">Un solo pago</button>
+  <button type="button" class="button button-small" (click)="change(stopSplitting)">
+    Un solo pago
+  </button>
 }
 
 @if (typing(); as what) {

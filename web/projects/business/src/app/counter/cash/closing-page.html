@@ -50,7 +50,7 @@
         <app-transfer-review [order]="entry.order" [payment]="entry.payment" />
       }
     }
-    <a class="link" routerLink="/mostrador/caja">Volver a Caja</a>
+    <a class="button button-small" routerLink="/mostrador/caja">Volver a Caja</a>
   </section>
 } @else if (step() === 'person') {
   <section>
@@ -62,7 +62,7 @@
       </div>
     }
     <app-confirm-person (confirmed)="step.set('cash')" />
-    <a class="link" routerLink="/mostrador/caja">Volver a Caja</a>
+    <a class="button button-small" routerLink="/mostrador/caja">Volver a Caja</a>
   </section>
 } @else {
   <section [class.wide]="step() === 'cash'">

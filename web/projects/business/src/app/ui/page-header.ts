@@ -62,7 +62,6 @@ const HOME: BackLink = { path: '/', name: 'Inicio' };
       flex: none;
     }
 
-    /* En tableta "Inicio" está al pie de la barra de secciones. */
     .home {
       display: none;
     }
@@ -115,7 +114,7 @@ const HOME: BackLink = { path: '/', name: 'Inicio' };
       @if (back(); as target) {
         <a
           class="button back"
-          [class.home]="target.path === '/'"
+          [class.home]="target === home"
           [routerLink]="target.path"
           [queryParams]="target.query"
         >
@@ -131,7 +130,8 @@ const HOME: BackLink = { path: '/', name: 'Inicio' };
 export class PageHeader {
   readonly heading = input.required<string>();
 
-  /** Nulo en la primera pantalla, que no tiene a dónde regresar. */
+  /** Nulo en la primera pantalla, que no tiene a dónde regresar. "Inicio" se quita en tableta: ya está en la barra. */
   readonly back = input<BackLink | null>(HOME);
+  protected readonly home = HOME;
   protected readonly actions = inject(HeaderActions, { optional: true });
 }

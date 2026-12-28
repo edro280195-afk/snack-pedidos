@@ -14,26 +14,30 @@ import { ProblemNote } from '../ui/problem-note';
   selector: 'app-link-device',
   imports: [Icon, RouterLink, ProblemNote],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './link-device.css',
+  styleUrls: ['../ui/tiles.css', './link-device.css'],
   template: `
-    <h1>¿Qué será esta tableta?</h1>
-    @if (session.device(); as device) {
-      <p class="soft">Ahora es {{ device.name }}. Puedes cambiarla.</p>
-    }
-    <ul>
-      @for (role of roles; track role) {
-        <li>
-          <button type="button" class="key" [disabled]="action.busy()" (click)="link(role)">
-            <al-icon [name]="texts[role].icon" [size]="44" />
-            <strong>{{ texts[role].name }}</strong>
-            <span>{{ texts[role].use }}</span>
-          </button>
-        </li>
+    <a routerLink="/" class="button back"><al-icon name="back" [size]="22" /> Volver</a>
+    <section>
+      <h1>¿Qué será esta tableta?</h1>
+      @if (session.device(); as device) {
+        <p class="soft">Ahora es {{ device.name }}. Puedes cambiarla.</p>
       }
-    </ul>
-    <app-problem-note [message]="action.problem()" />
-    <p class="soft">En Mostrador y Cocina se cierra tu sesión. Cada quien entra con su PIN.</p>
-    <a routerLink="/" class="button">Volver</a>
+      <ul class="tiles">
+        @for (role of roles; track role) {
+          <li>
+            <button type="button" class="key tile" [disabled]="action.busy()" (click)="link(role)">
+              <al-icon [name]="texts[role].icon" [size]="44" />
+              <span>
+                <strong>{{ texts[role].name }}</strong>
+                {{ texts[role].use }}
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+      <app-problem-note [message]="action.problem()" />
+      <p class="soft">En Mostrador y Cocina se cierra tu sesión. Cada quien entra con su PIN.</p>
+    </section>
   `,
 })
 export class LinkDevice {

@@ -1,16 +1,20 @@
 :host {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   min-height: 100dvh;
 }
 
 .people {
-  padding: 44px;
+  --page-side: 16px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 24px var(--page-side) calc(24px + env(safe-area-inset-bottom));
 }
 
 h1 {
   margin-bottom: 6px;
-  font-size: 40px;
+  font-size: 34px;
 }
 
 h2 {
@@ -21,15 +25,13 @@ h2 {
   color: var(--gris);
 }
 
-.big {
-  font-size: 24px;
-}
-
 ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  align-content: start;
+  align-self: stretch;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   gap: 16px 14px;
-  margin: 22px 0 0;
+  margin: 22px 0 28px;
   padding: 0;
   list-style: none;
 }
@@ -43,26 +45,48 @@ ul {
 
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
-  min-height: 104px;
-  padding: 0 16px;
+  height: 100%;
+  min-height: 84px;
+  padding: 8px 12px;
   border-radius: var(--radius-l);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
+  line-height: 1.2;
   text-align: left;
-  overflow-wrap: anywhere;
 }
 
+/* Un nombre larguísimo no empuja al de junto. */
+.person > :last-child {
+  min-width: 0;
+}
+
+/* En celular, el nombre va debajo de su letra: así caben dos por renglón sin partir ninguno. */
+@media (max-width: 599px) {
+  .faces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .faces .person {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 6px;
+    text-align: center;
+  }
+
+  .faces .person > :last-child {
+    max-width: 100%;
+  }
+}
+
+/* Siempre en el mismo lugar, con o sin alguien elegido. */
 .other {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-}
-
-.pin app-problem-note {
-  min-height: 56px;
+  gap: 14px 12px;
+  margin-top: auto;
 }
 
 .pin {
@@ -70,29 +94,60 @@ ul {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
-  padding: 24px;
-  background: var(--blanco);
+  gap: 22px;
   text-align: center;
 }
 
-@media (max-width: 799px) {
+.pin app-problem-note {
+  min-height: 56px;
+}
+
+@media (max-width: 599px) {
+  .other {
+    width: 100%;
+  }
+
+  .other .button {
+    flex: 1 1 auto;
+  }
+}
+
+/* Los nombres a la izquierda y el teclado a la derecha, siempre a la vista: nada se mueve al elegir. */
+@media (min-width: 900px) {
   :host {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: 100dvh;
+  }
+
+  :host(.alone) {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .people {
-    padding: 24px 16px;
+    --page-side: 44px;
+
+    padding-block: 40px;
+    overflow-y: auto;
   }
 
-  ul {
-    grid-template-columns: 1fr 1fr;
+  h1 {
+    font-size: 40px;
   }
 
   .person {
-    min-height: 76px;
-    padding: 0 12px;
-    font-size: 17px;
+    gap: 14px;
+    min-height: 104px;
+    padding: 8px 16px;
+    font-size: 20px;
+  }
+
+  .pin {
+    padding: 24px;
+    overflow-y: auto;
+    background: var(--blanco);
+  }
+
+  .pin h2 {
+    min-height: 1.1em;
   }
 }

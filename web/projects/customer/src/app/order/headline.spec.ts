@@ -1,5 +1,5 @@
 import { examplePage } from '../testing/customer-host';
-import { headlineOf, paymentOf, stepsOf } from './headline';
+import { headlineOf, hintOf, paymentOf, stepsOf } from './headline';
 import { PageOrder } from './order-page.types';
 
 const order = (changes: Partial<PageOrder> = {}): PageOrder => ({
@@ -38,5 +38,12 @@ describe('Estado del pedido', () => {
   ];
   it.each(payments)('del dinero dice "%s"', (text, balance) => {
     expect(paymentOf(order({ balance }))).toBe(text);
+  });
+
+  it('ya listo, dice dónde se recoge y si falta pagar', () => {
+    expect(hintOf(order({ status: 'ready', balance: 0 }))).toBe('Recógelo en el mostrador.');
+    expect(hintOf(order({ status: 'ready', balance: 55 }))).toBe(
+      'Recógelo en el mostrador. Pagas $55.',
+    );
   });
 });

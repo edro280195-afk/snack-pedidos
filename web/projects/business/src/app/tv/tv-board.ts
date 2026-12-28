@@ -74,6 +74,8 @@ export class TvBoard {
     };
   });
 
+  protected readonly drawings = ['tostitos', 'elote-en-vaso', 'chamoyada'];
+
   /** Si no se pudo bajar, el nombre basta. */
   protected readonly logo = linkedSignal(() => this.feed.state()?.business.logoUrl ?? null);
 

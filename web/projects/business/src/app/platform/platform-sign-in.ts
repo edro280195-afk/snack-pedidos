@@ -44,7 +44,7 @@ import { PlatformSession } from './platform-session';
           {{ action.busy() ? 'Entrando…' : 'Entrar' }}
         </button>
       </form>
-      <nav class="links"><a routerLink="/entrar">Entrar a mi negocio</a></nav>
+      <nav class="links"><a class="button" routerLink="/entrar">Entrar a mi negocio</a></nav>
     </app-welcome-layout>
   `,
 })

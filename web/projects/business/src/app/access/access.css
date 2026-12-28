@@ -16,12 +16,10 @@ form {
   color: var(--gris);
 }
 
-.links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  color: var(--tinta);
-  font-weight: 700;
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 12px;
 }
 
 .choices {

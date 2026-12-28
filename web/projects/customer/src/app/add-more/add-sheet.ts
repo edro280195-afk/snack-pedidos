@@ -38,12 +38,6 @@ import { OrderApi, OrderLink, problemText } from '../order/order-api';
       margin-top: 20px;
     }
 
-    .button-primary {
-      width: 100%;
-      min-height: 64px;
-      margin-top: 14px;
-    }
-
     [role='alert'] {
       margin-top: 14px;
       color: var(--rojo);
@@ -67,9 +61,11 @@ import { OrderApi, OrderLink, problemText } from '../order/order-api';
       @if (problem(); as text) {
         <p role="alert">{{ text }}</p>
       }
-      <button type="button" class="button button-primary" [disabled]="busy()" (click)="send()">
-        Pedir {{ money(price()) }}
-      </button>
+      <div class="sheet-foot">
+        <button type="button" class="button button-primary" [disabled]="busy()" (click)="send()">
+          Pedir {{ money(price()) }}
+        </button>
+      </div>
     </al-sheet>
   `,
 })

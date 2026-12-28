@@ -178,18 +178,6 @@ legend {
   outline-offset: 2px;
 }
 
-/* Se toca el renglón completo, no solo el cuadrito. Marcado queda hundido, con su palomita. */
-.check.key {
-  --lift: 3px;
-  --chosen: var(--agua-suave);
-  --on-chosen: var(--tinta);
-
-  min-height: 60px;
-  padding: 8px 18px;
-  border-radius: var(--radius-m);
-  font-weight: 600;
-}
-
 /* Abajo va "Guardar": lo de arriba ya trae su espacio. */
 form > .sheet-foot,
 .stack > .sheet-foot {
