@@ -293,7 +293,11 @@
       {
         "at": "20:11:00",
         "type": "day.open",
-        "payload": { "salesDayId": "@day2", "openingCash": 300, "offline": true }
+        "payload": {
+          "salesDayId": "@day2",
+          "openingCash": 300,
+          "offline": true
+        }
       },
       {
         "at": "20:12:00",
@@ -687,6 +691,163 @@
     }
   },
 
+  {
+    "name": "No se saca más dinero del que hay en la caja",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:10:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m1",
+          "kind": "out",
+          "reason": "Retiro del dueño",
+          "amount": 500.5
+        },
+        "expect": "not_enough_cash"
+      },
+      {
+        "at": "20:11:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "card",
+          "amount": 45,
+          "verified": true
+        }
+      },
+      {
+        "at": "20:12:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m1",
+          "kind": "out",
+          "reason": "Retiro del dueño",
+          "amount": 501
+        },
+        "expect": "not_enough_cash"
+      },
+      {
+        "at": "20:13:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p2",
+          "kind": "payment",
+          "method": "cash",
+          "amount": 50,
+          "tendered": 100
+        }
+      },
+      {
+        "at": "20:14:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m1",
+          "kind": "out",
+          "reason": "Retiro del dueño",
+          "amount": 550
+        }
+      },
+      {
+        "at": "20:15:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m2",
+          "kind": "out",
+          "reason": "Retiro del dueño",
+          "amount": 0.5
+        },
+        "expect": "not_enough_cash"
+      },
+      {
+        "at": "20:16:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m2",
+          "kind": "in",
+          "reason": "Cambio",
+          "amount": 20
+        }
+      },
+      {
+        "at": "20:17:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m3",
+          "kind": "out",
+          "reason": "Retiro del dueño",
+          "amount": 20
+        }
+      }
+    ],
+    "then": {
+      "day": {
+        "movements": [
+          {
+            "id": "@m1",
+            "kind": "out",
+            "amount": 550
+          },
+          {
+            "id": "@m2",
+            "kind": "in",
+            "amount": 20
+          },
+          {
+            "id": "@m3",
+            "kind": "out",
+            "amount": 20
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Lo que se sacó sin internet se registra aunque ya no alcance",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:10:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m1",
+          "kind": "out",
+          "reason": "Retiro del dueño",
+          "amount": 400
+        }
+      },
+      {
+        "at": "20:12:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m2",
+          "kind": "out",
+          "reason": "Retiro del dueño",
+          "amount": 300,
+          "offline": true
+        }
+      }
+    ],
+    "then": {
+      "day": {
+        "movements": [
+          {
+            "id": "@m1",
+            "kind": "out",
+            "amount": 400
+          },
+          {
+            "id": "@m2",
+            "kind": "out",
+            "amount": 300
+          }
+        ]
+      }
+    }
+  },
   {
     "name": "Con el plan en pausa no se abre un día con internet",
     "setup": [],

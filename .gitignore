@@ -34,3 +34,6 @@ web/android/.gradle/
 web/android/build/
 web/android/app/build/
 web/android/local.properties
+
+# Simulación con agentes
+agents/.run/

@@ -250,6 +250,21 @@ export interface ClosingDetail {
   readonly byPerson: readonly CollectedBy[];
   readonly byDevice: readonly CollectedBy[];
   readonly payments: readonly ClosingPayment[];
+  readonly prices: readonly ClosingPrice[];
+}
+
+/** Un producto que no se cobró al precio del menú. */
+export interface ClosingPrice {
+  readonly id: string;
+  readonly folio: number;
+  readonly folioLetter: string | null;
+  readonly customerName: string | null;
+  readonly productName: string;
+  readonly charged: number;
+  readonly menuPrice: number;
+  readonly person: string;
+  readonly device: string | null;
+  readonly createdAt: string;
 }
 
 export interface ClosingResult {

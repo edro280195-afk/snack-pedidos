@@ -145,6 +145,53 @@ describe('Mostrador', () => {
     );
   });
 
+  it('si otra persona ya lo cobró, la hoja se cierra y lo dice', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    await host.tap('Papas preparadas', 'Cobrar $40', 'Paga al recoger', 'Siguiente pedido');
+    await host.tap('Abiertos', 'Ya está listo', 'Cobrar y entregar');
+    expect(host.text).toContain('Cobrar pedido 1');
+
+    await host.fromCounter({
+      type: 'payment.add',
+      payload: {
+        orderId: host.shop.state.orders[0]?.id ?? '',
+        paymentId: 'otro',
+        kind: 'payment',
+        method: 'cash',
+        amount: 40,
+        tendered: 40,
+        verified: true,
+      },
+    });
+
+    expect(host.text).not.toContain('Cobrar pedido 1');
+    expect(TestBed.inject(Notices).notice()?.message).toBe('El pedido 1 ya se cobró');
+  });
+
+  it('si otra persona ya devolvió el dinero, la hoja se cierra y lo dice', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    await sellChips(host);
+    await host.tap('Abiertos');
+    await openOrder(host, 1);
+    await host.tap('Cancelar pedido', 'Ya no lo quiso', 'Cancelar pedido', 'Devolver');
+
+    await host.fromCounter({
+      type: 'payment.add',
+      payload: {
+        orderId: host.shop.state.orders[0]?.id ?? '',
+        paymentId: 'otro',
+        kind: 'refund',
+        method: 'cash',
+        amount: 40,
+        verified: true,
+      },
+    });
+
+    expect(TestBed.inject(Notices).notice()?.message).toBe('El dinero del pedido 1 ya se devolvió');
+  });
+
   it('una transferencia por revisar no se ve como pagada', async () => {
     const host = await ShopHost.open();
     await host.openDay(1);
@@ -255,6 +302,19 @@ describe('Mostrador', () => {
 
     expect(host.shop.state.day?.openingCash).toBe(300);
     expect(host.text).toContain('Toca un producto para empezar');
+  });
+
+  it('no deja sacar más dinero del que hay, y no dice cuánto hay', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    await sellChips(host);
+    await host.tap('Caja', 'Sacar dinero');
+    await host.type('141');
+    await host.tap('Retiro del dueño', 'Sacar $141');
+
+    expect(host.text).toContain('En la caja no hay tanto dinero');
+    expect(host.text).not.toContain('$140');
+    expect(host.shop.state.day?.movements).toHaveLength(0);
   });
 
   it('un PIN equivocado no saca dinero', async () => {

@@ -64,7 +64,7 @@ async function open(
   const host = await ShopHost.open({ state: { stockAlerts: alerts }, role, path });
   host.shop.shelf = SHELF;
   if (role === 'counter') {
-    await host.openDay(5);
+    await host.openDay(10);
   }
 
   return host;

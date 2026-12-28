@@ -143,11 +143,7 @@ internal static class DayCommands
             return Rejections.LeftMoreThanCounted;
         }
 
-        var payments = await scope.Db.Set<Payment>()
-            .AsNoTracking().Where(payment => payment.SalesDayId == day.Id).ToListAsync(cancellationToken);
-        var movements = await scope.Db.Set<CashMovement>()
-            .AsNoTracking().Where(movement => movement.SalesDayId == day.Id).ToListAsync(cancellationToken);
-        var expected = CashRules.Expected(day.OpeningCash, payments, movements);
+        var expected = await ReadExpectedAsync(scope, day, cancellationToken);
         var counted = new DayTotals(payload.CountedCash, payload.CountedCard, payload.CountedTransfer);
         if (expected != counted && differenceReason is null)
         {
@@ -198,6 +194,13 @@ internal static class DayCommands
             return Rejections.DayNotOpen;
         }
 
+        // El motivo no dice cuánto hay: saberlo antes del corte haría inútil el conteo.
+        if (payload is { Kind: CashMovementKind.Out, Offline: false }
+            && payload.Amount > (await ReadExpectedAsync(scope, day, cancellationToken)).Cash)
+        {
+            return Rejections.NotEnoughCash;
+        }
+
         if (payload.Purchase is { } purchase && await AddPurchaseAsync(scope, payload, purchase, cancellationToken) is { } problem)
         {
             return problem;
@@ -217,6 +220,15 @@ internal static class DayCommands
             CreatedAt = scope.At,
         });
         return null;
+    }
+
+    private static async Task<DayTotals> ReadExpectedAsync(CommandScope scope, SalesDay day, CancellationToken cancellationToken)
+    {
+        var payments = await scope.Db.Set<Payment>()
+            .AsNoTracking().Where(payment => payment.SalesDayId == day.Id).ToListAsync(cancellationToken);
+        var movements = await scope.Db.Set<CashMovement>()
+            .AsNoTracking().Where(movement => movement.SalesDayId == day.Id).ToListAsync(cancellationToken);
+        return CashRules.Expected(day.OpeningCash, payments, movements);
     }
 
     /// <summary>Lo que salió de la caja es, al centavo, lo que costó la compra.</summary>

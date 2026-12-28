@@ -13,7 +13,7 @@ using SnackPedidos.Infrastructure.Persistence;
 namespace SnackPedidos.Api.Commands;
 
 /// <summary>
-/// Aplica los cambios de un equipo, en orden y una sola vez. La fila del negocio queda bloqueada durante el lote: dos
+/// Aplica los cambios de un equipo, en orden y una sola vez. La fila del negocio queda bloqueada durante cada turno: dos
 /// equipos a la vez hacen fila, así que ningún número ni ningún pago se calcula sobre datos viejos.
 /// </summary>
 public sealed class CommandProcessor(
@@ -27,6 +27,12 @@ public sealed class CommandProcessor(
     ILogger<CommandProcessor> logger)
 {
     public const int MaxCommands = 100;
+
+    /// <summary>
+    /// Cuántos se guardan de un jalón. Una tableta que regresa con cien ventas las manda juntas: entre turno y turno dejan
+    /// pasar a los demás equipos del negocio, que no pueden esperar a que termine para cobrar.
+    /// </summary>
+    public const int CommandsPerTurn = 10;
 
     /// <summary>Lo que se guarda de cada comando para poder repetir la misma respuesta.</summary>
     private sealed record StoredResult(
@@ -49,7 +55,24 @@ public sealed class CommandProcessor(
     public async Task<CommandBatchResult> ApplyAsync(
         IReadOnlyList<CommandEnvelope> commands, CancellationToken cancellationToken, Guid? confirmed = null)
     {
-        // Si la base pide reintentar, el lote empieza de cero.
+        var results = new List<CommandResult>(commands.Count);
+        CommandBatchResult? last = null;
+        foreach (var turn in commands.Chunk(CommandsPerTurn))
+        {
+            // Si algo falla a medio lote, lo guardado se queda: el equipo repite el lote y lo ya aplicado no se aplica otra vez.
+            last = await ApplyTurnAsync(turn, confirmed, cancellationToken);
+            results.AddRange(last.Results);
+        }
+
+        return last is null
+            ? throw new ArgumentException("El lote no trae cambios", nameof(commands))
+            : last with { Results = results };
+    }
+
+    private async Task<CommandBatchResult> ApplyTurnAsync(
+        IReadOnlyList<CommandEnvelope> commands, Guid? confirmed, CancellationToken cancellationToken)
+    {
+        // Si la base pide reintentar, el turno empieza de cero.
         var (before, result, outcome) = await db.InTransactionAsync(token => ApplyBatchAsync(commands, confirmed, token), cancellationToken);
         if (result.Revision > before)
         {

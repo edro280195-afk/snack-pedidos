@@ -24,6 +24,7 @@ public static class Rejections
     public static readonly Rejection BalancesPending = new("balances_pending", "Hay dinero por cobrar o devolver");
     public static readonly Rejection TransfersPending = new("transfers_pending", "Hay transferencias por revisar");
     public static readonly Rejection DifferenceReasonMissing = new("difference_reason_missing", "Falta el motivo de la diferencia");
+    public static readonly Rejection NotEnoughCash = new("not_enough_cash", "En la caja no hay tanto dinero");
     public static readonly Rejection LeftMoreThanCounted = new("left_more_than_counted", "No puedes dejar más de lo que contaste");
 
     public static readonly Rejection OrderNotFound = new("order_not_found", "No encontramos ese pedido");

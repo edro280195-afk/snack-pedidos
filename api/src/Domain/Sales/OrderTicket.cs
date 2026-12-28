@@ -314,6 +314,13 @@ public sealed class OrderTicket(CustomerOrder order, IEnumerable<TicketItem> ite
             return Rejections.AmountInvalid;
         }
 
+        // Se respeta el precio con el que ordenó: solo cambia lo que cuestan las opciones.
+        var basePrice = item.UnitPrice - line.Options.Sum(option => option.PriceDelta);
+        var respected = MenuRules.UnitPrice(basePrice, options.Select(option => option.PriceDelta));
+        item.MenuPrice = unitPrice != respected ? respected
+            : item.MenuPrice is { } menuPrice ? Math.Max(0, menuPrice + unitPrice - item.UnitPrice)
+            : null;
+
         item.PreviousSummary = Describe(line.Options);
         item.ChangedAt = at;
         item.UnitPrice = unitPrice;
@@ -570,6 +577,7 @@ public sealed class OrderTicket(CustomerOrder order, IEnumerable<TicketItem> ite
                 ProductName = data.ProductName,
                 PhotoId = data.PhotoId,
                 UnitPrice = data.UnitPrice,
+                MenuPrice = data.MenuPrice,
                 Source = source,
                 AddedLater = addedLater,
                 RequestState = state,

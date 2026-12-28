@@ -250,6 +250,18 @@ describe('Cocina', () => {
     expect(chips?.available).toBe(false);
   });
 
+  it('dos toques seguidos en lo agotado cuentan los dos', async () => {
+    const host = await ShopHost.open({ role: 'kitchen', staffId: '@cook' });
+    await host.tap('Agotado');
+
+    host.app.control('Papas preparadas').click();
+    host.app.control('Papas preparadas').click();
+    await host.settle();
+
+    const chips = host.shop.state.catalog.products.find((product) => product.id === '@chips');
+    expect(chips?.available).toBe(true);
+  });
+
   it('pasados los minutos del negocio dice "Tarde"', async () => {
     const host = await ShopHost.open({ role: 'kitchen', staffId: '@cook' });
     await host.fromCounter(DAY, sell(1, 'Ana', ['@water']));

@@ -36,7 +36,8 @@ public sealed record ClosingDetail(
     IReadOnlyList<ClosingMovement> Movements,
     IReadOnlyList<CollectedBy> ByPerson,
     IReadOnlyList<CollectedBy> ByDevice,
-    IReadOnlyList<ClosingPayment> Payments);
+    IReadOnlyList<ClosingPayment> Payments,
+    IReadOnlyList<ClosingPrice> Prices);
 
 /// <param name="SignedIn">Falso si se hizo sin internet y no se pudo confirmar que esa persona hubiera entrado.</param>
 public sealed record ClosingMoment(DateTimeOffset At, string Person, string Device, bool SignedIn);
@@ -56,6 +57,20 @@ public sealed record ClosingMovement(
 
 /// <summary>Lo que cobró una persona o una tableta, ya sin lo que devolvió.</summary>
 public sealed record CollectedBy(Guid Id, string Name, int Payments, decimal Cash, decimal Card, decimal Transfer, decimal Refunded);
+
+/// <summary>Un producto que no se cobró al precio del menú. Casi siempre se vendió sin internet justo cuando cambió.</summary>
+/// <param name="Person">Quien lo registró.</param>
+public sealed record ClosingPrice(
+    Guid Id,
+    int Folio,
+    string? FolioLetter,
+    string? CustomerName,
+    string ProductName,
+    decimal Charged,
+    decimal MenuPrice,
+    string Person,
+    string? Device,
+    DateTimeOffset CreatedAt);
 
 /// <param name="OrderDate">Solo si el pedido es de otro día.</param>
 /// <param name="VoidedAt">La transferencia nunca cayó: ya no cuenta.</param>

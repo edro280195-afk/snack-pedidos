@@ -1,7 +1,9 @@
 import { Routes } from '@angular/router';
 import { APP_NAME } from 'shared';
+import { StoreHome } from './home/store-home';
 import { NoticePage } from './notice-page/notice-page';
 import { OrderPage } from './order/order-page';
+import { PrivacyPage } from './privacy/privacy-page';
 
 export const routes: Routes = [
   {
@@ -14,12 +16,12 @@ export const routes: Routes = [
   {
     path: ':business/privacidad',
     title: 'Aviso de privacidad',
-    loadComponent: () => import('./privacy/privacy-page').then((file) => file.PrivacyPage),
+    component: PrivacyPage,
   },
   {
     path: ':business',
     title: APP_NAME,
-    loadComponent: () => import('./home/store-home').then((file) => file.StoreHome),
+    component: StoreHome,
   },
   {
     path: '**',

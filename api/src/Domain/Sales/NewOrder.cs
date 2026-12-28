@@ -10,8 +10,16 @@ public sealed record NewOrder(
     Guid Id, Guid SalesDayId, int Folio, string? FolioLetter, string PublicToken, string? CustomerName, bool IsPractice);
 
 /// <summary>Producto con lo que decía el menú al pedirlo. A partir de aquí el menú ya no lo cambia.</summary>
+/// <param name="MenuPrice">El precio del menú, solo si no es el que se cobró.</param>
 public sealed record NewItem(
-    Guid Id, Guid ProductId, Guid CategoryId, string ProductName, Guid? PhotoId, decimal UnitPrice, IReadOnlyList<NewOption> Options);
+    Guid Id,
+    Guid ProductId,
+    Guid CategoryId,
+    string ProductName,
+    Guid? PhotoId,
+    decimal UnitPrice,
+    IReadOnlyList<NewOption> Options,
+    decimal? MenuPrice = null);
 
 public sealed record NewOption(Guid OptionItemId, string Name, OptionGroupKind Kind, decimal PriceDelta);
 

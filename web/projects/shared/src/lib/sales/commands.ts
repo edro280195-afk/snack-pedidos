@@ -72,6 +72,8 @@ export interface CommandPayloads {
     readonly amount: number;
     /** Lo que se compró con ese dinero. La salida y la compra se guardan juntas o no se guarda ninguna. */
     readonly purchase?: Purchase;
+    /** Se hizo sin internet: ese dinero ya salió, aunque para la API no alcance. */
+    readonly offline?: boolean;
   };
   readonly 'order.create': OrderRef & {
     /** El día que tenía abierto la tableta. Si ese ya se cerró o se unió a otro, la venta entra al que está abierto. */

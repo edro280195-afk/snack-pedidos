@@ -65,6 +65,7 @@ internal static class SalesModel
             item.BelongsTo<Category>(nameof(OrderItem.CategoryId));
             item.BelongsTo<Photo>(nameof(OrderItem.PhotoId));
             item.ToTable(table => table.HasCheckConstraint("ck_order_item_unit_price_positive", "unit_price >= 0"));
+            item.ToTable(table => table.HasCheckConstraint("ck_order_item_menu_price_positive", "menu_price >= 0"));
         });
 
         modelBuilder.Entity<OrderItemOption>(option =>

@@ -3,6 +3,7 @@ import { RouterOutlet } from '@angular/router';
 import { Brand, Icon } from 'shared';
 import { Session } from './session/session';
 import { NoticeBar } from './ui/notices';
+import { ScreenLoader } from './ui/screen-loader';
 
 @Component({
   selector: 'app-root',
@@ -30,6 +31,16 @@ import { NoticeBar } from './ui/notices';
   template: `
     <router-outlet />
     <app-notice-bar />
+    @if (screens.blank()) {
+      <div class="cover" role="alert">
+        <al-icon name="wifi" [size]="56" />
+        <h1>No se pudo abrir</h1>
+        <p>Revisa tu internet.</p>
+        <button type="button" class="button button-primary" (click)="screens.retry()">
+          Reintentar
+        </button>
+      </div>
+    }
     @switch (session.state()) {
       @case ('loading') {
         <div class="cover" role="status"><al-brand /> Conectando…</div>
@@ -49,4 +60,5 @@ import { NoticeBar } from './ui/notices';
 })
 export class App {
   protected readonly session = inject(Session);
+  protected readonly screens = inject(ScreenLoader);
 }

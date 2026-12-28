@@ -102,6 +102,26 @@ public sealed class ClosingReader(AppDbContext db)
             select new { Payment = payment, order.Folio, order.FolioLetter, order.CustomerName, OrderDayId = orderDay.Id, orderDay.LabelDate })
             .AsNoTracking()
             .ToListAsync(cancellationToken);
+        var prices = await (
+            from item in db.Set<OrderItem>()
+            join order in db.Set<CustomerOrder>() on item.OrderId equals order.Id
+            where order.SalesDayId == day.Id && order.Status != OrderStatus.Cancelled && item.CancelledAt == null && item.MenuPrice != null
+            orderby item.CreatedAt, item.Id
+            select new
+            {
+                Item = item,
+                order.Folio,
+                order.FolioLetter,
+                order.CustomerName,
+                order.CreatedBy,
+                Added = db.Set<OrderEvent>()
+                    .Where(entry => entry.OrderId == order.Id && entry.CreatedAt == item.CreatedAt)
+                    .OrderBy(entry => entry.Id)
+                    .Select(entry => new { entry.StaffMemberId, entry.DeviceId })
+                    .FirstOrDefault(),
+            })
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
         var valid = payments.Select(row => row.Payment).Where(payment => payment.VoidedAt is null).ToList();
 
         return new ClosingDetail(
@@ -155,6 +175,19 @@ public sealed class ClosingReader(AppDbContext db)
                     row.Payment.SignedIn,
                     row.Payment.VoidedAt,
                     row.Payment.CreatedAt)),
+            ],
+            [
+                .. prices.Select(row => new ClosingPrice(
+                    row.Item.Id,
+                    row.Folio,
+                    row.FolioLetter,
+                    row.CustomerName,
+                    row.Item.ProductName,
+                    row.Item.UnitPrice,
+                    row.Item.MenuPrice!.Value,
+                    people[row.Added?.StaffMemberId ?? row.CreatedBy],
+                    row.Added?.DeviceId is { } deviceId ? devices[deviceId] : null,
+                    row.Item.CreatedAt)),
             ]);
     }
 

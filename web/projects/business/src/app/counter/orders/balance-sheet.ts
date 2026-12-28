@@ -2,12 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
   output,
+  untracked,
 } from '@angular/core';
-import { formatMoney, Order, OrderNumberPipe, Sheet } from 'shared';
+import { formatMoney, Order, orderNumber, OrderNumberPipe, Sheet } from 'shared';
 import { Change, ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
@@ -94,6 +96,22 @@ export class BalanceSheet {
   protected readonly payment = linkedSignal(() => startPayment(this.due()));
   protected readonly parts = computed(() => completeParts(this.payment()));
   protected readonly delivers = computed(() => this.order().status === 'ready');
+
+  constructor() {
+    // Otra persona lo cobró o lo canceló mientras esta hoja estaba abierta.
+    effect(() => {
+      if (this.due() > 0 || this.action.busy()) {
+        return;
+      }
+
+      const order = this.order();
+      untracked(() => {
+        const what = order.status === 'cancelled' ? 'canceló' : 'cobró';
+        this.notices.warn(`El pedido ${orderNumber(order)} ya se ${what}`);
+        this.closed.emit();
+      });
+    });
+  }
 
   protected close(): void {
     if (!this.action.busy()) {

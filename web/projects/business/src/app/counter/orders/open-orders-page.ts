@@ -32,6 +32,7 @@ import { ReturnSheet } from './return-sheet';
   styles: `
     :host {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 14px;
       padding: 16px;
     }
@@ -75,6 +76,7 @@ import { ReturnSheet } from './return-sheet';
 
     .cards li {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .empty {

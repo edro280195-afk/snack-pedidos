@@ -130,6 +130,34 @@
     }
   </section>
 
+  @if (current.prices.length > 0) {
+    <section>
+      <h2>Precios distintos al menú</h2>
+      <p class="soft">
+        Pasa si el precio cambió mientras una tableta no tenía internet. Si no fue eso, revísalo.
+      </p>
+      <ul class="list">
+        @for (price of current.prices; track price.id) {
+          <li class="row">
+            <div>
+              <strong>{{ price.productName }}</strong>
+              <span class="soft">
+                Pedido {{ price.order }} · {{ price.person }} · {{ time(price.createdAt) }}
+                @if (price.device) {
+                  · {{ price.device }}
+                }
+              </span>
+            </div>
+            <span class="money">
+              <strong>{{ money(price.charged) }}</strong>
+              Menú: {{ money(price.menuPrice) }}
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   @if (current.movements.length > 0) {
     <section>
       <h2>Dinero que entró y salió</h2>

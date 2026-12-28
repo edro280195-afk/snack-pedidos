@@ -48,9 +48,11 @@ internal static class MenuLookup
                 .. items.Select(item =>
                 {
                     var product = products[item.ProductId];
+                    List<NewOption> chosen = [.. item.OptionIds.Select(id => options[id])];
+                    var menuPrice = MenuRules.UnitPrice(product.BasePrice, chosen.Select(option => option.PriceDelta));
                     return new NewItem(
-                        item.ItemId, product.Id, product.CategoryId, product.Name, product.PhotoId, item.UnitPrice,
-                        [.. item.OptionIds.Select(id => options[id])]);
+                        item.ItemId, product.Id, product.CategoryId, product.Name, product.PhotoId, item.UnitPrice, chosen,
+                        menuPrice == item.UnitPrice ? null : menuPrice);
                 }),
             ],
             null);

@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { formatMoney, isPositiveAmount, Sheet } from 'shared';
+import { formatMoney, hasCashFor, isPositiveAmount, REJECTIONS, Sheet } from 'shared';
 import { ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
@@ -119,6 +119,14 @@ export class MoveCashSheet {
 
   protected async next(): Promise<void> {
     if (this.kind() === 'out') {
+      // También sin internet, con lo que sabe la tableta, y antes de pedir el PIN.
+      const state = this.shop.state();
+      if (state !== null && !hasCashFor(state, this.amount() ?? 0)) {
+        this.action.problem.set(REJECTIONS.not_enough_cash);
+        return;
+      }
+
+      this.action.problem.set(null);
       this.confirming.set(true);
     } else {
       await this.save();
@@ -136,6 +144,7 @@ export class MoveCashSheet {
           kind,
           reason: this.reason().trim(),
           amount,
+          offline: this.shop.unconfirmed(),
         },
       });
     });

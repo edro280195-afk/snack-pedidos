@@ -22,6 +22,7 @@ import { CashCounter } from './cash-counter';
 
     section {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 20px;
       width: 100%;
       max-width: 560px;

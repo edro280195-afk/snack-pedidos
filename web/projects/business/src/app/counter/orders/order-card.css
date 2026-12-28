@@ -1,9 +1,11 @@
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 article {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   grid-template-rows: auto auto auto 1fr;
   padding: 16px;

@@ -6,6 +6,7 @@
 
 section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-content: start;
   width: 100%;
@@ -98,6 +99,7 @@ section > .button,
 
 .results {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin: 0;
   padding: 0;

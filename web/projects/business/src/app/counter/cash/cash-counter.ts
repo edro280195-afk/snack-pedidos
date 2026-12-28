@@ -14,7 +14,7 @@ const MAX_PIECES = 9_999;
   styles: `
     ul {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
       gap: 0 28px;
       margin: 0;
       padding: 0;

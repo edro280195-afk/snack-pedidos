@@ -62,7 +62,7 @@ Plataforma para tiendas de snacks: tostitos preparados, elotes, papas, fresas, m
 | R5 | El aviso de listo sale solo. | Al marcar el último producto. No existe un paso extra. |
 | R6 | Sin internet, el mostrador sigue vendiendo. | Sección 13. |
 | R7 | Cero papel. | No hay impresión en ninguna parte. |
-| R8 | Todo error de dedo se puede deshacer. | Marcar, entregar y cancelar (pedido o producto) muestran "Deshacer" 6 segundos. |
+| R8 | Todo error de dedo se puede deshacer. | Marcar, entregar y cancelar (pedido o producto) muestran "Deshacer" 8 segundos, arriba a la derecha, donde no tapa productos ni botones de cobro. |
 | R9 | **Un negocio jamás ve, toca ni avisa a clientes de otro.** | Pruebas de la sección 3.6 en cada fase. |
 | R10 | **El día empieza al abrir caja y termina con el corte.** La medianoche no cambia nada. | Un pedido de la 1:30 a. m. pertenece al día que sigue abierto. |
 | R11 | La app calcula y avisa; **la gente confirma.** | Ningún insumo se corrige ni un producto se marca agotado sin que alguien toque un botón. |
@@ -297,12 +297,17 @@ Cancelar todo el pedido también pide motivo: "Ya no lo quiso", "Tardó mucho", 
 6. "¿Cuánto dejas para mañana?" Será la caja chica propuesta al abrir.
 7. "Cerrar el día". Muestra el resumen y termina la jornada.
 
+**No se saca más dinero del que hay.** La app dice "En la caja no hay tanto dinero", sin decir cuánto debería haber, para no arruinar el conteo del corte. Lo que se sacó sin internet se registra siempre, porque ya pasó.
+
+**Si otra persona ya cobró o devolvió**, la hoja abierta se cierra y lo dice: "El pedido 12 ya se cobró".
+
 **Todo corte queda guardado para siempre** en Administración → Cortes, por mes. Ahí se ve:
 
 - Quién abrió, con cuánto, quién cerró, a qué hora y desde qué tableta.
 - Lo esperado y lo contado por forma de pago, el motivo si no cuadró y lo que se dejó en caja.
 - Cuánto cobró cada persona y cada tableta.
 - Cada cobro, con lo que se recibió y el cambio; cada devolución, y cada entrada o salida de dinero con su motivo.
+- "Precios distintos al menú", si los hubo: qué producto, cuánto se cobró, cuánto decía el menú, quién y desde qué tableta.
 
 Nadie puede borrar ni cambiar un corte: lo impide la propia base de datos. El día abierto también se consulta, pero sin adelantar lo esperado, para que el conteo siga siendo honesto. Lo que se hizo sin internet y no se pudo confirmar dice "Sin confirmar".
 
@@ -731,7 +736,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `cash_count` | `sales_day_id`, `kind` (`opening`, `closing`), `attempt`, `denomination`, `quantity` |
 | `cash_movement` | `sales_day_id`, `kind` (`in`, `out`), `reason`, `amount`, `staff_member_id`, `device_id`, `signed_in`, `created_at` |
 | `customer_order` | `sales_day_id`, `folio int`, `folio_letter`, `customer_name`, `status`, `public_token`, `balance`, `revision bigint`, `created_by`, `cancel_reason`, `created_at`, `first_done_at`, `ready_at`, `delivered_at`, `cancelled_at`, `is_practice` |
-| `order_item` | `order_id`, `sort_order`, `product_id`, `category_id`, `product_name`, `photo_id`, `unit_price`, `source` (`counter`, `customer`), `added_later`, `changed_at`, `previous_summary`, `request_state` (`none`, `pending`, `accepted`, `rejected`), `reject_reason`, `created_at`, `done_at`, `done_changed_at`, `cancelled_at`, `cancel_reason`, `cancel_seen_at` |
+| `order_item` | `order_id`, `sort_order`, `product_id`, `category_id`, `product_name`, `photo_id`, `unit_price`, `menu_price`, `source` (`counter`, `customer`), `added_later`, `changed_at`, `previous_summary`, `request_state` (`none`, `pending`, `accepted`, `rejected`), `reject_reason`, `created_at`, `done_at`, `done_changed_at`, `cancelled_at`, `cancel_reason`, `cancel_seen_at` |
 | `order_item_option` | `order_item_id`, `option_item_id`, `sort_order`, `name`, `kind`, `price_delta` |
 | `payment` | `order_id`, `sales_day_id`, `kind` (`payment`, `refund`), `method` (`cash`, `card`, `transfer`), `amount`, `tendered`, `change_given`, `verified_at`, `voided_at`, `staff_member_id`, `device_id`, `signed_in`, `created_at` |
 | `order_event` | `order_id`, `type`, `summary`, `staff_member_id`, `device_id`, `created_at` |
@@ -776,6 +781,7 @@ Detalles que importan:
 
 - **Cada unidad es un renglón.** Dos elotes son dos `order_item`, para marcarlos por separado.
 - `unit_price` ya incluye las opciones. Nombres y precios se copian al pedido; no se leen del menú después.
+- `menu_price` solo se llena si se cobró un precio distinto al que el menú tenía en ese momento. Pasa, por ejemplo, al vender sin internet con el menú de antes. La venta se acepta y se ve en el corte.
 - Únicos: `(business_id, sales_day_id, folio_letter, folio)` (sin letra también cuenta como un valor), `(business_id, label_date, sequence)`, `(business_id, public_token)` y `(business_id, command_id)`. Que el comando sea único **por negocio** evita que uno reciba el resultado de otro.
 - Un índice único parcial garantiza un solo `sales_day` abierto por negocio.
 - `customer_order.balance` lo escribe la misma función que decide el estado. Sirve para encontrar qué pedidos deben algo sin sumar sus pagos.
@@ -807,7 +813,7 @@ Todo cambio de pedido o de caja viaja así:
 |---|---|---|
 | `day.open` | `salesDayId`, `openingCash`, `counts[]`, `offline` | Ya hay un día abierto, la persona no entró en esa tableta, o el plan está suspendido. Lo segundo y lo tercero, solo con internet |
 | `day.close` | `salesDayId`, `countedCash`, `countedCard`, `countedTransfer`, `leftForNext`, `differenceReason`, `counts[]`, `offline` | Hay pedidos sin cerrar, saldos o transferencias por revisar, hay diferencia sin motivo, o la persona no entró en esa tableta y hay internet |
-| `cash.move` | `movementId`, `kind`, `reason`, `amount` y, si se pagó una compra, `purchase` | No hay día abierto, el monto no es mayor que cero, o los precios de la compra no suman el monto |
+| `cash.move` | `movementId`, `kind`, `reason`, `amount`, `offline` y, si se pagó una compra, `purchase` | No hay día abierto, el monto no es mayor que cero, se saca más efectivo del que hay (solo con internet), o los precios de la compra no suman el monto |
 | `order.create` | `orderId`, `salesDayId`, `folio`, `folioLetter`, `publicToken`, `customerName`, `items[]`, `payments[]` | No hay productos o no hay día abierto |
 | `order.addItems` | `orderId`, `items[]`, `payments[]` | Está entregado o cancelado |
 | `order.deliver` | `orderId` | No está listo, o hay saldo pendiente o a favor |
@@ -833,7 +839,8 @@ Reglas de aplicación:
 
 - **Una sola vez.** Si el `commandId` ya existe en ese negocio, se regresa el resultado guardado como `duplicate`, y `originalStatus` dice si entonces se aplicó o se rechazó. Los rechazos también se guardan.
 - Pedir algo que ya está hecho (entregar o cancelar dos veces) se acepta sin cambiar nada.
-- Se procesan en orden, con la fila de `business` bloqueada durante la transacción. Cada comando aplicado sube `revision` en 1.
+- Se procesan en orden y en turnos de 10, con la fila de `business` bloqueada durante cada turno. Así una tableta que regresa con 100 ventas deja pasar a las demás entre turno y turno. Cada comando aplicado sube `revision` en 1.
+- Si algo falla a medio lote, los turnos ya guardados se quedan. El equipo repite el lote completo y lo aplicado sale como `duplicate`.
 - Respuesta por comando: `applied`, `duplicate` o `rejected`, con `code` para la app y `reason` en español. Un rechazo no detiene a los siguientes.
 - La venta que ya ocurrió se respeta: se acepta un producto que se desactivó mientras la tableta no tenía internet.
 - Si dos equipos marcan el mismo producto, gana el `occurredAt` más reciente.
@@ -956,6 +963,7 @@ Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "
 ### Implementación
 
 - La conexión se mide con `GET /api/device/ping` cada 10 segundos. `navigator.onLine` no sirve, porque puede haber Wi-Fi sin internet. Si uno falla se repite a los 1.5 segundos; dos fallas seguidas significan sin conexión. Una señal que tarda más de 5 segundos cuenta como falla.
+- **En el navegador, las pantallas se bajan todas al entrar**, para que abran aunque después se vaya el internet. Si una no se pudo bajar, avisa y se puede reintentar. Si fue porque se publicó una versión nueva, la página se recarga sola, una vez por minuto como máximo.
 - **En el navegador, sin la app instalada:** sin conexión no se toman pedidos. Lo que ya se había tocado se guarda en ese equipo y se manda solo al volver, siempre con el mismo `commandId` para no repetirlo.
 - Hay una base local por negocio, con cuatro tablas: `meta` (negocio, menú, personal, día), `local_order`, `outbox` y `refused`. Se guarda lo último que confirmó el servidor y, aparte, los comandos pendientes. Lo que se ve en pantalla **siempre se calcula** aplicando los segundos sobre lo primero, así que nunca se contradicen aunque la tableta se apague a la mitad.
 - Un comando queda en disco antes de que la pantalla diga que se hizo. Si no se pudo guardar, lo dice y no se aplica.
@@ -1218,6 +1226,8 @@ Secciones 15 y 16.
 **Listo cuando:** el reporte coincide con un cálculo a mano sobre 30 pedidos, y un negocio vencido termina su día abierto sin interrupciones.
 
 ### Fase 12. Salida con el primer negocio
+**Primero, simulación en local.** Robots que usan la app en Chrome como la usaría gente sin experiencia: varias personas por tienda y al menos 5 tiendas vendiendo a la vez durante 6 horas, con cortes de internet y reinicios del servidor. Un contador aparte revisa que el dinero cuadre y que nada se mezcle entre tiendas. Después de publicar se hace otra ronda en la página real.
+
 - [ ] Precios, opciones y fotos confirmados con el dueño.
 - [ ] Servicios de pago activos (sección 19) y respaldo de la base restaurado una vez como prueba.
 - [ ] Alertas por caída de la API y por avisos fallidos.

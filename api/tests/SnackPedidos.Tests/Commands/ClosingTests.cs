@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SnackPedidos.Api.Administration;
+using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
 using SnackPedidos.Infrastructure.Persistence;
@@ -111,6 +112,32 @@ public sealed class ClosingTests(DatabaseFixture database, ApiHost api) : IClass
         Assert.Equal(("Ana", false), (detail.Closed!.Person, detail.Closed.SignedIn));
         Assert.False(Assert.Single(detail.Payments).SignedIn);
         Assert.False(Assert.Single(detail.Movements).SignedIn);
+    }
+
+    [Fact]
+    public async Task Un_precio_distinto_al_del_menu_se_acepta_y_queda_marcado_en_el_corte()
+    {
+        using var store = await TestStore.CreateAsync(api);
+        var menuPrice = await store.QueryAsync(db => db.Set<Product>().Where(product => product.Id == store.ProductId).Select(product => product.BasePrice).SingleAsync(Token));
+        await SellAtAsync(store, 1, menuPrice);
+        await SellAtAsync(store, 2, menuPrice - 7);
+
+        var marked = Assert.Single((await ReadAsync<ClosingDetail>(store, $"/{store.DayId}")).Prices);
+
+        Assert.Equal((2, menuPrice - 7, menuPrice), (marked.Folio, marked.Charged, marked.MenuPrice));
+        Assert.Equal(("Caro", "Mostrador"), (marked.Person, marked.Device));
+    }
+
+    [Fact]
+    public async Task Cambiar_el_menu_despues_de_vender_no_marca_lo_que_ya_se_vendio()
+    {
+        using var store = await TestStore.CreateAsync(api);
+        var menuPrice = await store.QueryAsync(db => db.Set<Product>().Where(product => product.Id == store.ProductId).Select(product => product.BasePrice).SingleAsync(Token));
+        await SellAtAsync(store, 1, menuPrice);
+
+        await store.EditAsync(async db => (await db.Set<Product>().SingleAsync(product => product.Id == store.ProductId, Token)).BasePrice = menuPrice + 10);
+
+        Assert.Empty((await ReadAsync<ClosingDetail>(store, $"/{store.DayId}")).Prices);
     }
 
     [Fact]
@@ -249,6 +276,15 @@ public sealed class ClosingTests(DatabaseFixture database, ApiHost api) : IClass
         Assert.Null(result.Code);
         return result.Folio!.Value;
     }
+
+    private static Task SellAtAsync(TestStore store, int folio, decimal price) => store.Counter.ApplyAsync(store.CashierId, "order.create", new
+    {
+        orderId = Guid.CreateVersion7(),
+        salesDayId = store.DayId,
+        folio,
+        publicToken = Rules.ScenarioShop.NewPublicToken(),
+        items = new[] { new { itemId = Guid.CreateVersion7(), productId = store.ProductId, optionIds = Array.Empty<Guid>(), unitPrice = price } },
+    });
 
     private static async Task DeliverAllAsync(TestStore store)
     {

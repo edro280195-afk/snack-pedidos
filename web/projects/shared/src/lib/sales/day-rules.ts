@@ -125,6 +125,9 @@ export function moveCash(
   if (state.day === null) {
     return 'day_not_open';
   }
+  if (payload.kind === 'out' && payload.offline !== true && !hasCashFor(state, payload.amount)) {
+    return 'not_enough_cash';
+  }
   // Lo que salió de la caja es, al centavo, lo que costó la compra. Si el insumo existe lo revisa la API.
   const prices = payload.purchase?.lines.map((line) => line.price);
   if (prices !== undefined && sumMoney(...prices) !== payload.amount) {
@@ -151,6 +154,11 @@ export function expectedForDay(state: ShopState): ReturnType<typeof expectedTota
     .flatMap((order) => order.payments ?? [])
     .filter((payment) => payment.salesDayId === dayId);
   return expectedTotals(state.day?.openingCash ?? 0, payments, state.day?.movements ?? []);
+}
+
+/** Si alcanza para sacar esa cantidad. No dice cuánto hay: saberlo antes del corte haría inútil el conteo. */
+export function hasCashFor(state: ShopState, amount: number): boolean {
+  return amount <= expectedForDay(state).cash;
 }
 
 /** Lo primero que impide hacer el corte. */

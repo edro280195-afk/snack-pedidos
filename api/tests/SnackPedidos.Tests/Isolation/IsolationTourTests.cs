@@ -352,7 +352,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         {
             if (open)
             {
-                await mine.Counter.ApplyAsync(mine.CashierId, "day.open", new { salesDayId = mine.DayId, openingCash = 0 });
+                await mine.Counter.ApplyAsync(mine.CashierId, "day.open", new { salesDayId = mine.DayId, openingCash = 1_000 });
             }
 
             foreach (var (type, payload) in attacks)

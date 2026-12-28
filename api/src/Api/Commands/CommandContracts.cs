@@ -49,8 +49,9 @@ public sealed record DayClosePayload(
     bool Offline = false);
 
 /// <param name="Purchase">Lo que se compró con ese dinero. La salida y la compra se guardan juntas o no se guarda ninguna.</param>
+/// <param name="Offline">Se hizo sin internet: ese dinero ya salió, aunque aquí no alcance.</param>
 public sealed record CashMovePayload(
-    Guid MovementId, CashMovementKind Kind, string Reason, decimal Amount, PurchaseRequest? Purchase = null);
+    Guid MovementId, CashMovementKind Kind, string Reason, decimal Amount, PurchaseRequest? Purchase = null, bool Offline = false);
 
 public sealed record ItemPayload(Guid ItemId, Guid ProductId, IReadOnlyList<Guid> OptionIds, decimal UnitPrice);
 

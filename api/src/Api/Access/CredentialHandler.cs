@@ -160,11 +160,19 @@ public sealed class CredentialHandler(
             return null;
         }
 
-        if (device.LastSeenAt is not { } seen || now - seen >= SeenInterval)
+        var stale = now - SeenInterval;
+        if (device.LastSeenAt is not { } seen || seen <= stale)
         {
-            await db.Set<Device>()
-                .Where(entity => entity.Id == device.Id)
-                .ExecuteUpdateAsync(set => set.SetProperty(entity => entity.LastSeenAt, now), cancellationToken);
+            // Si otra petición del mismo equipo ya lo está anotando, no se le espera: vender no hace fila por esto.
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE device SET last_seen_at = {now}
+                WHERE id = (
+                    SELECT id FROM device
+                    WHERE business_id = {db.CurrentBusinessId} AND id = {device.Id} AND (last_seen_at IS NULL OR last_seen_at <= {stale})
+                    FOR UPDATE SKIP LOCKED)
+                """,
+                cancellationToken);
         }
 
         return new AccessDevice(device.Id, device.Name, device.Role, device.Letter);
@@ -199,9 +207,15 @@ public sealed class CredentialHandler(
         var renewed = now + SessionService.DeviceSessionLifetime;
         if (deviceId is not null && renewed - row.Session.ExpiresAt >= RenewInterval)
         {
-            await db.Set<UserSession>()
-                .Where(entity => entity.Id == row.Session.Id)
-                .ExecuteUpdateAsync(set => set.SetProperty(entity => entity.ExpiresAt, renewed), cancellationToken);
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE user_session SET expires_at = {renewed}
+                WHERE id = (
+                    SELECT id FROM user_session
+                    WHERE business_id = {db.CurrentBusinessId} AND id = {row.Session.Id} AND revoked_at IS NULL
+                    FOR UPDATE SKIP LOCKED)
+                """,
+                cancellationToken);
         }
 
         return new AccessPerson(

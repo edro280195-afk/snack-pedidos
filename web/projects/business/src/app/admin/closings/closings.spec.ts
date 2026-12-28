@@ -79,9 +79,43 @@ const DETAIL: ClosingDetail = {
       createdAt: '2026-12-27T00:15:00Z',
     },
   ],
+  prices: [],
 };
 
 describe('Cortes', () => {
+  it('dice qué se cobró a otro precio que el del menú, y quién', async () => {
+    const app = await AppHost.open('/administrar/cortes/corte-26', OWNER);
+    await app.answer('GET', '/api/admin/closings/corte-26', {
+      ...DETAIL,
+      prices: [
+        {
+          id: 'renglon',
+          folio: 9,
+          folioLetter: null,
+          customerName: 'Lupita',
+          productName: 'Elote en vaso',
+          charged: 45,
+          menuPrice: 55,
+          person: 'Beto',
+          device: 'Mostrador 2',
+          createdAt: '2026-12-27T00:15:00Z',
+        },
+      ],
+    });
+
+    expect(app.text).toContain('Precios distintos al menú');
+    expect(app.text).toContain('Elote en vaso');
+    expect(app.text).toContain('$45');
+    expect(app.text).toContain('$55');
+  });
+
+  it('si todo se cobró al precio del menú, no lo menciona', async () => {
+    const app = await AppHost.open('/administrar/cortes/corte-26', OWNER);
+    await app.answer('GET', '/api/admin/closings/corte-26', DETAIL);
+
+    expect(app.text).not.toContain('Precios distintos');
+  });
+
   it('dice quién abrió, quién cerró, cuánto se cobró y si cuadró', async () => {
     const app = await AppHost.open('/administrar/cortes', OWNER);
     await app.answer('GET', '/api/admin/closings', DECEMBER);

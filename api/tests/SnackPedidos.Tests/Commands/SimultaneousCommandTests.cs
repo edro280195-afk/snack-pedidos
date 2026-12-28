@@ -1,4 +1,7 @@
+using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Commands;
+using SnackPedidos.Domain.Access;
+using SnackPedidos.Domain.Platform;
 using SnackPedidos.Tests.Support;
 
 namespace SnackPedidos.Tests.Commands;
@@ -57,6 +60,56 @@ public sealed class SimultaneousCommandTests(ApiHost api) : IClassFixture<ApiHos
 
         Assert.Single(codes, code => code is null);
         Assert.Equal(5, codes.Count(code => code == "day_already_open"));
+    }
+
+    /// <summary>La tableta que regresa de estar sin internet manda todo junto, y mientras tanto la otra caja sigue cobrando.</summary>
+    [Fact]
+    public async Task Un_lote_de_cien_ventas_deja_pasar_a_la_otra_caja()
+    {
+        using var store = await TestStore.CreateAsync(api);
+        var batch = Enumerable.Range(0, CommandProcessor.MaxCommands)
+            .Select(_ => TestTablet.Command(store.CashierId, "order.create", store.NewOrder(Guid.CreateVersion7())))
+            .ToArray();
+        var sending = store.Counter.SendAsync(batch);
+        var others = new List<long>();
+        while (!sending.IsCompleted)
+        {
+            var other = await store.Counter.SendAsync(TestTablet.Command(store.CashierId, "order.create", store.NewOrder(Guid.CreateVersion7())));
+            others.Add(other.Results[0].Revision!.Value);
+        }
+
+        var sent = await sending;
+        Assert.Equal(batch.Select(command => command.CommandId), sent.Results.Select(result => result.CommandId));
+        Assert.All(sent.Results, result => Assert.Equal(CommandStatus.Applied, result.Status));
+        Assert.Contains(others, revision => revision > sent.Results[0].Revision && revision < sent.Results[^1].Revision);
+
+        var repeated = await store.Counter.SendAsync(batch);
+        Assert.All(repeated.Results, result => Assert.Equal(CommandStatus.Duplicate, result.Status));
+        Assert.Equal(sent.Results.Select(result => result.Folio), repeated.Results.Select(result => result.Folio));
+    }
+
+    /// <summary>Anotar que la tableta sigue viva nunca detiene lo que está pidiendo.</summary>
+    [Fact]
+    public async Task Las_peticiones_de_una_tableta_no_se_esperan_entre_si()
+    {
+        using var store = await TestStore.CreateAsync(api);
+        await store.EditAsync(async db =>
+        {
+            var longAgo = DateTimeOffset.UtcNow.AddHours(-1);
+            await db.Set<Device>().ExecuteUpdateAsync(set => set.SetProperty(device => device.LastSeenAt, longAgo));
+            await db.Set<UserSession>().ExecuteUpdateAsync(set => set.SetProperty(session => session.ExpiresAt, DateTimeOffset.UtcNow.AddHours(1)));
+        });
+
+        // Otra petición se quedó a medias con las dos filas apartadas.
+        var answered = false;
+        await store.EditAsync(async db =>
+        {
+            await db.Set<Device>().ExecuteUpdateAsync(set => set.SetProperty(device => device.Name, device => device.Name));
+            await db.Set<UserSession>().ExecuteUpdateAsync(set => set.SetProperty(session => session.Method, session => session.Method));
+            var asking = store.Counter.StateAsync();
+            answered = await Task.WhenAny(asking, Task.Delay(TimeSpan.FromSeconds(8), TestContext.Current.CancellationToken)) == asking;
+        });
+        Assert.True(answered, "La tableta se quedó esperando a que otra petición suya terminara");
     }
 
     private static Task<T[]> AtOnceAsync<T>(int count, Func<int, Task<T>> run) =>

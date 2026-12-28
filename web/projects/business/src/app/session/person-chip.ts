@@ -25,6 +25,10 @@ import { Session } from './session';
 
     strong {
       display: block;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       font-size: 17px;
       font-weight: 800;
     }
@@ -37,6 +41,10 @@ import { Session } from './session';
     @media (max-width: 599px) {
       button {
         padding: 0 12px;
+      }
+
+      strong {
+        max-width: clamp(88px, 28vw, 160px);
       }
 
       small {

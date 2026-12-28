@@ -53,10 +53,11 @@ export class Notices {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { role: 'status' },
   styles: `
+    /* Sobre la barra de arriba: abajo están los productos y el cobro. Lo que tapa se puede tocar, menos "Deshacer". */
     div {
       position: fixed;
-      left: 50%;
-      bottom: calc(96px + env(safe-area-inset-bottom));
+      top: calc(8px + env(safe-area-inset-top));
+      right: 16px;
       z-index: 10;
       display: flex;
       align-items: center;
@@ -69,7 +70,7 @@ export class Notices {
       background: var(--limon);
       box-shadow: 0 8px 24px var(--sombra);
       font-weight: 800;
-      transform: translateX(-50%);
+      pointer-events: none;
     }
 
     .warning {
@@ -84,13 +85,7 @@ export class Notices {
       min-height: 48px;
       margin-left: 8px;
       background: var(--blanco);
-    }
-
-    /* En celular, arriba del menú y del botón principal. */
-    @media (max-width: 899px) {
-      div {
-        bottom: calc(176px + env(safe-area-inset-bottom));
-      }
+      pointer-events: auto;
     }
   `,
   template: `

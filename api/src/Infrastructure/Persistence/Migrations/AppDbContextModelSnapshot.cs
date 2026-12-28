@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228051859_PlanAndPlatform";
+    public override string LastMigrationId => "20261228154654_MenuPrice";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1456,6 +1456,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("done_changed_at");
 
+                b.Property<decimal?>("MenuPrice")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("numeric(10,2)")
+                    .HasColumnName("menu_price");
+
                 b.Property<Guid>("OrderId")
                     .HasColumnType("uuid")
                     .HasColumnName("order_id");
@@ -1520,6 +1525,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("order_item", t =>
                     {
+                        t.HasCheckConstraint("ck_order_item_menu_price_positive", "menu_price >= 0");
+
                         t.HasCheckConstraint("ck_order_item_request_state", "request_state IN ('none', 'pending', 'accepted', 'rejected')");
 
                         t.HasCheckConstraint("ck_order_item_source", "source IN ('counter', 'customer')");

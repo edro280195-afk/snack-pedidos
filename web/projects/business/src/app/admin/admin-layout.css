@@ -11,8 +11,14 @@ nav {
   flex-direction: column;
   gap: 8px;
   height: 100dvh;
-  padding: 24px 16px;
+  padding: 24px 16px 104px;
+  overflow-y: auto;
   background: var(--agua);
+}
+
+nav p,
+nav a {
+  flex: none;
 }
 
 p {
@@ -55,6 +61,7 @@ a,
   bottom: 24px;
   left: 16px;
   width: 208px;
+  background: var(--agua);
 }
 
 .active {
@@ -70,6 +77,28 @@ main {
   width: 100%;
   max-width: 1000px;
   padding: 32px 32px 132px;
+}
+
+/* En una laptop bajita caben todas las secciones sin recorrer la barra. */
+@media (min-width: 900px) and (max-height: 779px) {
+  nav {
+    gap: 2px;
+    padding: 14px 16px 76px;
+  }
+
+  p {
+    margin-bottom: 8px;
+    font-size: 22px;
+  }
+
+  nav a {
+    min-height: 48px;
+  }
+
+  .home {
+    bottom: 12px;
+    min-height: 48px;
+  }
 }
 
 @media (max-width: 899px) {
@@ -89,6 +118,7 @@ main {
     flex-direction: row;
     gap: 4px;
     height: auto;
+    overflow: visible;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
   }
 
@@ -96,6 +126,7 @@ main {
   .more {
     display: flex;
     flex: 1;
+    min-width: 0;
     flex-direction: column;
     justify-content: center;
     gap: 2px;

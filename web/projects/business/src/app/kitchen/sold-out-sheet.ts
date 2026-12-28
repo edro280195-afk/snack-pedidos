@@ -1,8 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
 import { Product, Sheet } from 'shared';
+import { readProblem } from '../api/problem';
 import { ItemPhoto } from '../shop/item-photo';
 import { ShopStore } from '../shop/shop-store';
-import { Action } from '../ui/action';
 import { ProblemNote } from '../ui/problem-note';
 
 /** Cocina es quien primero sabe que algo se acabó. */
@@ -52,7 +59,7 @@ import { ProblemNote } from '../ui/problem-note';
   template: `
     <al-sheet [wide]="true" heading="¿Qué se acabó?" (closed)="closed.emit()">
       <p>Toca lo que se acabó. Tócalo otra vez cuando ya haya.</p>
-      <app-problem-note [message]="action.problem()" />
+      <app-problem-note [message]="problem()" />
       <ul>
         @for (product of products(); track product.id) {
           <li>
@@ -78,7 +85,7 @@ export class SoldOutSheet {
   readonly closed = output();
 
   private readonly shop = inject(ShopStore);
-  protected readonly action = new Action();
+  protected readonly problem = signal<string | null>(null);
 
   /** En el orden del menú, para encontrarlos donde siempre. */
   protected readonly products = computed(() => {
@@ -88,12 +95,22 @@ export class SoldOutSheet {
     );
   });
 
-  protected async toggle(product: Product): Promise<void> {
-    await this.action.run(async () => {
+  /** Cada toque cuenta, aunque el anterior todavía se esté guardando: se mandan en orden. */
+  protected async toggle({ id }: Product): Promise<void> {
+    // Como está ahora, no como estaba al pintarse el botón.
+    const product = this.products().find((one) => one.id === id);
+    if (!product) {
+      return;
+    }
+
+    this.problem.set(null);
+    try {
       await this.shop.send({
         type: 'product.setAvailable',
-        payload: { productId: product.id, available: !product.available },
+        payload: { productId: id, available: !product.available },
       });
-    });
+    } catch (error: unknown) {
+      this.problem.set(readProblem(error).message);
+    }
   }
 }

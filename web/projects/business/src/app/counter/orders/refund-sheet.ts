@@ -2,12 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
-import { formatMoney, Order, OrderNumberPipe, Sheet } from 'shared';
+import { formatMoney, Order, orderNumber, OrderNumberPipe, Sheet } from 'shared';
 import { Change, ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
@@ -112,6 +114,26 @@ export class RefundSheet {
       })),
     ];
   });
+
+  constructor() {
+    // Otra persona ya lo devolvió, o la transferencia nunca cayó.
+    effect(() => {
+      if (this.amount() > 0 || this.action.busy()) {
+        return;
+      }
+
+      const order = this.order();
+      untracked(() => {
+        const refunded = (order.payments ?? []).some((payment) => payment.kind === 'refund');
+        this.notices.warn(
+          refunded
+            ? `El dinero del pedido ${orderNumber(order)} ya se devolvió`
+            : `No hay nada que devolver del pedido ${orderNumber(order)}`,
+        );
+        this.closed.emit();
+      });
+    });
+  }
 
   protected close(): void {
     if (!this.action.busy()) {

@@ -15,6 +15,12 @@ public sealed class OrderItem : BusinessEntity
     /// <summary>Precio con opciones incluidas, copiado al pedir. No cambia con el menú.</summary>
     public decimal UnitPrice { get; set; }
 
+    /// <summary>
+    /// Lo que costaba en el menú al registrarlo, solo si se cobró otro precio: la tableta pudo venderlo sin internet antes
+    /// de enterarse del cambio. Se acepta, porque la venta ya ocurrió, y se ve en el corte.
+    /// </summary>
+    public decimal? MenuPrice { get; set; }
+
     public ItemSource Source { get; set; }
     public bool AddedLater { get; set; }
     public DateTimeOffset? ChangedAt { get; set; }

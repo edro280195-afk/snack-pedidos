@@ -1,6 +1,7 @@
 /* Pestañas de una sección. En celular se recorren de lado. */
 .tabbed {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 

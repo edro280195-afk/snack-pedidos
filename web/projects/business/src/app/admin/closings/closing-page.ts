@@ -59,6 +59,10 @@ export class ClosingPage {
           from: payment.orderDate && dayLabel({ labelDate: payment.orderDate, sequence: 1 }),
           method: METHOD_NAMES[payment.method],
         })),
+        prices: day.prices.map((price) => ({
+          ...price,
+          order: `${orderNumber(price)} ${price.customerName ?? ''}`.trim(),
+        })),
         unconfirmed: [day.opened, day.closed, ...day.movements, ...day.payments].filter(
           (step) => step && !step.signedIn,
         ).length,

@@ -15,6 +15,7 @@ export const REJECTIONS = {
   balances_pending: 'Hay dinero por cobrar o devolver',
   transfers_pending: 'Hay transferencias por revisar',
   difference_reason_missing: 'Falta el motivo de la diferencia',
+  not_enough_cash: 'En la caja no hay tanto dinero',
   left_more_than_counted: 'No puedes dejar más de lo que contaste',
 
   order_not_found: 'No encontramos ese pedido',

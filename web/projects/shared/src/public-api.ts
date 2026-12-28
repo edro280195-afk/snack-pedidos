@@ -43,7 +43,7 @@ export type { DayTotals } from './lib/sales/cash-rules';
 export { COMMAND_RULES } from './lib/sales/commands';
 export type * from './lib/sales/commands';
 export { dayLabel, localDate } from './lib/sales/day-label';
-export { expectedForDay, findCloseBlocker } from './lib/sales/day-rules';
+export { expectedForDay, findCloseBlocker, hasCashFor } from './lib/sales/day-rules';
 export { mergeChanges } from './lib/sales/merge-changes';
 export {
   isPositiveAmount,
