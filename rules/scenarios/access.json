@@ -1,7 +1,10 @@
 [
   {
     "name": "Quien trabaja en cocina no cobra ni cancela",
-    "setup": ["day", "order"],
+    "setup": [
+      "day",
+      "order"
+    ],
     "steps": [
       {
         "at": "20:02:00",
@@ -50,7 +53,9 @@
   },
   {
     "name": "Quien trabaja en cocina no hace el corte",
-    "setup": ["day"],
+    "setup": [
+      "day"
+    ],
     "steps": [
       {
         "at": "20:02:00",
@@ -154,7 +159,9 @@
   },
   {
     "name": "El motivo se puede escribir completo al elegir Otro",
-    "setup": ["day"],
+    "setup": [
+      "day"
+    ],
     "steps": [
       {
         "at": "20:02:00",
@@ -179,7 +186,10 @@
   },
   {
     "name": "Desde la pantalla de cocina no se vende, ni siendo el dueño",
-    "setup": ["day", "order"],
+    "setup": [
+      "day",
+      "order"
+    ],
     "steps": [
       {
         "at": "20:02:00",
@@ -226,7 +236,10 @@
   },
   {
     "name": "El mostrador también puede marcar, por si cocina se queda sin pantalla",
-    "setup": ["day", "order"],
+    "setup": [
+      "day",
+      "order"
+    ],
     "steps": [
       {
         "at": "20:05:00",
@@ -380,6 +393,144 @@
         {
           "id": "@cook",
           "checkedInAt": "20:01:00"
+        },
+        {
+          "id": "@helper"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Si se le olvidó su salida, puede volver a entrar",
+    "setup": [],
+    "steps": [
+      {
+        "at": "16:00:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "attendance.mark",
+        "payload": {
+          "attendanceId": "@t1",
+          "kind": "in"
+        }
+      },
+      {
+        "at": "2026-12-21T07:59:59Z",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "attendance.mark",
+        "payload": {
+          "attendanceId": "@t2",
+          "kind": "in"
+        },
+        "expect": "already_checked_in"
+      },
+      {
+        "at": "2026-12-21T08:00:00Z",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "attendance.mark",
+        "payload": {
+          "attendanceId": "@t1",
+          "kind": "out"
+        },
+        "expect": "not_checked_in"
+      },
+      {
+        "at": "2026-12-21T16:00:00Z",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "attendance.mark",
+        "payload": {
+          "attendanceId": "@t2",
+          "kind": "in"
+        }
+      },
+      {
+        "at": "2026-12-21T16:05:00Z",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "attendance.mark",
+        "payload": {
+          "attendanceId": "@t3",
+          "kind": "in"
+        },
+        "expect": "already_checked_in"
+      }
+    ],
+    "then": {
+      "people": [
+        {
+          "id": "@owner"
+        },
+        {
+          "id": "@manager"
+        },
+        {
+          "id": "@cashier",
+          "checkedInAt": null
+        },
+        {
+          "id": "@cook",
+          "checkedInAt": "2026-12-21T16:00:00Z"
+        },
+        {
+          "id": "@helper"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Un turno que cruza la medianoche termina con su salida",
+    "setup": [],
+    "steps": [
+      {
+        "at": "23:00:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "attendance.mark",
+        "payload": {
+          "attendanceId": "@t1",
+          "kind": "in"
+        }
+      },
+      {
+        "at": "2026-12-21T07:30:00Z",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "attendance.mark",
+        "payload": {
+          "attendanceId": "@t1",
+          "kind": "out",
+          "offline": true
+        }
+      },
+      {
+        "at": "2026-12-21T07:30:30Z",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "attendance.mark",
+        "payload": {
+          "attendanceId": "@t1",
+          "kind": "out"
+        },
+        "expect": "not_checked_in"
+      }
+    ],
+    "then": {
+      "people": [
+        {
+          "id": "@owner"
+        },
+        {
+          "id": "@manager"
+        },
+        {
+          "id": "@cashier"
+        },
+        {
+          "id": "@cook",
+          "checkedInAt": null
         },
         {
           "id": "@helper"

@@ -343,9 +343,10 @@ Funciona en tableta, computadora y celular. Requiere internet.
 | **Hoy** | Venta del día, pedidos abiertos, insumos por revisar y quién está trabajando |
 | **Menú** | Categorías, productos, opciones, precios, orden y fotos (sección 6) |
 | **Insumos** | Cuatro pestañas: Existencias, Cantidades, Compras y Proveedores (sección 7) |
-| **Personal** | Personas, permisos, PIN, horarios y asistencias (sección 8) |
+| **Personal** | Tres pestañas: Personas, Turnos y Asistencias (sección 8). El encargado ve las dos últimas |
+| **Horario** | Días y horas en que abre el negocio, y días especiales (sección 8) |
 | **Reportes** | Ventas, cortes y tiempos (sección 15) |
-| **Ajustes** | Negocio, horario, logo, pantallas vinculadas, avisos, permisos opcionales y plan |
+| **Ajustes** | Negocio, logo, pantallas vinculadas, avisos, permisos opcionales y plan |
 
 ---
 
@@ -510,11 +511,34 @@ Se puede contar en la unidad de compra: "2 bolsas y media" en lugar de 12,500 g.
 ## 8. Personal y horarios
 
 - **Persona:** nombre, foto o color, permiso, usuario opcional, PIN opcional y activa o no. No se borra; se desactiva, para conservar su historial.
-- **Horario del negocio:** días y horas, incluso si cierra después de medianoche, y días especiales. Se muestra en la página del cliente. No abre ni cierra la caja.
-- **Horario del personal:** turnos por semana. Se puede copiar la semana anterior.
-- **Entrada y salida:** la persona toca su nombre y su PIN en cualquier tableta vinculada.
-- El dueño puede corregir una asistencia; queda registrado quién la cambió y el valor anterior.
-- El reporte muestra horas por persona. **No calcula nómina.**
+
+### Horario del negocio
+
+- Días y horas, incluso si cierra después de medianoche. Un día puede tener varios horarios (mañana y noche), y la misma hora de abrir y cerrar quiere decir 24 horas. Se copia a otros días con un toque.
+- **Día especial:** un festivo, un evento o unas vacaciones. Ese día no abre, o abre a otra hora, y le gana al horario de la semana.
+- Se muestra en la página del cliente: "Abierto hasta la 1:00 a.m." o "Abre mañana a las 5:00 p.m.", y al tocarlo, los siete días que siguen. Siempre con la hora de la tienda, aunque el celular esté en otra ciudad. Si el negocio no lo ha puesto, no aparece nada.
+- **Solo informa:** no abre ni cierra la caja, ni impide vender.
+
+### Turnos
+
+- Se ven por semana, de lunes a domingo. Un turno se pone en varios días a la vez, y puede terminar al día siguiente.
+- "Copiar la semana anterior" sale cuando la semana está vacía. No copia los de quien ya no trabaja ahí.
+- Dos turnos de la misma persona no se pueden encimar.
+- "Compartir" manda la semana como texto con el menú del teléfono.
+
+### Entrada y salida
+
+- En "Entrada y salida", desde "¿Quién eres?" o Inicio, la persona toca su nombre y pone su PIN, o su contraseña si no tiene PIN. **No cambia a quien está usando la tableta.** La hora la pone el servidor.
+- La salida dice cuánto trabajó: "Trabajaste 8 h 30 min".
+- **Las horas se cuentan entre los minutos que se ven en pantalla**, así la suma sale igual que a mano. El tiempo es el real: un turno que cruza la medianoche o un cambio de horario suma bien. Las horas pertenecen al día en que se entró.
+- **Si olvidó su salida:** a las 16 horas deja de contar como que está trabajando y puede entrar otra vez. Esa asistencia dice "Falta la salida" y no suma horas hasta que el dueño la corrija.
+- **Sin internet**, solo en la app instalada y para quien ya usó su PIN en esa tableta. Al volver se envía sola y aparece como "Sin confirmar", porque el PIN lo revisó la tableta y no el servidor.
+
+### Correcciones
+
+- Solo el dueño, con su contraseña: cambia las horas, agrega una asistencia que faltó o la quita.
+- **Cada corrección guarda quién, cuándo y cómo estaba antes.** Una segunda no borra la primera. La base de datos no le permite a la app borrar asistencias ni cambiar sus correcciones: lo que se quita deja de sumar, pero se conserva.
+- El reporte muestra las horas de cada persona en la semana, junto a las de sus turnos. **No calcula nómina.**
 
 ---
 
@@ -724,7 +748,8 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `business_hours` | `weekday`, `opens_at`, `closes_at`, `closes_next_day` |
 | `special_day` | `date`, `closed`, `opens_at`, `closes_at`, `closes_next_day` |
 | `staff_shift` | `staff_member_id`, `starts_at`, `ends_at` |
-| `attendance` | `staff_member_id`, `check_in_at`, `check_out_at`, `corrected_by`, `previous_value` |
+| `attendance` | `staff_member_id`, `check_in_at`, `check_out_at`, `check_in_confirmed`, `check_out_confirmed`, `missing_check_out`, `removed_at` |
+| `attendance_correction` | `attendance_id`, `kind` (`added`, `changed`, `removed`), `corrected_by`, `corrected_at`, `previous_check_in_at`, `previous_check_out_at`. Solo se agregan |
 
 ### Clientes y sincronización
 
@@ -789,7 +814,7 @@ Todo cambio de pedido o de caja viaja así:
 | `payment.add` | `orderId`, `paymentId`, `kind`, `method`, `amount`, `tendered`, `verified` | El monto no es mayor que cero, pasa de lo que falta cobrar o devolver, o lo recibido no alcanza |
 | `payment.verify` | `paymentId`, `received` | No es transferencia pendiente |
 | `product.setAvailable` | `productId`, `available` | El producto está inactivo |
-| `attendance.mark` | `attendanceId`, `kind` | Ya hay una entrada abierta, o no hay entrada que cerrar |
+| `attendance.mark` | `attendanceId`, `kind`, `offline` | Ya hay una entrada abierta, o no hay entrada que cerrar. Con `offline` se acepta sin sesión y queda sin confirmar |
 
 Cada elemento de `items[]` lleva `itemId`, `productId`, `optionIds` y `unitPrice`; cada uno de `payments[]`, lo mismo que `payment.add` sin `orderId` ni `kind`; y cada uno de `counts[]`, `denomination`, `quantity` y `attempt` (1 o 2; vale el último). La `purchase` lleva `purchaseId`, `supplierId` y `lines[]` con `supplyId`, `quantity` y `price`. El `publicToken` lo genera la tableta con 128 bits aleatorios, para poder mostrar el QR sin internet.
 
@@ -806,7 +831,7 @@ Reglas de aplicación:
 - El equipo corrige `occurredAt` con la diferencia entre su reloj y el del servidor, medida en cada `ping`. Una hora futura se guarda como la de ahora.
 - Los movimientos de insumos, avisos e historial salen del comando, en la misma transacción. Ninguna pantalla los envía por separado.
 - **Desde dónde.** El mostrador puede mandar todos. Cocina, solo `item.setDone`, `item.ackCancel`, `request.resolve`, `product.setAvailable` y `attendance.mark`. Administración, los dos últimos. La tele, ninguno.
-- **Quién.** Basta la credencial del equipo para mandar el lote; el permiso de `staffMemberId` se revisa en cada comando. Lo que pasa de tomar pedidos, cobrar o preparar (como abrir caja, hacer el corte o devolver dinero) exige además que esa persona tuviera su sesión abierta en ese equipo a esa hora. Registrar la entrada o la salida también. Por eso las sesiones terminadas se conservan 7 días.
+- **Quién.** Basta la credencial del equipo para mandar el lote; el permiso de `staffMemberId` se revisa en cada comando. Lo que pasa de tomar pedidos, cobrar o preparar (como abrir caja, hacer el corte o devolver dinero) exige además que esa persona tuviera su sesión abierta en ese equipo a esa hora. Registrar la entrada o la salida también, o haber puesto su PIN o contraseña en ese momento; si la tableta no tenía internet se acepta y queda sin confirmar. Por eso las sesiones terminadas se conservan 7 días.
 - Lo que alguien hizo antes de perder el acceso se acepta aunque llegue después.
 
 ### Endpoints
@@ -827,6 +852,7 @@ Reglas de aplicación:
 | `GET /api/device/snapshot` | Negocio, menú, personas, día abierto, sus pedidos y los avisos de insumos |
 | `GET /api/device/changes?since={revision}` | Lo que cambió desde esa revisión |
 | `POST /api/device/commands` | Hasta 100 comandos |
+| `POST /api/device/attendance` | Entrada o salida con PIN o contraseña. Por dentro es `attendance.mark`, con su `commandId` |
 | `GET /api/device/orders/{id}/history` | Qué se le hizo a un pedido, quién y desde qué pantalla. Solo para el mostrador |
 | `POST /api/device/connectivity` | Cortes de conexión registrados |
 | `GET /api/admin/catalog` | Todo el menú, incluido lo que ya no se ofrece |
@@ -845,7 +871,10 @@ Reglas de aplicación:
 | `POST`, `PUT /api/admin/suppliers` | Proveedores |
 | `PUT`, `DELETE /api/admin/shopping-list/{insumo}` | Lista de compras |
 | `GET`, `POST /api/admin/purchases` | Compras anteriores; registra una pagada aparte |
-| `/api/admin/staff`, `/shifts`, `/attendance`, `/hours` | Personal y horarios |
+| `/api/admin/staff` | Personas, permisos y PIN |
+| `GET /api/admin/attendance?week=`; `POST`, `PUT`, `DELETE /api/admin/attendance` | Horas de una semana; el dueño agrega, corrige o quita |
+| `GET /api/admin/shifts?week=`; `POST`, `PUT`, `DELETE /api/admin/shifts`; `POST /api/admin/shifts/copy` | Turnos de una semana; copia los de la anterior |
+| `GET /api/admin/hours`; `PUT /api/admin/hours/week`; `PUT`, `DELETE /api/admin/hours/special-days/{fecha}` | Horario del negocio y días especiales |
 | `/api/admin/devices` | Ver, aprobar y desvincular pantallas |
 | `GET /api/admin/closings?month=2026-12` | Cortes de un mes, el día abierto y los meses vecinos que sí tienen cortes |
 | `GET /api/admin/closings/{id}` | Un corte completo: quién, cuánto, cuándo y desde qué tableta |
@@ -855,6 +884,7 @@ Reglas de aplicación:
 | `POST /api/public/{negocio}/orders/{token}/requests` | Pide agregar un producto |
 | `POST`, `DELETE /api/public/{negocio}/orders/{token}/push` | Activa los avisos, o los quita y borra lo de ese teléfono |
 | `POST /api/public/{negocio}/orders/{token}/install` | Código de un solo uso para unir Safari con el icono |
+| `GET /api/public/{negocio}/hours` | Qué falta por abrir y los siete días que siguen. Vacío si no hay horario |
 | `GET /api/public/{negocio}/manifest` | Datos para agregar a inicio en iPhone |
 | `POST /api/public/{negocio}/visitor` | El icono canjea su código |
 | `GET /api/public/{negocio}/latest` | El último pedido que siguió ese teléfono en esa tienda |
@@ -962,7 +992,7 @@ Por día de venta, semana, mes y toda la prueba.
 | Lo más vendido | Los 5 productos con más unidades |
 | Cancelaciones y merma | Por motivo y por persona |
 | Insumos | Usado estimado contra contado |
-| Horas del personal | Suma de asistencias |
+| Horas del personal | Suma de asistencias con entrada y salida, sin las que se quitaron |
 | Avisos | Enviados y fallidos |
 | Tiempo sin internet | Suma de los cortes del mostrador |
 
@@ -1146,6 +1176,8 @@ Sección 7.
 
 ### Fase 9. Personal y horarios
 Sección 8.
+- Turnos, entrada y salida con y sin internet, correcciones, horario del negocio y su lugar en la página del cliente.
+- La sección "Hoy", con quién está trabajando, llega con los reportes en la Fase 11.
 
 **Listo cuando:** un turno que cruza la medianoche suma bien sus horas y una corrección conserva el valor anterior.
 

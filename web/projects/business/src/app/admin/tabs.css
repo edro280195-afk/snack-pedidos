@@ -1,0 +1,40 @@
+/* Pestañas de una sección. En celular se recorren de lado. */
+.tabbed {
+  display: grid;
+  gap: 16px;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 4px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs a {
+  flex: none;
+  padding: 0 20px;
+}
+
+.tabs .active {
+  background: var(--tinta);
+  color: var(--blanco);
+}
+
+@media (max-width: 599px) {
+  .tabs {
+    gap: 6px;
+  }
+
+  .tabs a {
+    padding: 0 14px;
+  }
+}
+
+@media (max-width: 359px) {
+  .tabs a {
+    padding: 0 11px;
+  }
+}

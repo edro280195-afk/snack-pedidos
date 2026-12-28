@@ -22,6 +22,7 @@ import {
   ProductPhoto,
 } from 'shared';
 import { AddMore } from '../add-more/add-more';
+import { StoreHours } from '../hours/store-hours';
 import { NoticeCard } from '../notices/notice-card';
 import { NoticePage } from '../notice-page/notice-page';
 import { headlineOf, hintOf, paymentOf, stepsOf } from './headline';
@@ -41,6 +42,7 @@ import { ReadyAlert } from './ready-alert';
     OrderNumberPipe,
     ProductPhoto,
     RouterLink,
+    StoreHours,
   ],
   providers: [OrderStore, ReadyAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,

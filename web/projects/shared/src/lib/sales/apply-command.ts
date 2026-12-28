@@ -1,4 +1,5 @@
 import { DeviceRole } from '../access/roles';
+import { workingSince } from './attendance-rules';
 import { Command, COMMAND_RULES, CommandPayloads, ItemPayload, PaymentPayload } from './commands';
 import { closeDay, moveCash, openDay } from './day-rules';
 import {
@@ -258,10 +259,11 @@ function markAttendance(
   kind: 'in' | 'out',
   at: string,
 ): Checked<ShopState> {
-  if (kind === 'in' && person.checkedInAt !== null) {
+  const working = workingSince(person.checkedInAt, Date.parse(at)) !== null;
+  if (kind === 'in' && working) {
     return 'already_checked_in';
   }
-  if (kind === 'out' && person.checkedInAt === null) {
+  if (kind === 'out' && !working) {
     return 'not_checked_in';
   }
   const marked: Person = { ...person, checkedInAt: kind === 'in' ? at : null };

@@ -14,10 +14,6 @@ import { StaffEdit } from './staff-edit';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   template: `
-    <header>
-      <h1>Personal</h1>
-    </header>
-
     @if (staff.error()) {
       <p>No pudimos cargar tu personal.</p>
       <button type="button" class="button" (click)="staff.reload()">Reintentar</button>

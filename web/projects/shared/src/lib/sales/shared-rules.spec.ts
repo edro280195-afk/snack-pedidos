@@ -4,7 +4,9 @@ import offline from '../../../../../../rules/offline.json';
 import options from '../../../../../../rules/options.json';
 import prices from '../../../../../../rules/prices.json';
 import rejections from '../../../../../../rules/rejections.json';
+import workedTime from '../../../../../../rules/worked-time.json';
 import { OFFLINE_PERMISSIONS } from '../access/offline-permissions';
+import { workedMinutes } from './attendance-rules';
 import { CountedPayment, expectedTotals } from './cash-rules';
 import { COMMAND_RULES } from './commands';
 import { unitPrice } from './money';
@@ -39,6 +41,10 @@ describe('Reglas que la API calcula igual', () => {
 
   it.each(options)('Opción: $expected', ({ name, kind, expected }) => {
     expect(optionLabel({ name, kind: kind as OptionGroupKind })).toBe(expected);
+  });
+
+  it.each(workedTime)('Horas: $name', ({ from, to, minutes }) => {
+    expect(workedMinutes(from, to)).toBe(minutes);
   });
 
   it('los motivos de rechazo dicen lo mismo', () => {

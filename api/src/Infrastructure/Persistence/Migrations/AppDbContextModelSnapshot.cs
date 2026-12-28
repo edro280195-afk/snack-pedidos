@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227200600_Supplies";
+    public override string LastMigrationId => "20261228040750_Schedules";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1718,17 +1718,25 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("check_in_at");
 
+                b.Property<bool>("CheckInConfirmed")
+                    .HasColumnType("boolean")
+                    .HasColumnName("check_in_confirmed");
+
                 b.Property<DateTimeOffset?>("CheckOutAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("check_out_at");
 
-                b.Property<Guid?>("CorrectedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("corrected_by");
+                b.Property<bool?>("CheckOutConfirmed")
+                    .HasColumnType("boolean")
+                    .HasColumnName("check_out_confirmed");
 
-                b.Property<string>("PreviousValue")
-                    .HasColumnType("jsonb")
-                    .HasColumnName("previous_value");
+                b.Property<bool>("MissingCheckOut")
+                    .HasColumnType("boolean")
+                    .HasColumnName("missing_check_out");
+
+                b.Property<DateTimeOffset?>("RemovedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("removed_at");
 
                 b.Property<Guid>("StaffMemberId")
                     .HasColumnType("uuid")
@@ -1737,8 +1745,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_attendance");
 
-                b.HasIndex("BusinessId", "CorrectedBy")
-                    .HasDatabaseName("ix_attendance_business_id_corrected_by");
+                b.HasAlternateKey("BusinessId", "Id")
+                    .HasName("ak_attendance_business_id_id");
+
+                b.HasIndex("BusinessId", "CheckInAt")
+                    .HasDatabaseName("ix_attendance_business_id_check_in_at");
 
                 b.HasIndex("BusinessId", "StaffMemberId", "CheckInAt")
                     .HasDatabaseName("ix_attendance_business_id_staff_member_id_check_in_at");
@@ -1746,11 +1757,66 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex(new[] { "BusinessId", "StaffMemberId" }, "ix_attendance_only_one_open")
                     .IsUnique()
                     .HasDatabaseName("ix_attendance_only_one_open")
-                    .HasFilter("check_out_at IS NULL");
+                    .HasFilter("check_out_at IS NULL AND NOT missing_check_out AND removed_at IS NULL");
 
                 b.ToTable("attendance", t =>
                     {
+                        t.HasCheckConstraint("ck_attendance_check_out", "(check_out_at IS NULL) = (check_out_confirmed IS NULL)");
+
+                        t.HasCheckConstraint("ck_attendance_missing", "NOT missing_check_out OR check_out_at IS NULL");
+
                         t.HasCheckConstraint("ck_attendance_order", "check_out_at IS NULL OR check_out_at >= check_in_at");
+                    });
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Schedules.AttendanceCorrection", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AttendanceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("attendance_id");
+
+                b.Property<Guid>("BusinessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("business_id");
+
+                b.Property<DateTimeOffset>("CorrectedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("corrected_at");
+
+                b.Property<Guid>("CorrectedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("corrected_by");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<DateTimeOffset?>("PreviousCheckInAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("previous_check_in_at");
+
+                b.Property<DateTimeOffset?>("PreviousCheckOutAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("previous_check_out_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_attendance_correction");
+
+                b.HasIndex("BusinessId", "CorrectedBy")
+                    .HasDatabaseName("ix_attendance_correction_business_id_corrected_by");
+
+                b.HasIndex("BusinessId", "AttendanceId", "CorrectedAt")
+                    .HasDatabaseName("ix_attendance_correction_business_id_attendance_id_corrected_at");
+
+                b.ToTable("attendance_correction", t =>
+                    {
+                        t.HasCheckConstraint("ck_attendance_correction_kind", "kind IN ('added', 'changed', 'removed')");
                     });
             });
 
@@ -1784,8 +1850,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_business_hours");
 
-                b.HasIndex("BusinessId")
-                    .HasDatabaseName("ix_business_hours_business_id");
+                b.HasIndex("BusinessId", "Weekday", "OpensAt")
+                    .IsUnique()
+                    .HasDatabaseName("ix_business_hours_business_id_weekday_opens_at");
 
                 b.ToTable("business_hours", t =>
                     {
@@ -1831,7 +1898,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_special_day_business_id_date");
 
-                b.ToTable("special_day");
+                b.ToTable("special_day", t =>
+                    {
+                        t.HasCheckConstraint("ck_special_day_hours", "closed = (opens_at IS NULL) AND closed = (closes_at IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Schedules.StaffShift", b =>
@@ -1862,6 +1932,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("BusinessId", "StaffMemberId")
                     .HasDatabaseName("ix_staff_shift_business_id_staff_member_id");
+
+                b.HasIndex("BusinessId", "StartsAt")
+                    .HasDatabaseName("ix_staff_shift_business_id_starts_at");
 
                 b.ToTable("staff_shift", t =>
                     {
@@ -3003,18 +3076,37 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasOne("SnackPedidos.Domain.Platform.StaffMember", null)
                     .WithMany()
-                    .HasForeignKey("BusinessId", "CorrectedBy")
-                    .HasPrincipalKey("BusinessId", "Id")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_attendance_staff_member_business_id_corrected_by");
-
-                b.HasOne("SnackPedidos.Domain.Platform.StaffMember", null)
-                    .WithMany()
                     .HasForeignKey("BusinessId", "StaffMemberId")
                     .HasPrincipalKey("BusinessId", "Id")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_attendance_staff_member_business_id_staff_member_id");
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Schedules.AttendanceCorrection", b =>
+            {
+                b.HasOne("SnackPedidos.Domain.Platform.Business", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_attendance_correction_business_business_id");
+
+                b.HasOne("SnackPedidos.Domain.Schedules.Attendance", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "AttendanceId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_attendance_correction_attendance_business_id_attendance_id");
+
+                b.HasOne("SnackPedidos.Domain.Platform.StaffMember", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "CorrectedBy")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_attendance_correction_staff_member_business_id_corrected_by");
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Schedules.BusinessHours", b =>

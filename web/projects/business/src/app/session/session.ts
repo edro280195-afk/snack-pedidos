@@ -292,7 +292,7 @@ export class Session {
   }
 
   /** En la app instalada, que no haya internet no detiene a nadie en una tableta ya vinculada. */
-  private canGoOnWithout(error: unknown): boolean {
+  canGoOnWithout(error: unknown): boolean {
     return (
       this.safe !== null &&
       this.device() !== null &&
@@ -301,7 +301,8 @@ export class Session {
     );
   }
 
-  private patience(): { readonly timeout?: number } {
+  /** Con cuánta calma se espera a la API. Si aquí se puede seguir sin ella, poca. */
+  patience(): { readonly timeout?: number } {
     return this.safe === null ? {} : { timeout: PATIENCE_MS };
   }
 

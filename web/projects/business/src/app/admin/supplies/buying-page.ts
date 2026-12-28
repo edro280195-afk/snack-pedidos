@@ -14,6 +14,7 @@ import { PurchaseDraft, PurchaseForm } from '../../supplies/purchase-form';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
+import { shareText } from '../../ui/share-text';
 import { PurchaseHistory } from './purchase-history';
 import { ShoppingItemForm } from './shopping-item-form';
 import { weekdayIn, whatsappLink } from './supplier-texts';
@@ -200,23 +201,15 @@ export class BuyingPage {
     return this.store.supplies().filter((supply) => !listed.has(supply.id));
   });
 
-  /** El menú para compartir del teléfono. Si no tiene, se copia. */
   protected async share(): Promise<void> {
     const text = this.groups()
       .map((group) => `${group.name}\n${linesOf(group.rows)}`)
       .join('\n\n');
-    try {
-      if ('share' in navigator) {
-        await navigator.share({ title: 'Lista de compras', text });
-      } else {
-        await (navigator as Navigator).clipboard.writeText(text);
-        this.notices.show('Lista copiada');
-      }
-    } catch (error: unknown) {
-      const changedMind = error instanceof DOMException && error.name === 'AbortError';
-      if (!changedMind) {
-        this.notices.warn('No se pudo compartir la lista');
-      }
+    const result = await shareText('Lista de compras', text);
+    if (result === 'copied') {
+      this.notices.show('Lista copiada');
+    } else if (result === 'failed') {
+      this.notices.warn('No se pudo compartir la lista');
     }
   }
 

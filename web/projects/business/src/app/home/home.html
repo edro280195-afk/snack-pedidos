@@ -63,6 +63,11 @@
         ><al-icon name="sliders" [size]="22" /> Administrar</a
       >
     }
+    @if (session.device()) {
+      <a class="button" routerLink="/asistencia"
+        ><al-icon name="clock" [size]="22" /> Entrada y salida</a
+      >
+    }
     <a class="button" routerLink="/mi-cuenta"><al-icon name="user" [size]="22" /> Mi cuenta</a>
   </nav>
 </main>

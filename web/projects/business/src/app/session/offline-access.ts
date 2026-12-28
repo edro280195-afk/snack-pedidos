@@ -67,6 +67,25 @@ export class OfflineAccess {
     ]);
   }
 
+  /** Alguien usó su PIN sin tomar la tableta, al registrar su entrada. También la conoce para cuando no haya internet. */
+  rememberPin({ id, name, color, role, permissions }: Person, pin: string): Promise<void> {
+    const before = this.known.find((entry) => entry.person.id === id)?.person;
+    return this.remember(
+      {
+        id,
+        name,
+        color,
+        role,
+        permissions,
+        signedInWith: 'pin',
+        hasPin: true,
+        hasUser: before?.hasUser ?? false,
+        mustChangePassword: false,
+      },
+      { pin },
+    );
+  }
+
   /** Regresa a la persona si el PIN o la contraseña coinciden con lo que se recuerda. */
   async verify(personId: string, proof: Proof): Promise<MePerson> {
     const known = this.known.find((entry) => entry.person.id === personId);

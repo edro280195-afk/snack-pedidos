@@ -44,10 +44,12 @@ public sealed class CommandProcessor(
         public DateTimeOffset? NoticesDue { get; set; }
     }
 
-    public async Task<CommandBatchResult> ApplyAsync(IReadOnlyList<CommandEnvelope> commands, CancellationToken cancellationToken)
+    /// <param name="confirmed">Quien acaba de comprobar que es quien dice, si no tiene su sesión abierta en el equipo.</param>
+    public async Task<CommandBatchResult> ApplyAsync(
+        IReadOnlyList<CommandEnvelope> commands, CancellationToken cancellationToken, Guid? confirmed = null)
     {
         // Si la base pide reintentar, el lote empieza de cero.
-        var (before, result, outcome) = await db.InTransactionAsync(token => ApplyBatchAsync(commands, token), cancellationToken);
+        var (before, result, outcome) = await db.InTransactionAsync(token => ApplyBatchAsync(commands, confirmed, token), cancellationToken);
         if (result.Revision > before)
         {
             await notifier.ChangedAsync(access.BusinessId, result.Revision, outcome.OrderIds);
@@ -63,7 +65,7 @@ public sealed class CommandProcessor(
     }
 
     private async Task<(long Before, CommandBatchResult Result, Outcome Outcome)> ApplyBatchAsync(
-        IReadOnlyList<CommandEnvelope> commands, CancellationToken cancellationToken)
+        IReadOnlyList<CommandEnvelope> commands, Guid? confirmed, CancellationToken cancellationToken)
     {
         var outcome = new Outcome();
         var business = await BusinessRow.LockAsync(db, access.BusinessId, cancellationToken);
@@ -89,7 +91,7 @@ public sealed class CommandProcessor(
                 people.Add(command.StaffMemberId, person);
             }
 
-            var saved = await ApplyOneAsync(command, business, person, now, outcome, cancellationToken);
+            var saved = await ApplyOneAsync(command, business, person, confirmed, now, outcome, cancellationToken);
             known.Add(command.CommandId, saved);
             results.Add(new CommandResult(command.CommandId, saved.Status, null, saved.Revision, saved.Folio, saved.Code, saved.Reason));
         }
@@ -107,6 +109,7 @@ public sealed class CommandProcessor(
         CommandEnvelope command,
         Business business,
         StaffMember? person,
+        Guid? confirmed,
         DateTimeOffset now,
         Outcome outcome,
         CancellationToken cancellationToken)
@@ -123,7 +126,8 @@ public sealed class CommandProcessor(
         }
         else
         {
-            var scope = new CommandScope(db, business, access.RequiredDevice, person, at, revision, command.Type);
+            var scope = new CommandScope(
+                db, business, access.RequiredDevice, person, at, revision, command.Type, justConfirmed: person.Id == confirmed);
             rejection = await RunAsync(scope, command, cancellationToken);
             if (rejection is null)
             {

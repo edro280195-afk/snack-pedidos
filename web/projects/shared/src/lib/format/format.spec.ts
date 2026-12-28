@@ -1,4 +1,11 @@
-import { formatDateTime, formatMoney, formatTime, monthName, weekdayName } from './format';
+import {
+  formatDateTime,
+  formatDuration,
+  formatMoney,
+  formatTime,
+  monthName,
+  weekdayName,
+} from './format';
 
 describe('Cómo se escriben cantidades y fechas', () => {
   it.each([
@@ -9,6 +16,16 @@ describe('Cómo se escriben cantidades y fechas', () => {
     [1234567.05, '$1,234,567.05'],
   ])('%d se escribe %s', (amount, expected) => {
     expect(formatMoney(amount)).toBe(expected);
+  });
+
+  it.each([
+    [0, '0 min'],
+    [40, '40 min'],
+    [360, '6 h'],
+    [425, '7 h 5 min'],
+    [2430, '40 h 30 min'],
+  ])('%d minutos se escriben %s', (minutes, expected) => {
+    expect(formatDuration(minutes)).toBe(expected);
   });
 
   it('la hora es la de la tienda, no la de quien consulta', () => {

@@ -3,6 +3,16 @@ export type { DeviceRole, Permission, StaffRole } from './lib/access/roles';
 export { APP_NAME } from './lib/app-name';
 export { Brand } from './lib/brand/brand';
 export {
+  describeClockRange,
+  describeLength,
+  describeOpenings,
+  formatClock,
+  minutesBetween,
+  WEEK,
+} from './lib/format/clock';
+export type { ClockRange } from './lib/format/clock';
+export {
+  formatDuration,
   formatMoney,
   formatDateTime,
   formatTime,
@@ -25,6 +35,7 @@ export type { Drawing } from './lib/product-photo/drawings';
 export { PHOTO_WIDTHS, ProductPhoto } from './lib/product-photo/product-photo';
 export { applyCommand } from './lib/sales/apply-command';
 export type { CommandOutcome } from './lib/sales/apply-command';
+export { workedMinutes, workingSince } from './lib/sales/attendance-rules';
 export { expectedTotals, sameTotals } from './lib/sales/cash-rules';
 export type { DayTotals } from './lib/sales/cash-rules';
 export { COMMAND_RULES } from './lib/sales/commands';

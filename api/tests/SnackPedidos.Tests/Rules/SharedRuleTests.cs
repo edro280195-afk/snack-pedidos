@@ -6,6 +6,7 @@ using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
+using SnackPedidos.Domain.Schedules;
 using SnackPedidos.Tests.Support;
 
 namespace SnackPedidos.Tests.Rules;
@@ -16,6 +17,8 @@ public sealed class SharedRuleTests
     public static TheoryData<string> CashCases => Names("cash.json");
 
     public static TheoryData<string> PriceCases => Names("prices.json");
+
+    public static TheoryData<string> WorkedTimeCases => Names("worked-time.json");
 
     [Fact]
     public void Hay_veinte_cortes_hechos_a_mano() => Assert.Equal(20, CashCases.Count);
@@ -52,6 +55,16 @@ public sealed class SharedRuleTests
         Assert.Equal(
             Read<decimal>(data, "expected"),
             MenuRules.UnitPrice(Read<decimal>(data, "basePrice"), Read<decimal[]>(data, "optionDeltas")));
+    }
+
+    [Theory]
+    [MemberData(nameof(WorkedTimeCases))]
+    public void Las_horas_trabajadas_coinciden_con_la_cuenta_a_mano(string name)
+    {
+        var data = Find("worked-time.json", name);
+        Assert.Equal(
+            Read<int>(data, "minutes"),
+            AttendanceRules.WorkedMinutes(Read<DateTimeOffset>(data, "from"), Read<DateTimeOffset>(data, "to")));
     }
 
     [Fact]

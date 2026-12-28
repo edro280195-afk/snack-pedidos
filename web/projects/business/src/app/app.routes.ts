@@ -3,6 +3,7 @@ import { APP_NAME } from 'shared';
 import { titled } from './page-title';
 import {
   adminGuard,
+  attendanceGuard,
   changePasswordGuard,
   counterGuard,
   insideGuard,
@@ -43,6 +44,13 @@ export const routes: Routes = [
     title: titled('¿Quién eres?'),
     canActivate: [whoGuard],
     loadComponent: () => import('./access/who').then((file) => file.Who),
+  },
+  {
+    path: 'asistencia',
+    title: titled('Entrada y salida'),
+    canActivate: [attendanceGuard],
+    loadComponent: () =>
+      import('./attendance/attendance-clock').then((file) => file.AttendanceClock),
   },
   {
     path: 'mostrador',
@@ -102,9 +110,12 @@ export const routes: Routes = [
       },
       {
         path: 'personal',
-        title: titled('Personal'),
-        canActivate: [ownerGuard],
-        loadComponent: () => import('./admin/staff/staff-page').then((file) => file.StaffPage),
+        loadChildren: () => import('./admin/staff/staff.routes').then((file) => file.staffRoutes),
+      },
+      {
+        path: 'horario',
+        title: titled('Horario'),
+        loadComponent: () => import('./admin/hours/hours-page').then((file) => file.HoursPage),
       },
       {
         path: 'pantallas',

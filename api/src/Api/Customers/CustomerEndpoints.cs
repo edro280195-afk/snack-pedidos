@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Configuration;
+using SnackPedidos.Api.Schedules;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
 using SnackPedidos.Infrastructure.Persistence;
@@ -30,6 +31,7 @@ public static class CustomerEndpoints
         store.MapPost("/orders/{token}/push", SubscribeAsync).RequireRateLimiting(RateLimits.CustomerWrite);
         store.MapDelete("/orders/{token}/push", UnsubscribeAsync).RequireRateLimiting(RateLimits.CustomerWrite);
         store.MapPost("/orders/{token}/install", InstallAsync).RequireRateLimiting(RateLimits.CustomerWrite);
+        store.MapGet("/hours", HoursAsync).RequireRateLimiting(RateLimits.CustomerRead);
         store.MapGet("/manifest", ManifestAsync).RequireRateLimiting(RateLimits.CustomerRead);
         store.MapPost("/visitor", UseInstallCodeAsync).RequireRateLimiting(RateLimits.CustomerWrite);
         store.MapGet("/latest", LatestAsync).RequireRateLimiting(RateLimits.CustomerRead);
@@ -75,6 +77,10 @@ public static class CustomerEndpoints
         await visitors.FindLatestOrderAsync(cancellationToken) is { } token
             ? Results.Ok(new LatestOrder(token))
             : Problems.NotFound("No encontramos tu pedido");
+
+    /// <summary>Sin contenido si la tienda no ha puesto su horario.</summary>
+    private static async Task<IResult> HoursAsync(OpeningHoursService hours, CancellationToken cancellationToken) =>
+        await hours.ReadForCustomersAsync(cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent();
 
     /// <summary>
     /// Cada tienda se guarda en la pantalla de inicio como algo aparte, con su nombre. El icono abre el pedido más

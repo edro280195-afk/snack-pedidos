@@ -188,6 +188,6 @@ describe('Cortes', () => {
     const app = await AppHost.open('/administrar/cortes', me({ person: manager() }));
 
     expect(app.page.querySelector('nav')?.textContent).toContain('Cortes');
-    expect(app.page.querySelector('nav')?.textContent).not.toContain('Personal');
+    expect(app.page.querySelector('nav')?.textContent).not.toContain('Ajustes');
   });
 });

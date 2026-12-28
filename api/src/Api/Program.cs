@@ -9,6 +9,7 @@ using SnackPedidos.Api.Configuration;
 using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Devices;
 using SnackPedidos.Api.Health;
+using SnackPedidos.Api.Schedules;
 using SnackPedidos.Api.Supplies;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Infrastructure.Access;
@@ -35,9 +36,13 @@ builder.Services.AddHostedService<IsolationGuard>();
 builder.Services.AddAccess(settings.Keys);
 builder.Services.AddScoped<CurrentAccess>();
 builder.Services.AddScoped<PinService>();
+builder.Services.AddScoped<IdentityCheck>();
 builder.Services.AddScoped<DeviceService>();
 builder.Services.AddScoped<StaffService>();
 builder.Services.AddScoped<ClosingReader>();
+builder.Services.AddScoped<AttendanceService>();
+builder.Services.AddScoped<ShiftService>();
+builder.Services.AddScoped<OpeningHoursService>();
 builder.Services.AddSingleton(new PhotoStorage(settings.Photos));
 builder.Services.AddSingleton<PhotoProcessor>();
 builder.Services.AddScoped<CatalogService>();
@@ -91,6 +96,7 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
+    options.SerializerOptions.Converters.Add(new ClockTimeConverter());
     options.SerializerOptions.RespectNullableAnnotations = true;
     options.SerializerOptions.RespectRequiredConstructorParameters = true;
 });
@@ -121,6 +127,7 @@ app.MapSync();
 app.MapDeviceAdministration();
 app.MapStaff();
 app.MapSettings();
+app.MapSchedules();
 app.MapClosings();
 app.MapCatalog();
 app.MapSupplies();

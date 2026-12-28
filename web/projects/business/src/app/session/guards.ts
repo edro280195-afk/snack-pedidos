@@ -35,14 +35,25 @@ export const changePasswordGuard = allowWhen((me) => me.person?.mustChangePasswo
 export const whoGuard = allowWhen(
   (me) => me.device !== null && me.device.role !== 'tv' && !me.person,
 );
+
+/** Cualquiera registra su hora en una tableta de la tienda, aunque la tenga otra persona. */
+export const attendanceGuard = allowWhen((me) => me.device !== null && me.device.role !== 'tv');
 export const tvGuard = allowWhen((me) => !me.person && (!me.device || me.device.role === 'tv'));
 
-/** Menú y cortes: el dueño y el encargado. Lo demás de Administración lo cuida `ownerGuard`. */
+/** Menú, cortes y horarios: el dueño y el encargado. Lo demás de Administración lo cuida `ownerGuard`. */
 export const adminGuard = allowWhen(
   (me) => isInside(me) && me.person?.permissions.includes('see_reports') === true,
 );
 
-export const ownerGuard = allowWhen(
-  (me) => isOwner(me) && me.person?.signedInWith === 'password',
-  (me, wanted) => (isOwner(me) ? `/entrar?para=${encodeURIComponent(wanted)}` : startPath(me)),
+const isOwnerWithPassword = (me: Me): boolean =>
+  isOwner(me) && me.person?.signedInWith === 'password';
+const askPassword = (wanted: string): string => `/entrar?para=${encodeURIComponent(wanted)}`;
+
+export const ownerGuard = allowWhen(isOwnerWithPassword, (me, wanted) =>
+  isOwner(me) ? askPassword(wanted) : startPath(me),
+);
+
+/** El encargado no ve a las personas: Personal le abre en los turnos. */
+export const peopleGuard = allowWhen(isOwnerWithPassword, (me, wanted) =>
+  isOwner(me) ? askPassword(wanted) : '/administrar/personal/turnos',
 );

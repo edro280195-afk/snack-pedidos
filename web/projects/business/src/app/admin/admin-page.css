@@ -113,7 +113,8 @@ legend {
 
 .option {
   position: relative;
-  display: block;
+  display: grid;
+  align-content: center;
   min-height: 72px;
   padding: 12px 16px;
   border-radius: var(--radius-m);

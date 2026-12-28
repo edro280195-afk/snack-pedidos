@@ -1,15 +1,5 @@
+import { WEEK } from 'shared';
 import { AdminSupplier } from '../../api/types';
-
-/** La semana empieza en lunes, pero el 0 es domingo, como en la API. */
-export const WEEK = [
-  { number: 1, name: 'Lunes', short: 'Lun' },
-  { number: 2, name: 'Martes', short: 'Mar' },
-  { number: 3, name: 'Miércoles', short: 'Mié' },
-  { number: 4, name: 'Jueves', short: 'Jue' },
-  { number: 5, name: 'Viernes', short: 'Vie' },
-  { number: 6, name: 'Sábado', short: 'Sáb' },
-  { number: 0, name: 'Domingo', short: 'Dom' },
-] as const;
 
 const LIST = new Intl.ListFormat('es-MX', { type: 'conjunction' });
 const ENGLISH = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

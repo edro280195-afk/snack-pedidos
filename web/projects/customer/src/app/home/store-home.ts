@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { StoreHours } from '../hours/store-hours';
 import { NoticePage } from '../notice-page/notice-page';
 import { OrderApi } from '../order/order-api';
 
@@ -12,14 +13,22 @@ const USED_CODE = 'enlace-usado';
  */
 @Component({
   selector: 'app-store-home',
-  imports: [NoticePage],
+  imports: [NoticePage, StoreHours],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .hours {
+      width: 100%;
+      max-width: 420px;
+    }
+  `,
   template: `
     @if (empty()) {
       <app-notice-page
         heading="Escanea el QR de tu pedido"
         message="Aquí verás cuánto falta y te avisaremos cuando esté listo."
-      />
+      >
+        <app-store-hours class="hours" [business]="business()" />
+      </app-notice-page>
     }
   `,
 })

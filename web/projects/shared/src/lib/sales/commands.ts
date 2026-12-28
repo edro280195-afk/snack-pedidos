@@ -107,7 +107,13 @@ export interface CommandPayloads {
   readonly 'payment.add': OrderRef & PaymentPayload & { readonly kind: PaymentKind };
   readonly 'payment.verify': { readonly paymentId: string; readonly received: boolean };
   readonly 'product.setAvailable': { readonly productId: string; readonly available: boolean };
-  readonly 'attendance.mark': { readonly attendanceId: string; readonly kind: 'in' | 'out' };
+  readonly 'attendance.mark': {
+    /** El de la entrada nueva. En una salida no se usa: cierra la que esté abierta. */
+    readonly attendanceId: string;
+    readonly kind: 'in' | 'out';
+    /** La tableta revisó el PIN sin internet. */
+    readonly offline?: boolean;
+  };
 }
 
 export type CommandType = keyof CommandPayloads;

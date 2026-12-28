@@ -122,7 +122,10 @@ public sealed class StateReader(
                 staff.UserId,
                 PasswordChangedAt = user == null ? null : (DateTimeOffset?)user.PasswordChangedAt,
                 CheckedInAt = db.Set<Attendance>()
-                    .Where(attendance => attendance.StaffMemberId == staff.Id && attendance.CheckOutAt == null)
+                    .Where(attendance => attendance.StaffMemberId == staff.Id
+                        && attendance.CheckOutAt == null
+                        && !attendance.MissingCheckOut
+                        && attendance.RemovedAt == null)
                     .Select(attendance => (DateTimeOffset?)attendance.CheckInAt)
                     .FirstOrDefault(),
             }).ToListAsync(cancellationToken);

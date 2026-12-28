@@ -12,6 +12,10 @@ export interface ReviewGroup {
   readonly entries: readonly Refused[];
 }
 
+/** De quién es una entrada o una salida: puede no ser quien tiene la tableta. */
+const nameOf = (staffMemberId: string, state: ShopState | null): string =>
+  state?.people.find((person) => person.id === staffMemberId)?.name ?? 'alguien';
+
 export function groupForReview(
   refused: readonly Refused[],
   state: ShopState | null,
@@ -81,7 +85,7 @@ const count = (quantity: number): string =>
 const METHODS = { cash: 'en efectivo', card: 'con tarjeta', transfer: 'por transferencia' };
 
 /** Un cambio en una frase, para quien decide si se vuelve a mandar. */
-function describe({ type, payload }: Command, state: ShopState | null): string {
+function describe({ type, payload, staffMemberId }: Command, state: ShopState | null): string {
   switch (type) {
     case 'day.open':
       return `Abrir caja con ${formatMoney(payload.openingCash)}`;
@@ -127,6 +131,6 @@ function describe({ type, payload }: Command, state: ShopState | null): string {
       return `${product?.name ?? 'Un producto'}: ${payload.available ? 'ya hay' : 'agotado'}`;
     }
     case 'attendance.mark':
-      return payload.kind === 'in' ? 'Entrada' : 'Salida';
+      return `${payload.kind === 'in' ? 'Entrada' : 'Salida'} de ${nameOf(staffMemberId, state)}`;
   }
 }

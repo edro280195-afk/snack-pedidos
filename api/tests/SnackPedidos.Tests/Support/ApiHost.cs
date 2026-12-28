@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Administration;
+using SnackPedidos.Api.Configuration;
 using SnackPedidos.Api.Devices;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
@@ -73,7 +74,7 @@ public sealed class ApiHost : IAsyncDisposable
 
     public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web)
     {
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower) },
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower), new ClockTimeConverter() },
     };
 
     public TestClock Clock { get; } = new();

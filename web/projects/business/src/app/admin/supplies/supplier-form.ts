@@ -7,11 +7,11 @@ import {
   output,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { WEEK } from 'shared';
 import { AdminSupplier } from '../../api/types';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
-import { WEEK } from './supplier-texts';
 import { SuppliesStore } from './supplies-store';
 
 @Component({

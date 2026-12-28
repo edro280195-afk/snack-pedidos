@@ -405,3 +405,100 @@ export interface PurchaseRecord {
   readonly paidFromDrawer: boolean;
   readonly lines: readonly PurchaseLine[];
 }
+
+/** Las fechas son días de la tienda ("2026-12-26") y las horas, las de su reloj ("17:30"). */
+export interface ShiftPerson {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string | null;
+  readonly active: boolean;
+}
+
+export interface Shift {
+  readonly id: string;
+  readonly staffMemberId: string;
+  readonly date: string;
+  readonly startsAt: string;
+  readonly endsAt: string;
+  readonly minutes: number;
+}
+
+export interface ShiftWeek {
+  /** El lunes con el que empieza. */
+  readonly week: string;
+  readonly today: string;
+  /** La semana anterior tiene turnos. */
+  readonly canCopy: boolean;
+  readonly people: readonly ShiftPerson[];
+  readonly shifts: readonly Shift[];
+}
+
+export interface WeekCopied {
+  readonly copied: number;
+  /** Los que se encimaban con otro turno, o de alguien que ya no trabaja aquí. */
+  readonly skipped: number;
+}
+
+export type AttendanceKind = 'in' | 'out';
+export type AttendanceState = 'working' | 'done' | 'missing_check_out' | 'removed';
+
+/** Lo que se le contesta a quien acaba de registrar su hora. */
+export interface AttendanceReceipt {
+  readonly checkInAt: string;
+  readonly checkOutAt: string | null;
+  readonly minutes: number | null;
+}
+
+export interface AttendanceCorrection {
+  readonly kind: 'added' | 'changed' | 'removed';
+  readonly by: string;
+  readonly at: string;
+  readonly previousCheckInAt: string | null;
+  readonly previousCheckOutAt: string | null;
+}
+
+export interface AttendanceEntry {
+  readonly id: string;
+  /** El día en que entró. Ahí cuentan todas sus horas, aunque salga al día siguiente. */
+  readonly date: string;
+  readonly checkInAt: string;
+  readonly checkOutAt: string | null;
+  readonly state: AttendanceState;
+  readonly minutes: number | null;
+  readonly unconfirmed: boolean;
+  /** De la más nueva a la más vieja. */
+  readonly corrections: readonly AttendanceCorrection[];
+}
+
+export interface PersonAttendance extends ShiftPerson {
+  readonly workedMinutes: number;
+  readonly scheduledMinutes: number;
+  readonly entries: readonly AttendanceEntry[];
+}
+
+export interface AttendanceWeek {
+  readonly week: string;
+  readonly today: string;
+  readonly people: readonly PersonAttendance[];
+}
+
+export interface WeekdayHours {
+  /** 0 es domingo. */
+  readonly weekday: number;
+  readonly opensAt: string;
+  /** Antes de abrir: cierra al día siguiente. Igual: abre 24 horas. */
+  readonly closesAt: string;
+}
+
+/** Sin horas, ese día no abre. */
+export interface SpecialDay {
+  readonly date: string;
+  readonly opensAt: string | null;
+  readonly closesAt: string | null;
+}
+
+export interface OpeningHours {
+  readonly today: string;
+  readonly week: readonly WeekdayHours[];
+  readonly specialDays: readonly SpecialDay[];
+}

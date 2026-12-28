@@ -17,12 +17,8 @@ const SECTIONS: readonly Section[] = [
   { path: '/administrar/menu', name: 'Menú', icon: 'chips', permission: 'manage_operation' },
   { path: '/administrar/insumos', name: 'Insumos', icon: 'box', permission: 'manage_operation' },
   { path: '/administrar/cortes', name: 'Cortes', icon: 'cash', permission: 'see_reports' },
-  {
-    path: '/administrar/personal',
-    name: 'Personal',
-    icon: 'people',
-    permission: 'manage_business',
-  },
+  { path: '/administrar/personal', name: 'Personal', icon: 'people', permission: 'see_reports' },
+  { path: '/administrar/horario', name: 'Horario', icon: 'clock', permission: 'manage_operation' },
   {
     path: '/administrar/pantallas',
     name: 'Pantallas',

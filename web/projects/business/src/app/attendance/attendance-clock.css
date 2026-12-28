@@ -1,0 +1,71 @@
+.wide {
+  grid-column: 1 / -1;
+}
+
+.people > .button {
+  margin-bottom: 18px;
+}
+
+.person small {
+  display: block;
+  margin-top: 2px;
+  color: var(--gris);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.person .inside {
+  width: fit-content;
+  padding: 1px 8px;
+  border-radius: var(--radius-s);
+  background: var(--limon);
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.result {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+
+.result al-icon {
+  padding: 16px;
+  border-radius: 50%;
+  background: var(--limon);
+}
+
+.time {
+  font: 400 clamp(32px, 5vw, 52px) / 1.1 var(--font-display);
+}
+
+.pin .button-primary {
+  min-width: 220px;
+  min-height: 68px;
+}
+
+form {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 400px;
+  text-align: left;
+}
+
+/* En celular, lo que sigue va arriba: con la lista larga no se vería. */
+@media (max-width: 799px) {
+  .pin:has(app-pin-pad, form, .result) {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    padding: 16px 8px;
+    overflow-y: auto;
+  }
+}
+
+/* Junto al nombre va desde qué hora está: en dos columnas no cabe. */
+@media (max-width: 479px) {
+  ul {
+    grid-template-columns: 1fr;
+  }
+}

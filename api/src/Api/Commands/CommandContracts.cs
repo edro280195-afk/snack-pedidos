@@ -107,7 +107,9 @@ public enum AttendanceKind
     Out,
 }
 
-public sealed record AttendanceMarkPayload(Guid AttendanceId, AttendanceKind Kind);
+/// <param name="AttendanceId">El de la entrada nueva. En una salida no se usa: cierra la que esté abierta.</param>
+/// <param name="Offline">La tableta revisó el PIN sin internet. Se acepta, y queda marcado.</param>
+public sealed record AttendanceMarkPayload(Guid AttendanceId, AttendanceKind Kind, bool Offline = false);
 
 /// <summary>Un contenido incompleto o con un tipo equivocado se rechaza; nunca se completa por su cuenta.</summary>
 public static class CommandJson

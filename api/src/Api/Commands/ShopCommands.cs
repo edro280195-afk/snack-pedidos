@@ -31,31 +31,52 @@ internal static class ShopCommands
             return Rejections.InvalidPayload;
         }
 
-        // Sin esto, cualquiera podría registrar la entrada de un compañero que todavía no llega.
-        if (!await scope.WasSignedInAsync(cancellationToken))
+        // Sin esto, cualquiera podría registrar la entrada de un compañero que todavía no llega. Sin internet lo revisó la
+        // tableta, y el dueño lo ve como "Sin confirmar".
+        var confirmed = await scope.WasSignedInAsync(cancellationToken);
+        if (!confirmed && !payload.Offline)
         {
             return Rejections.SignInRequired;
         }
 
-        var open = await scope.Db.Set<Attendance>()
-            .SingleOrDefaultAsync(entity => entity.StaffMemberId == scope.Person.Id && entity.CheckOutAt == null, cancellationToken);
-        if (payload.Kind == AttendanceKind.In)
+        var open = await scope.Db.Set<Attendance>().SingleOrDefaultAsync(
+            entity => entity.StaffMemberId == scope.Person.Id
+                && entity.CheckOutAt == null
+                && !entity.MissingCheckOut
+                && entity.RemovedAt == null,
+            cancellationToken);
+        var isWorking = open is not null && AttendanceRules.IsWorking(open.CheckInAt, scope.At);
+        if (payload.Kind == AttendanceKind.Out)
         {
-            if (open is not null)
+            if (!isWorking)
             {
-                return Rejections.AlreadyCheckedIn;
+                return Rejections.NotCheckedIn;
             }
 
-            scope.Db.Add(new Attendance { Id = payload.AttendanceId, StaffMemberId = scope.Person.Id, CheckInAt = scope.At });
+            open!.CheckOutAt = scope.At > open.CheckInAt ? scope.At : open.CheckInAt;
+            open.CheckOutConfirmed = confirmed;
             return null;
         }
 
-        if (open is null)
+        if (isWorking)
         {
-            return Rejections.NotCheckedIn;
+            return Rejections.AlreadyCheckedIn;
         }
 
-        open.CheckOutAt = scope.At > open.CheckInAt ? scope.At : open.CheckInAt;
+        // La de antes se quedó sin salida. Se marca primero: la base no acepta dos abiertas ni por un instante.
+        if (open is not null)
+        {
+            open.MissingCheckOut = true;
+            await scope.Db.SaveChangesAsync(cancellationToken);
+        }
+
+        scope.Db.Add(new Attendance
+        {
+            Id = payload.AttendanceId,
+            StaffMemberId = scope.Person.Id,
+            CheckInAt = scope.At,
+            CheckInConfirmed = confirmed,
+        });
         return null;
     }
 }

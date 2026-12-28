@@ -1,0 +1,174 @@
+/* Turnos y asistencias comparten cómo se ve una semana. */
+.week {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 12px 16px;
+  align-items: start;
+  padding: 14px 18px;
+  border-radius: var(--radius-l);
+  background: var(--blanco);
+  box-shadow: inset 0 0 0 2px var(--linea);
+}
+
+.day.today {
+  background: var(--agua-suave);
+  box-shadow: inset 0 0 0 3px var(--tinta);
+}
+
+.day h3 {
+  font: 700 20px/1.3 var(--font-text);
+}
+
+.day h3 small {
+  display: block;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  min-height: 48px;
+}
+
+.block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 16px 8px 10px;
+  border-radius: var(--radius-m);
+  background: var(--papel);
+  box-shadow: inset 0 0 0 2px var(--linea);
+  text-align: left;
+}
+
+.block:active {
+  background: var(--agua);
+}
+
+.block strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.tools {
+  margin: 20px 0 28px;
+}
+
+.person {
+  padding: 16px 18px;
+  border-radius: var(--radius-l);
+  background: var(--blanco);
+  box-shadow: inset 0 0 0 2px var(--linea);
+}
+
+.person header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0;
+}
+
+.person h3 {
+  flex: 1 1 120px;
+  min-width: 0;
+  font: 700 21px/1.3 var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+.total {
+  text-align: right;
+}
+
+.total strong {
+  display: block;
+  font-size: 24px;
+}
+
+.entries {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 0;
+  border-top: 2px solid var(--linea);
+  background: transparent;
+  text-align: left;
+}
+
+.entry:active {
+  background: var(--agua-suave);
+}
+
+.entry .when {
+  flex: 1 1 220px;
+}
+
+.entry .when strong {
+  display: block;
+}
+
+.entry .length {
+  min-width: 96px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.gone .when,
+.gone .length {
+  color: var(--gris);
+  text-decoration: line-through;
+}
+
+.changes {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes li {
+  padding: 12px 16px;
+  border-radius: var(--radius-m);
+  background: var(--agua-suave);
+}
+
+@media (max-width: 599px) {
+  .day {
+    grid-template-columns: 1fr;
+  }
+
+  .day h3 small {
+    display: inline;
+  }
+
+  .block {
+    flex: 1 1 100%;
+  }
+
+  .entry .length {
+    min-width: 0;
+    margin-left: auto;
+  }
+}

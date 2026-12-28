@@ -195,7 +195,7 @@ Para una versión nueva sube antes `version` en `web/package.json`. Se instala e
 $env:API_BASE_URL = 'http://localhost:5080'; $env:CUSTOMER_URL = 'http://localhost:4201'; pnpm build:tablet --debug
 ```
 ```powershell
-adb reverse tcp:5080 tcp:5080; adb reverse tcp:9100 tcp:9100; adb install -r dist/antojo-listo-0.8.0-prueba.apk
+adb reverse tcp:5080 tcp:5080; adb reverse tcp:9100 tcp:9100; adb install -r dist/antojo-listo-0.9.0-prueba.apk
 ```
 
 ## Publicar

@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Icon } from 'shared';
 import { DevicePerson } from '../api/types';
 import { OfflineAccess } from '../session/offline-access';
 import { Session } from '../session/session';
@@ -23,7 +24,7 @@ const PATIENCE_MS = 6_000;
 /** Pantalla de reposo de una tableta vinculada: tocas tu nombre y pones tu PIN. */
 @Component({
   selector: 'app-who',
-  imports: [RouterLink, PersonBadge, PinPad, ProblemNote],
+  imports: [Icon, RouterLink, PersonBadge, PinPad, ProblemNote],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './who.css',
   templateUrl: './who.html',

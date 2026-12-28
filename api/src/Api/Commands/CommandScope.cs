@@ -9,12 +9,20 @@ namespace SnackPedidos.Api.Commands;
 
 /// <summary>Todo lo que necesita un comando mientras se aplica: quién, desde dónde, cuándo y en qué revisión.</summary>
 public sealed class CommandScope(
-    AppDbContext db, Business business, AccessDevice device, StaffMember person, DateTimeOffset at, long revision, string type)
+    AppDbContext db,
+    Business business,
+    AccessDevice device,
+    StaffMember person,
+    DateTimeOffset at,
+    long revision,
+    string type,
+    bool justConfirmed)
 {
     /// <summary>Margen entre el reloj del equipo y el del servidor.</summary>
     private static readonly TimeSpan ClockTolerance = TimeSpan.FromMinutes(2);
 
-    private bool? _wasSignedIn;
+    // Quien acaba de poner su PIN en esta misma petición no necesita tener su sesión abierta.
+    private bool? _wasSignedIn = justConfirmed ? true : null;
 
     public AppDbContext Db => db;
 

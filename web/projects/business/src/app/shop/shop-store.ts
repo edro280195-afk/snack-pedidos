@@ -265,13 +265,44 @@ export class ShopStore {
   }
 
   /**
+   * La entrada o la salida de alguien que no tiene la tableta: su PIN ya se revisó aquí, sin internet. Repetirla con el
+   * mismo identificador no la registra dos veces. Regresa la hora que le tocó.
+   */
+  async markOffline(
+    staffMemberId: string,
+    commandId: string,
+    mark: Pick<CommandPayloads['attendance.mark'], 'attendanceId' | 'kind'>,
+  ): Promise<string> {
+    const state = this.visible();
+    if (state === null) {
+      throw new AppProblem(OFFLINE.code, OFFLINE.message);
+    }
+
+    const occurredAt = this.now();
+    await this.push(state, [
+      {
+        commandId,
+        staffMemberId,
+        occurredAt,
+        type: 'attendance.mark',
+        payload: { ...mark, offline: true },
+      },
+    ]);
+    return occurredAt;
+  }
+
+  /**
    * Vuelve a mandar lo que se rechazó, a nombre de quien tiene la tableta. Conserva la hora en que pasó. Va de uno en
    * uno: lo que tampoco se pueda ahora sigue por revisar, con todo lo que le sigue.
    */
   async resend(refused: readonly Refused[]): Promise<void> {
     for (const entry of refused) {
       const state = this.visible();
-      const staffMemberId = this.session.person()?.id;
+      // Una entrada es de quien la registró, no de quien la vuelve a mandar.
+      const staffMemberId =
+        entry.command.type === 'attendance.mark'
+          ? entry.command.staffMemberId
+          : this.session.person()?.id;
       if (state === null || staffMemberId === undefined) {
         throw new AppProblem(OFFLINE.code, OFFLINE.message);
       }

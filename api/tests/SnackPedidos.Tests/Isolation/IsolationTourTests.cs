@@ -12,10 +12,12 @@ using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Devices;
+using SnackPedidos.Api.Schedules;
 using SnackPedidos.Api.Supplies;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
+using SnackPedidos.Domain.Schedules;
 using SnackPedidos.Domain.Supplies;
 using SnackPedidos.Infrastructure.Platform;
 using SnackPedidos.Tests.Support;
@@ -29,6 +31,10 @@ namespace SnackPedidos.Tests.Isolation;
 public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : IClassFixture<ApiHost>
 {
     private const string Mark = "MARCA-DE-B";
+    private static readonly DateOnly LastMonth = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-30);
+
+    /// <summary>El negocio B no abre ese día ni el siguiente. A escribe uno y quiere borrar el otro.</summary>
+    private static readonly DateOnly ClosedDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30);
 
     /// <summary>Lo que se conoce del negocio B: justo lo que un curioso podría conseguir.</summary>
     private sealed record Foreign(
@@ -43,6 +49,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         public required Guid SupplyId { get; init; }
         public required Guid SupplierId { get; init; }
         public required Guid AlertId { get; init; }
+        public required Guid AttendanceId { get; init; }
+        public required Guid ShiftId { get; init; }
     }
 
     private sealed record Case(string Path, object? Body, bool MustFail, string Query = "", string Method = "GET");
@@ -64,6 +72,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         "POST /api/public/{business}/orders/{token}/push",
         "DELETE /api/public/{business}/orders/{token}/push",
         "POST /api/public/{business}/orders/{token}/install",
+        "GET /api/public/{business}/hours",
         "GET /api/public/{business}/manifest",
         "POST /api/public/{business}/visitor",
         "GET /api/public/{business}/latest",
@@ -102,6 +111,9 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["POST /api/device/connectivity"] = _ => Harmless("/api/device/connectivity", new ConnectivityRequest(
             [new(Guid.CreateVersion7(), DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow, 3)])),
 
+        ["POST /api/device/attendance"] = b => Rejected("/api/device/attendance", new MarkAttendanceRequest(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), b.CashierId, AttendanceKind.In, ApiHost.Pin)),
+
         ["GET /api/device/orders/{id:guid}/history"] = b => Rejected($"/api/device/orders/{b.OrderId}/history"),
 
         // Responde bien porque el lote sí se procesa; que cada cambio se rechace lo revisa la prueba de los 19 comandos.
@@ -117,6 +129,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["POST /api/public/{business}/orders/{token}/push"] = b => Rejected($"{OrderOf(b)}/push", b.Subscription),
         ["DELETE /api/public/{business}/orders/{token}/push"] = b => Rejected($"{OrderOf(b)}/push"),
         ["POST /api/public/{business}/orders/{token}/install"] = b => Rejected($"{OrderOf(b)}/install"),
+        ["GET /api/public/{business}/hours"] = b => Harmless($"/api/public/{b.AttackerSlug}/hours"),
         ["GET /api/public/{business}/manifest"] = b => Harmless($"/api/public/{b.AttackerSlug}/manifest"),
         ["POST /api/public/{business}/visitor"] = b =>
             Rejected($"/api/public/{b.AttackerSlug}/visitor", new UseInstallCode(new string('A', 43))),
@@ -137,6 +150,26 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["PUT /api/admin/staff/{id:guid}/pin"] = b => Rejected($"/api/admin/staff/{b.CashierId}/pin", new PinRequest("7351")),
         ["DELETE /api/admin/staff/{id:guid}/pin"] = b => Rejected($"/api/admin/staff/{b.CashierId}/pin"),
         ["POST /api/admin/staff/{id:guid}/sign-out"] = b => Rejected($"/api/admin/staff/{b.CashierId}/sign-out"),
+
+        ["GET /api/admin/attendance"] = _ => Harmless("/api/admin/attendance"),
+        ["POST /api/admin/attendance/"] = b =>
+            Rejected("/api/admin/attendance", new AddAttendanceRequest(b.CashierId, LastMonth, new TimeOnly(17, 0), new TimeOnly(23, 0))),
+        ["PUT /api/admin/attendance/{id:guid}"] = b =>
+            Rejected($"/api/admin/attendance/{b.AttendanceId}", new CorrectAttendanceRequest(LastMonth, new TimeOnly(1, 0), new TimeOnly(2, 0))),
+        ["DELETE /api/admin/attendance/{id:guid}"] = b => Rejected($"/api/admin/attendance/{b.AttendanceId}"),
+        ["GET /api/admin/shifts/"] = _ => Harmless("/api/admin/shifts"),
+        ["POST /api/admin/shifts/"] = b =>
+            Rejected("/api/admin/shifts", new AddShiftsRequest(b.CashierId, [LastMonth], new TimeOnly(17, 0), new TimeOnly(23, 0))),
+        ["POST /api/admin/shifts/copy"] = _ => Harmless("/api/admin/shifts/copy", new CopyWeekRequest(LastMonth)),
+        ["PUT /api/admin/shifts/{id:guid}"] = b =>
+            Rejected($"/api/admin/shifts/{b.ShiftId}", new ChangeShiftRequest(LastMonth, new TimeOnly(17, 0), new TimeOnly(23, 0))),
+        ["DELETE /api/admin/shifts/{id:guid}"] = b => Rejected($"/api/admin/shifts/{b.ShiftId}"),
+        ["GET /api/admin/hours/"] = _ => Harmless("/api/admin/hours"),
+        ["PUT /api/admin/hours/week"] = _ =>
+            Harmless("/api/admin/hours/week", new SaveWeekRequest([new WeekdayHours(1, new TimeOnly(9, 0), new TimeOnly(10, 0))])),
+        ["PUT /api/admin/hours/special-days/{date}"] = _ =>
+            Harmless($"/api/admin/hours/special-days/{ClosedDate:yyyy-MM-dd}", new SaveSpecialDayRequest(new TimeOnly(9, 0), new TimeOnly(10, 0))),
+        ["DELETE /api/admin/hours/special-days/{date}"] = _ => Rejected($"/api/admin/hours/special-days/{ClosedDate.AddDays(1):yyyy-MM-dd}"),
 
         ["GET /api/admin/closings/"] = _ => Harmless("/api/admin/closings"),
         ["GET /api/admin/closings/{id:guid}"] = b => Rejected($"/api/admin/closings/{b.Store.DayId}"),
@@ -381,6 +414,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         var photo = new Photo { Status = PhotoStatus.Ready, DominantColor = Mark, CreatedAt = DateTimeOffset.UtcNow };
         await store.EditAsync(db => Task.FromResult(db.Add(photo)));
         var (supplyId, supplierId, alertId) = await AddSuppliesAsync(store);
+        var (attendanceId, shiftId) = await AddSchedulesAsync(store);
         var (shop, owner) = (store.Shop, store.Owner);
         var (cashierId, username, _) = await api.HireAsync(owner, StaffRole.Cashier, ApiHost.Pin, $"{Mark} caja");
         await ApiHost.HireWithPinAsync(owner, StaffRole.Kitchen, name: $"{Mark} cocina");
@@ -404,7 +438,28 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             SupplyId = supplyId,
             SupplierId = supplierId,
             AlertId = alertId,
+            AttendanceId = attendanceId,
+            ShiftId = shiftId,
         };
+    }
+
+    /// <summary>Una asistencia corregida, un turno y el horario de la tienda.</summary>
+    private static async Task<(Guid AttendanceId, Guid ShiftId)> AddSchedulesAsync(TestStore store)
+    {
+        var start = DateTimeOffset.UtcNow.AddHours(-9);
+        var attendance = new Attendance { StaffMemberId = store.CashierId, CheckInAt = start, CheckOutAt = start.AddHours(8), CheckOutConfirmed = true };
+        var shift = new StaffShift { StaffMemberId = store.CashierId, StartsAt = start, EndsAt = start.AddHours(8) };
+        await store.EditAsync(db =>
+        {
+            db.Add(attendance);
+            db.Add(shift);
+            db.Add(new AttendanceCorrection { AttendanceId = attendance.Id, CorrectedBy = store.OwnerId, CorrectedAt = start, PreviousCheckInAt = start });
+            db.Add(new BusinessHours { Weekday = DayOfWeek.Monday, OpensAt = new TimeOnly(3, 33), ClosesAt = new TimeOnly(4, 44) });
+            db.Add(new SpecialDay { Date = ClosedDate, Closed = true });
+            db.Add(new SpecialDay { Date = ClosedDate.AddDays(1), Closed = true });
+            return Task.CompletedTask;
+        });
+        return (attendance.Id, shift.Id);
     }
 
     /// <summary>Un insumo que se está acabando, con quien lo vende y ya anotado para comprarse.</summary>

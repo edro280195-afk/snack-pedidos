@@ -11,6 +11,13 @@ export function formatMoney(amount: number): string {
   return `${amount < 0 ? '−' : ''}$${text}`;
 }
 
+/** "7 h 5 min", "6 h" o "40 min". */
+export function formatDuration(minutes: number): string {
+  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+  const parts = [hours > 0 ? `${String(hours)} h` : '', rest > 0 ? `${String(rest)} min` : ''];
+  return parts.filter(Boolean).join(' ') || '0 min';
+}
+
 /** Hora de la tienda, aunque se consulte desde otra ciudad: "5:02 p.m.". */
 export function formatTime(at: string, timezone: string): string {
   return new Intl.DateTimeFormat('es-MX', {

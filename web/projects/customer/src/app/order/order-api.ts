@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from '../api-base-url';
+import type { StoreHoursData } from '../hours/store-hours';
 import { OrderPageData } from './order-page.types';
 
 /** Tienda y pedido, tal como vienen en el enlace. La API los revisa juntos. */
@@ -77,6 +78,15 @@ export class OrderApi {
 
       throw error;
     }
+  }
+
+  /** @returns Nulo si la tienda no ha puesto su horario. */
+  readHours(business: string): Promise<StoreHoursData | null> {
+    return firstValueFrom(
+      this.http.get<StoreHoursData | null>(`${this.storeUrl(business)}/hours`, {
+        withCredentials: true,
+      }),
+    );
   }
 
   manifestUrl(link: OrderLink, code: string | null): string {

@@ -41,5 +41,10 @@
   } @else if (withPin().length > 0) {
     <p class="soft big">Toca tu nombre</p>
   }
-  <a routerLink="/entrar" class="button">Entrar con usuario</a>
+  <div class="other">
+    <a routerLink="/asistencia" class="button">
+      <al-icon name="clock" [size]="22" /> Entrada y salida
+    </a>
+    <a routerLink="/entrar" class="button">Entrar con usuario</a>
+  </div>
 </section>

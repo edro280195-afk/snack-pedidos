@@ -1,6 +1,15 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
-import { applyCommand, Command, CommandResult, DeviceRole, REJECTIONS, ShopState } from 'shared';
-import { CountResult, Me, SupplyShelf } from '../api/types';
+import {
+  applyCommand,
+  Command,
+  CommandResult,
+  DeviceRole,
+  RejectionCode,
+  REJECTIONS,
+  ShopState,
+  workedMinutes,
+} from 'shared';
+import { AttendanceKind, AttendanceReceipt, CountResult, Me, SupplyShelf } from '../api/types';
 import { OtherCounter } from '../shop/shop-vault';
 import { device, me, person } from './people';
 import example from '../../../../../../rules/shop.json';
@@ -8,6 +17,7 @@ import example from '../../../../../../rules/shop.json';
 /** La tienda de ejemplo que usan los casos compartidos con la API. */
 export const EXAMPLE_SHOP = example.state as unknown as ShopState;
 export const PIN = '1234';
+export const PASSWORD = 'maiz-con-queso';
 const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
 
 /**
@@ -47,6 +57,8 @@ export class FakeShop {
   /** El dueño quitó esta pantalla. */
   unlinked = false;
   private readonly results = new Map<string, CommandResult>();
+  /** Lo último que registró cada quien. */
+  private readonly receipts = new Map<string, AttendanceReceipt>();
 
   constructor(
     public http: HttpTestingController,
@@ -114,6 +126,11 @@ export class FakeShop {
       );
     } else if (body === 'wrong_pin') {
       call.flush({ code: body, title: 'PIN incorrecto' }, UNAUTHORIZED);
+    } else if (typeof body === 'string') {
+      call.flush(
+        { code: body, title: REJECTIONS[body as RejectionCode] },
+        { status: 409, statusText: 'Conflict' },
+      );
     } else {
       call.flush(body);
     }
@@ -133,6 +150,39 @@ export class FakeShop {
           })
         : null,
     });
+  }
+
+  private markAttendance(
+    { commandId, attendanceId, staffMemberId, kind, pin, password }: AttendanceCall,
+    now: string,
+  ): object | string {
+    if (pin !== PIN && password !== PASSWORD) {
+      return 'wrong_pin';
+    }
+
+    const checkInAt = this.state.people.find((one) => one.id === staffMemberId)?.checkedInAt;
+    const { status, code } = this.apply({
+      commandId,
+      staffMemberId,
+      occurredAt: now,
+      type: 'attendance.mark',
+      payload: { attendanceId, kind },
+    });
+    if (code !== null) {
+      return code;
+    }
+
+    const before = this.receipts.get(staffMemberId);
+    if (status === 'duplicate' && before) {
+      return before;
+    }
+
+    const receipt =
+      kind === 'in' || !checkInAt
+        ? { checkInAt: now, checkOutAt: null, minutes: null }
+        : { checkInAt, checkOutAt: now, minutes: workedMinutes(checkInAt, now) };
+    this.receipts.set(staffMemberId, receipt);
+    return receipt;
   }
 
   private read(path: string, body: unknown): object | string | null {
@@ -170,6 +220,8 @@ export class FakeShop {
       case '/api/device/connectivity':
         this.outages.push(...(body as { events: FakeShop['outages'] }).events);
         return null;
+      case '/api/device/attendance':
+        return this.markAttendance(body as AttendanceCall, serverTime);
       case '/api/auth/confirm':
         return (body as { pin?: string }).pin === PIN ? null : 'wrong_pin';
       case '/api/device/people':
@@ -202,6 +254,15 @@ export class FakeShop {
         throw new Error(`La prueba no esperaba ${path}`);
     }
   }
+}
+
+interface AttendanceCall {
+  readonly commandId: string;
+  readonly attendanceId: string;
+  readonly staffMemberId: string;
+  readonly kind: AttendanceKind;
+  readonly pin?: string;
+  readonly password?: string;
 }
 
 /** A cocina la API no le manda nada de dinero. */
