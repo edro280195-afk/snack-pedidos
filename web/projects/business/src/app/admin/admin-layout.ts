@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { Icon, IconName, Sheet } from 'shared';
 import { Permission } from '../api/types';
 import { Session } from '../session/session';
+import { HeaderActions } from '../ui/header-action';
 import { PlanNotice } from '../ui/plan-notice';
 import { PracticeStrip } from '../ui/practice-strip';
 
@@ -40,6 +41,7 @@ const PHONE_BUTTONS = 5;
   imports: [Icon, PlanNotice, PracticeStrip, RouterLink, RouterLinkActive, RouterOutlet, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './admin-layout.css',
+  providers: [HeaderActions],
   template: `
     <nav aria-label="Administrar">
       <p>{{ session.business()?.name }}</p>

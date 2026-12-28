@@ -5,6 +5,7 @@ import { CountForm, SupplyToCount } from '../../supplies/count-form';
 import { describeStock, formatQuantity } from '../../supplies/quantity';
 import { StockAlerts } from '../../supplies/stock-alerts';
 import { Action } from '../../ui/action';
+import { HeaderAction } from '../../ui/header-action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
 import { MenuStore } from '../menu/menu-store';
@@ -22,7 +23,16 @@ const LEVELS = { out: 'Se acabó', low: 'Queda poco' } as const;
 /** Existencias: primero lo que hay que contestar y luego todo lo que se usa. */
 @Component({
   selector: 'app-stock-page',
-  imports: [CountForm, Icon, ProblemNote, Sheet, StockAlerts, SupplyForm, SupplySheet],
+  imports: [
+    CountForm,
+    HeaderAction,
+    Icon,
+    ProblemNote,
+    Sheet,
+    StockAlerts,
+    SupplyForm,
+    SupplySheet,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './supplies.css'],
   template: `
@@ -37,7 +47,7 @@ const LEVELS = { out: 'Se acabó', low: 'Queda poco' } as const;
       />
     }
     <app-problem-note [message]="action.problem()" />
-    <ul class="list">
+    <ul class="list pairs stock">
       @for (row of rows(); track row.supply.id) {
         <li>
           <button
@@ -65,7 +75,7 @@ const LEVELS = { out: 'Se acabó', low: 'Queda poco' } as const;
     </ul>
     @if (removed().length > 0) {
       <details>
-        <summary>Ya no se usan</summary>
+        <summary class="button">Ya no se usan <al-icon name="next" [size]="20" /></summary>
         <div class="actions">
           @for (supply of removed(); track supply.id) {
             <button
@@ -80,11 +90,13 @@ const LEVELS = { out: 'Se acabó', low: 'Queda poco' } as const;
       </details>
     }
     <button
+      *appHeaderAction
       type="button"
       class="button button-primary main-action"
       (click)="open.set({ kind: 'new' })"
     >
-      <al-icon name="plus" [size]="22" /> Agregar insumo
+      <al-icon name="plus" [size]="22" />
+      <span>Agregar <span class="phone-hidden">insumo</span></span>
     </button>
 
     @if (open(); as sheet) {

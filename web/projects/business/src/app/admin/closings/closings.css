@@ -38,28 +38,15 @@ a.row {
   color: var(--blanco);
 }
 
-.months {
+.states {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.months h2 {
-  flex: 1 1 200px;
-  font-size: 28px;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .empty {
   max-width: 34em;
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--tinta);
 }
 
 section {
@@ -184,18 +171,37 @@ td small {
     padding-left: 0;
   }
 
-  /* El resultado es lo que más importa: cabe sin recorrer la tabla. */
+  /*
+   * El resultado es lo que más importa: va debajo de cada forma de pago y se ve sin recorrer nada.
+   * Los "role" de la tabla hacen que se siga leyendo como tabla aunque aquí se acomode distinto.
+   */
+  .result table,
+  .result thead,
+  .result tbody {
+    display: block;
+  }
+
+  .result tr {
+    display: grid;
+    grid-template-columns: 1fr 84px 84px;
+    padding: 10px 14px;
+  }
+
   .result th,
   .result td {
-    padding: 12px 4px;
+    padding: 3px 0;
     white-space: normal;
   }
 
-  .result th:first-child {
-    padding-left: 12px;
+  .result thead th:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
-  .result .tag {
-    padding: 2px 7px;
+  .result td:last-child {
+    grid-column: 1 / -1;
   }
 }

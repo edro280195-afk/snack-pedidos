@@ -1,53 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { Icon } from 'shared';
+import { Pager } from '../ui/pager';
 import { addDays, weekName } from './dates';
 
 /** Para pasar de una semana a otra. */
 @Component({
   selector: 'app-week-nav',
-  imports: [Icon],
+  imports: [Pager],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    nav {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    div {
-      flex: 1 1 200px;
-    }
-
-    h2 {
-      font-size: 28px;
-    }
-
-    @media (max-width: 599px) {
-      .button {
-        flex: 1;
-        padding: 0 12px;
-      }
+    .button {
+      min-height: 48px;
+      margin: 6px 0;
+      padding: 0 16px;
     }
   `,
   template: `
-    <nav aria-label="Semanas">
-      <div aria-live="polite">
-        <h2>{{ name() }}</h2>
-        @if (isCurrent()) {
-          <p>Esta semana</p>
-        } @else {
-          <button type="button" class="link" (click)="chosen.emit(null)">Ir a esta semana</button>
-        }
-      </div>
-      <button type="button" class="button" (click)="chosen.emit(move(-7))">
-        <al-icon name="back" [size]="20" /> Anterior
-      </button>
-      <button type="button" class="button" (click)="chosen.emit(move(7))">
-        Siguiente <al-icon name="next" [size]="20" />
-      </button>
-    </nav>
+    <app-pager label="Semanas" [heading]="name()" (moved)="chosen.emit(move($event * 7))">
+      @if (isCurrent()) {
+        <p>Esta semana</p>
+      } @else {
+        <button type="button" class="button" (click)="chosen.emit(null)">Ir a esta semana</button>
+      }
+    </app-pager>
   `,
 })
 export class WeekNav {

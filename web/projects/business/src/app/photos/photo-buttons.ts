@@ -18,6 +18,12 @@ import { Icon } from 'shared';
       cursor: pointer;
     }
 
+    @media (max-width: 599px) {
+      label {
+        flex: 1 1 auto;
+      }
+    }
+
     input {
       position: absolute;
       inset: 0;

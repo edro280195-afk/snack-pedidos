@@ -15,6 +15,8 @@ import { DayRange, ReportView } from '../../api/types';
 import { SafeStore } from '../../session/safe-store';
 import { Session } from '../../session/session';
 import { Action } from '../../ui/action';
+import { PageHeader } from '../../ui/page-header';
+import { Pager } from '../../ui/pager';
 import { ProblemNote } from '../../ui/problem-note';
 import { BarTable } from './bar-table';
 import { moveDate, Period, periodName, PERIODS, rangeOf, readDate, readPeriod } from './periods';
@@ -27,7 +29,7 @@ type Known = Pick<ReportView, 'latest' | 'first' | 'trial'>;
 /** Ventas, cortes y tiempos de un día, una semana, un mes o toda la prueba. */
 @Component({
   selector: 'app-reports-page',
-  imports: [BarTable, Icon, ProblemNote, RouterLink],
+  imports: [BarTable, Icon, PageHeader, Pager, ProblemNote, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', '../tabs.css', './reports.css'],
   templateUrl: './reports-page.html',

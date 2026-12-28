@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,7 +9,6 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { Icon, ProductPhoto } from 'shared';
 import { AdminProduct } from '../../api/types';
 import { readProblem } from '../../api/problem';
@@ -17,6 +17,7 @@ import { PhotoDraft } from '../../photos/photo-draft';
 import { PhotoUploads } from '../../photos/photo-uploads';
 import { WARNING_TEXT } from '../../photos/photo-warning';
 import { PhotoProblem, preparePhoto } from '../../photos/prepare-photo';
+import { PageHeader } from '../../ui/page-header';
 import { ProblemNote } from '../../ui/problem-note';
 import { MenuStore } from './menu-store';
 
@@ -28,7 +29,7 @@ interface Assigned {
 /** Carga en grupo: se eligen todas las fotos juntas y se toca a qué producto va cada una. */
 @Component({
   selector: 'app-photos-page',
-  imports: [Icon, PhotoButtons, ProblemNote, ProductPhoto, RouterLink],
+  imports: [Icon, NgTemplateOutlet, PageHeader, PhotoButtons, ProblemNote, ProductPhoto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './menu.css', './photos.css'],
   templateUrl: './photos-page.html',

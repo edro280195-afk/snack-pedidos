@@ -34,7 +34,6 @@ header {
 
 main {
   /* Aquí el botón principal es "Siguiente": lo que trae cada pantalla va con lo demás. */
-  --main-action-position: static;
   --main-action-fill: var(--blanco);
   --main-action-edge: var(--canto);
   --main-action-gap: 18px 0 0;

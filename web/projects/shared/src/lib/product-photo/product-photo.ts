@@ -77,9 +77,11 @@ export class ProductPhoto {
   readonly photoId = input.required<string | null>();
   readonly color = input<string | null>(null);
 
+  /** Sin foto, el nombre decide el dibujo: es obligatorio para que un producto se vea igual en todas partes. */
+  readonly name = input.required<string>();
+
   /** El de su categoría, por si su nombre no se parece a ninguno. */
   readonly drawing = input.required<string>();
-  readonly name = input('');
 
   /** Ancho en pantalla, para bajar la medida justa. */
   readonly sizes = input('180px');

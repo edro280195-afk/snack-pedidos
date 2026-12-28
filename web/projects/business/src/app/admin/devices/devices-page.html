@@ -1,23 +1,25 @@
 @if (!guided()) {
-  <header><h1>Pantallas</h1></header>
+  <app-page-header heading="Pantallas" />
 }
 
 @if (devices.error()) {
   <p>No pudimos cargar tus pantallas.</p>
   <button type="button" class="button" (click)="devices.reload()">Reintentar</button>
 } @else {
-  <ul class="list" [attr.aria-busy]="devices.isLoading()">
+  <ul class="list pairs" [attr.aria-busy]="devices.isLoading()">
     @for (row of rows(); track row.device.id) {
-      <li class="row">
-        <al-icon [name]="row.text.icon" [size]="34" />
-        <div>
-          <strong>{{ row.device.name }}</strong>
-          <span class="soft">{{ row.text.name }} · {{ row.signal }}</span>
-        </div>
-        @if (row.device.isThisDevice) {
-          <span class="tag">Esta pantalla</span>
-        }
-        <button type="button" class="button" (click)="edit(row.device)">Editar</button>
+      <li>
+        <button type="button" class="row key" (click)="edit(row.device)">
+          <al-icon [name]="row.text.icon" [size]="34" />
+          <span class="main">
+            <strong>{{ row.device.name }}</strong>
+            <span class="soft">{{ row.text.name }} · {{ row.signal }}</span>
+            @if (row.device.isThisDevice) {
+              <span class="tag">Esta pantalla</span>
+            }
+          </span>
+          <al-icon name="edit" [size]="22" />
+        </button>
       </li>
     } @empty {
       <li>{{ devices.isLoading() ? 'Cargando…' : 'Aún no hay pantallas.' }}</li>
@@ -28,8 +30,8 @@
   </p>
 }
 
-<button type="button" class="button button-primary main-action" (click)="addTv()">
-  <al-icon name="tv" [size]="22" /> Agregar tele
+<button *appHeaderAction type="button" class="button button-primary main-action" (click)="addTv()">
+  <al-icon name="tv" [size]="22" /> <span>Agregar <span class="phone-hidden">tele</span></span>
 </button>
 
 @if (addingTv()) {
@@ -54,13 +56,15 @@
         />
       </label>
       <app-problem-note [message]="action.problem()" />
-      <button
-        type="submit"
-        class="button button-primary"
-        [disabled]="action.busy() || code().length < 6"
-      >
-        Vincular
-      </button>
+      <div class="sheet-foot">
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="action.busy() || code().length < 6"
+        >
+          Vincular
+        </button>
+      </div>
     </form>
   </al-sheet>
 }
@@ -100,16 +104,18 @@
           />
         </label>
         <app-problem-note [message]="action.problem()" />
-        <button
-          type="submit"
-          class="button button-primary"
-          [disabled]="action.busy() || name().trim().length < 2"
-        >
-          Guardar
-        </button>
         <button type="button" class="button danger" (click)="confirming.set(true)">
           Desvincular
         </button>
+        <div class="sheet-foot">
+          <button
+            type="submit"
+            class="button button-primary"
+            [disabled]="action.busy() || name().trim().length < 2"
+          >
+            Guardar
+          </button>
+        </div>
       </form>
     }
   </al-sheet>

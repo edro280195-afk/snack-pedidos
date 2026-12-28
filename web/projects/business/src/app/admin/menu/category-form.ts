@@ -37,7 +37,7 @@ import { MenuStore } from './menu-store';
       <fieldset class="drawings">
         <legend>Dibujo para lo que no tenga foto</legend>
         @for (item of drawings; track item.key) {
-          <label class="drawing">
+          <label class="drawing key">
             <input
               type="radio"
               name="drawing"
@@ -54,20 +54,13 @@ import { MenuStore } from './menu-store';
         }
       </fieldset>
       <app-problem-note [message]="action.problem()" />
-      <button
-        type="submit"
-        class="button button-primary"
-        [disabled]="action.busy() || !name().trim()"
-      >
-        {{ category()?.active === false ? 'Regresar al menú' : 'Guardar' }}
-      </button>
       @if (category()?.active) {
         @if (hasProducts()) {
           <p class="soft">Para quitarla, primero mueve o quita sus productos.</p>
         } @else {
           <button
             type="button"
-            class="link danger"
+            class="button danger"
             [disabled]="action.busy()"
             (click)="save(false)"
           >
@@ -75,6 +68,15 @@ import { MenuStore } from './menu-store';
           </button>
         }
       }
+      <div class="sheet-foot">
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="action.busy() || !name().trim()"
+        >
+          {{ category()?.active === false ? 'Regresar al menú' : 'Guardar' }}
+        </button>
+      </div>
     </form>
   `,
 })

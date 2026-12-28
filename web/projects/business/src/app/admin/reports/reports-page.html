@@ -1,4 +1,4 @@
-<header><h1>Reportes</h1></header>
+<app-page-header heading="Reportes" />
 
 @if (page(); as page) {
   @if (page.isPractice && !page.hasAny) {
@@ -26,17 +26,17 @@
       }
     </nav>
     @if (heading(); as heading) {
-      <div class="period">
-        <h2 aria-live="polite">{{ heading.name }}</h2>
-        @if (heading.moves) {
-          <button type="button" class="button" [disabled]="!heading.hasPrevious" (click)="move(-1)">
-            <al-icon name="back" [size]="20" /> Anterior
-          </button>
-          <button type="button" class="button" [disabled]="!heading.hasNext" (click)="move(1)">
-            Siguiente <al-icon name="next" [size]="20" />
-          </button>
-        }
-      </div>
+      @if (heading.moves) {
+        <app-pager
+          label="Fechas"
+          [heading]="heading.name"
+          [hasPrevious]="heading.hasPrevious"
+          [hasNext]="heading.hasNext"
+          (moved)="move($event)"
+        />
+      } @else {
+        <h2 class="period" aria-live="polite">{{ heading.name }}</h2>
+      }
     }
 
     @if (report.error()) {
@@ -79,7 +79,7 @@
                     <span>{{ method.name }}</span> <strong>{{ method.amount }}</strong>
                   </li>
                 }
-                <li>
+                <li class="total">
                   <span>Total</span> <strong>{{ page.collected }}</strong>
                 </li>
               </ul>
@@ -96,7 +96,7 @@
                 @if (page.products.length > 5) {
                   <button
                     type="button"
-                    class="link"
+                    class="button more"
                     [attr.aria-expanded]="showingAll()"
                     (click)="showingAll.set(!showingAll())"
                   >
@@ -122,21 +122,24 @@
 
             <article>
               <h3>Cortes</h3>
-              <ul>
+              <ul class="days">
                 @for (day of page.days; track day.id) {
                   <li>
-                    <a [routerLink]="['/administrar/cortes', day.id]">
-                      <strong>{{ day.name }}</strong>
-                      <small>{{ day.detail }}</small>
-                      @if (day.reason) {
-                        <small>{{ day.reason }}</small>
+                    <a class="key day" [routerLink]="['/administrar/cortes', day.id]">
+                      <span>
+                        <strong>{{ day.name }}</strong>
+                        <small>{{ day.detail }}</small>
+                        @if (day.reason) {
+                          <small>{{ day.reason }}</small>
+                        }
+                      </span>
+                      @if (day.result; as result) {
+                        <span class="tag" [class]="result.kind">{{ result.text }}</span>
+                      } @else {
+                        <span class="tag">Abierto</span>
                       }
+                      <al-icon name="next" [size]="20" />
                     </a>
-                    @if (day.result; as result) {
-                      <span class="tag" [class]="result.kind">{{ result.text }}</span>
-                    } @else {
-                      <span class="tag">Abierto</span>
-                    }
                   </li>
                 }
               </ul>

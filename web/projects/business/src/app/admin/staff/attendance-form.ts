@@ -61,13 +61,6 @@ const URL = '/api/admin/attendance';
         <p class="soft">Deja la salida vacía si sigue trabajando.</p>
       }
       <app-problem-note [message]="action.problem()" />
-      <button
-        type="submit"
-        class="button button-primary"
-        [disabled]="action.busy() || !isComplete()"
-      >
-        Guardar
-      </button>
       @if (entry(); as saved) {
         @if (confirmingRemoval()) {
           <p>Sus horas dejan de contar, pero aquí queda anotada.</p>
@@ -75,11 +68,20 @@ const URL = '/api/admin/attendance';
             Sí, quitar
           </button>
         } @else {
-          <button type="button" class="link danger" (click)="confirmingRemoval.set(true)">
+          <button type="button" class="button danger" (click)="confirmingRemoval.set(true)">
             Quitar esta asistencia
           </button>
         }
       }
+      <div class="sheet-foot">
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="action.busy() || !isComplete()"
+        >
+          Guardar
+        </button>
+      </div>
     </form>
   `,
 })

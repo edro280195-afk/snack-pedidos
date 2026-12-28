@@ -15,23 +15,37 @@ import { BusinessSettings, SettingsView } from '../../api/types';
 import { Session } from '../../session/session';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
+import { PageHeader } from '../../ui/page-header';
 import { ProblemNote } from '../../ui/problem-note';
 import { LogoField } from './logo-field';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, Icon, LogoField, ProblemNote, RouterLink],
+  imports: [FormsModule, Icon, LogoField, PageHeader, ProblemNote, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
+  styles: `
+    form {
+      max-width: 680px;
+    }
+
+    @media (max-width: 599px) {
+      .plan {
+        padding: 0 14px;
+      }
+    }
+
+    h2 {
+      margin-top: 14px;
+      font-size: 26px;
+    }
+  `,
   template: `
-    <header>
-      <h1>Ajustes</h1>
-      <div class="actions">
-        <a class="button" routerLink="/administrar/ajustes/plan">
-          <al-icon name="card" [size]="22" /> Tu plan
-        </a>
-      </div>
-    </header>
+    <app-page-header heading="Ajustes">
+      <a class="button plan" routerLink="/administrar/ajustes/plan">
+        <al-icon name="card" [size]="22" /> Tu plan
+      </a>
+    </app-page-header>
 
     @if (settings.error()) {
       <p>No pudimos cargar tus ajustes.</p>
@@ -55,7 +69,8 @@ import { LogoField } from './logo-field';
           [logoId]="current.logoId"
           (logoIdChange)="change({ logoId: $event })"
         />
-        <label class="check">
+        <h2>Tu equipo</h2>
+        <label class="check key">
           <input
             type="checkbox"
             name="pinEnabled"
@@ -64,7 +79,7 @@ import { LogoField } from './logo-field';
           />
           Entrar con PIN en las tabletas
         </label>
-        <label class="check">
+        <label class="check key">
           <input
             type="checkbox"
             name="cashierCanRefund"
@@ -73,7 +88,7 @@ import { LogoField } from './logo-field';
           />
           Caja puede devolver dinero
         </label>
-        <label class="check">
+        <label class="check key">
           <input
             type="checkbox"
             name="cashierSeesDifference"
@@ -82,7 +97,8 @@ import { LogoField } from './logo-field';
           />
           Caja ve si el corte cuadra
         </label>
-        <label class="check">
+        <h2>Tus clientes</h2>
+        <label class="check key">
           <input
             type="checkbox"
             name="allowCustomerAddons"
@@ -91,7 +107,7 @@ import { LogoField } from './logo-field';
           />
           Clientes pueden pedir más desde su celular
         </label>
-        <label class="check">
+        <label class="check key">
           <input
             type="checkbox"
             name="showNamesOnTv"
@@ -101,18 +117,20 @@ import { LogoField } from './logo-field';
           La tele muestra el nombre del cliente
         </label>
         <app-problem-note [message]="action.problem()" />
-        <button
-          type="submit"
-          class="button button-primary main-action"
-          [disabled]="
-            action.busy() ||
-            logo()?.action.busy() ||
-            !hasChanges() ||
-            current.name.trim().length < 2
-          "
-        >
-          Guardar
-        </button>
+        <div class="save-bar">
+          <button
+            type="submit"
+            class="button button-primary"
+            [disabled]="
+              action.busy() ||
+              logo()?.action.busy() ||
+              !hasChanges() ||
+              current.name.trim().length < 2
+            "
+          >
+            Guardar
+          </button>
+        </div>
       </form>
     } @else {
       <p role="status">Cargando…</p>

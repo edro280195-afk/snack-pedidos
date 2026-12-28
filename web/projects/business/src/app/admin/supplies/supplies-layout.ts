@@ -1,32 +1,31 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { PageHeader } from '../../ui/page-header';
 import { SuppliesStore } from './supplies-store';
 
 @Component({
   selector: 'app-supplies-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [PageHeader, RouterLink, RouterLinkActive, RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', '../tabs.css'],
   template: `
-    <header class="tabbed">
-      <h1>Insumos</h1>
-      <nav class="tabs" aria-label="Insumos">
-        @for (tab of tabs(); track tab.path) {
-          <a
-            class="button"
-            [routerLink]="tab.path"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{ exact: true }"
-          >
-            {{ tab.name }}
-            @if (tab.count > 0) {
-              <span class="tag attention">{{ tab.count }}</span>
-            }
-          </a>
-        }
-      </nav>
-    </header>
+    <app-page-header heading="Insumos" />
+    <nav class="tabs" aria-label="Insumos">
+      @for (tab of tabs(); track tab.path) {
+        <a
+          class="button"
+          [routerLink]="tab.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          {{ tab.name }}
+          @if (tab.count > 0) {
+            <span class="tag attention">{{ tab.count }}</span>
+          }
+        </a>
+      }
+    </nav>
     @if (store.failed()) {
       <p>No pudimos cargar tus insumos.</p>
       <button type="button" class="button" (click)="store.reload()">Reintentar</button>

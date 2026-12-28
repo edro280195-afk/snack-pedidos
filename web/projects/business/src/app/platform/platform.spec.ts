@@ -197,7 +197,7 @@ describe('Panel de plataforma', () => {
 
   it('si la sesión venció, vuelve a pedir la entrada sin tocar la de la tienda', async () => {
     const app = await enter('/plataforma/luna');
-    await app.click('Volver a Negocios');
+    await app.click('Negocios');
     await app.click('Antojitos Sol');
     await app.reject('GET', `${BUSINESSES}/sol`, 401, 'platform_sign_in_required', 'Entra');
 

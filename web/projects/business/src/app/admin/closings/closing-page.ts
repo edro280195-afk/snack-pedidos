@@ -1,12 +1,10 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import {
   dayLabel,
   formatDateTime,
   formatMoney,
   formatTime,
-  Icon,
   orderNumber,
   subtractMoney,
   sumMoney,
@@ -15,12 +13,13 @@ import {
 import { readProblem } from '../../api/problem';
 import { ClosingDetail, ClosingMoment, CollectedBy } from '../../api/types';
 import { Session } from '../../session/session';
+import { PageHeader } from '../../ui/page-header';
 import { describeDifference, METHOD_NAMES } from './closing-texts';
 
 /** Un corte completo: quién abrió, quién cobró cada peso, quién cerró y desde qué tableta. */
 @Component({
   selector: 'app-closing-page',
-  imports: [Icon, RouterLink],
+  imports: [PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './closings.css'],
   templateUrl: './closing-page.html',

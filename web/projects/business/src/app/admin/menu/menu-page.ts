@@ -4,6 +4,8 @@ import { formatMoney, Icon, ProductPhoto, Sheet } from 'shared';
 import { AdminCategory, AdminProduct } from '../../api/types';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
+import { PageHeader } from '../../ui/page-header';
+import { plainText } from '../../ui/plain-text';
 import { ProblemNote } from '../../ui/problem-note';
 import { CategoryForm } from './category-form';
 import { MenuSection, MenuStore } from './menu-store';
@@ -18,9 +20,21 @@ type Open =
     }
   | { readonly kind: 'category'; readonly category: AdminCategory | null };
 
+/** Con menos se encuentran a simple vista. */
+const SEARCH_FROM = 10;
+
 @Component({
   selector: 'app-menu-page',
-  imports: [CategoryForm, Icon, ProblemNote, ProductForm, ProductPhoto, RouterLink, Sheet],
+  imports: [
+    CategoryForm,
+    Icon,
+    PageHeader,
+    ProblemNote,
+    ProductForm,
+    ProductPhoto,
+    RouterLink,
+    Sheet,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './menu.css'],
   templateUrl: './menu-page.html',
@@ -34,7 +48,14 @@ export class MenuPage {
 
   /** Mientras se ordena, el orden que se está armando. Nulo el resto del tiempo. */
   protected readonly sorting = signal<readonly MenuSection[] | null>(null);
-  protected readonly sections = computed(() => this.sorting() ?? this.menu.sections());
+  protected readonly search = signal('');
+  protected readonly canSearch = computed(
+    () => this.menu.sections().flatMap(({ products }) => products).length >= SEARCH_FROM,
+  );
+  protected readonly sections = computed(() => {
+    const wanted = plainText(this.search());
+    return this.sorting() ?? (wanted ? this.found(wanted) : this.menu.sections());
+  });
   protected readonly removedCategories = computed(() =>
     this.menu.catalog().categories.filter((category) => !category.active),
   );
@@ -47,6 +68,12 @@ export class MenuPage {
 
   protected addProduct(categoryId?: string): void {
     this.open.set({ kind: 'product', product: null, categoryId });
+  }
+
+  /** Se ordena el menú completo: con una búsqueda a medias se perderían los que no se ven. */
+  protected startSorting(): void {
+    this.search.set('');
+    this.sorting.set(this.menu.sections());
   }
 
   protected useTemplate(): Promise<boolean> {
@@ -64,6 +91,21 @@ export class MenuPage {
           index === section ? { ...entry, products: move(entry.products, from, to) } : entry,
         ) ?? null,
     );
+  }
+
+  /** Lo que se llama así. Si es el nombre de una categoría, salen todos los suyos. */
+  private found(wanted: string): readonly MenuSection[] {
+    return this.menu
+      .sections()
+      .map((section) =>
+        plainText(section.category.name).includes(wanted)
+          ? section
+          : {
+              ...section,
+              products: section.products.filter(({ name }) => plainText(name).includes(wanted)),
+            },
+      )
+      .filter(({ products }) => products.length > 0);
   }
 
   protected async saveOrder(): Promise<void> {

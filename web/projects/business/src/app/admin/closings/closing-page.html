@@ -1,21 +1,23 @@
-<a class="link back" routerLink="/administrar/cortes" [queryParams]="{ mes: day()?.month }">
-  <al-icon name="back" [size]="20" /> Cortes
-</a>
+<app-page-header
+  [heading]="day()?.title ?? 'Corte'"
+  [back]="{ path: '/administrar/cortes', name: 'Cortes', query: { mes: day()?.month } }"
+>
+  @if (day(); as current) {
+    <span class="states">
+      @if (current.isPractice) {
+        <span class="tag">Práctica</span>
+      }
+      @if (!current.closed) {
+        <span class="tag attention">Sigue abierto</span>
+      }
+    </span>
+  }
+</app-page-header>
 
 @if (problem(); as message) {
   <p role="alert">{{ message }}</p>
   <button type="button" class="button" (click)="closing.reload()">Reintentar</button>
 } @else if (day(); as current) {
-  <header>
-    <h1>{{ current.title }}</h1>
-    @if (current.isPractice) {
-      <span class="tag">Práctica</span>
-    }
-    @if (!current.closed) {
-      <span class="tag attention">Sigue abierto</span>
-    }
-  </header>
-
   <section class="moments" aria-label="Quién abrió y quién cerró">
     <article>
       <h2>Abrió {{ current.opened.person }}</h2>
@@ -52,22 +54,22 @@
     <h2>¿Cuadró?</h2>
     @if (current.result; as result) {
       <div class="scroll result">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Forma de pago</th>
-              <th scope="col" class="number">Debía haber</th>
-              <th scope="col" class="number">Contaron</th>
-              <th scope="col">Resultado</th>
+        <table role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">Forma de pago</th>
+              <th role="columnheader" scope="col" class="number">Debía haber</th>
+              <th role="columnheader" scope="col" class="number">Contaron</th>
+              <th role="columnheader" scope="col">Resultado</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             @for (line of current.methods; track line.method) {
-              <tr>
-                <th scope="row">{{ line.name }}</th>
-                <td class="number">{{ money(line.expected) }}</td>
-                <td class="number">{{ money(line.counted) }}</td>
-                <td>
+              <tr role="row">
+                <th role="rowheader" scope="row">{{ line.name }}</th>
+                <td role="cell" class="number">{{ money(line.expected) }}</td>
+                <td role="cell" class="number">{{ money(line.counted) }}</td>
+                <td role="cell">
                   <span class="tag" [class]="line.difference.kind">{{ line.difference.text }}</span>
                 </td>
               </tr>

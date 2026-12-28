@@ -1,24 +1,31 @@
-header {
-  margin-bottom: 24px;
-}
-
-h1 {
-  font-size: 40px;
-}
-
-/* La acción principal siempre está al alcance del pulgar. */
+/* Va en el encabezado, que no se va al deslizar. El arranque guiado la deja con lo demás. */
 .main-action {
-  position: var(--main-action-position, fixed); /* El arranque guiado la pone con lo demás. */
-  right: 32px;
-  bottom: 32px;
-  z-index: 4;
-  min-height: 68px;
+  flex: none;
   margin: var(--main-action-gap, 0);
 }
 
 .main-action:enabled {
   --face: var(--main-action-fill, var(--naranja));
   --edge: var(--main-action-edge, var(--canto-naranja));
+}
+
+/* Guardar lo que se cambió en la página: se queda abajo, a la vista, mientras haya qué guardar. */
+.save-bar {
+  position: sticky;
+  bottom: var(--below-page, 0px);
+  z-index: 3;
+  margin: 12px calc(-1 * var(--page-side, 0px)) 0;
+  padding: 12px var(--page-side, 0px) 18px;
+  background: var(--piso);
+}
+
+.save-bar:not(:has(:enabled)) {
+  position: static;
+}
+
+.save-bar .button {
+  width: min(100%, 420px);
+  min-height: 64px;
 }
 
 .list {
@@ -69,6 +76,33 @@ h1 {
   margin-top: 20px;
 }
 
+/* Lo que se consulta poco va doblado. */
+details {
+  margin-top: 28px;
+}
+
+summary {
+  width: max-content;
+  max-width: 100%;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary al-icon {
+  transform: rotate(90deg);
+}
+
+details[open] summary {
+  margin-bottom: 18px;
+}
+
+details[open] summary al-icon {
+  transform: rotate(-90deg);
+}
+
 .soft {
   color: var(--gris);
 }
@@ -84,6 +118,7 @@ h1 {
 
 .tag.attention {
   background: var(--elote);
+  color: var(--tinta); /* También dentro de un botón elegido, que escribe en blanco. */
 }
 
 .off {
@@ -143,14 +178,36 @@ legend {
   outline-offset: 2px;
 }
 
+/* Se toca el renglón completo, no solo el cuadrito. Marcado queda hundido, con su palomita. */
+.check.key {
+  --lift: 3px;
+  --chosen: var(--agua-suave);
+  --on-chosen: var(--tinta);
+
+  min-height: 60px;
+  padding: 8px 18px;
+  border-radius: var(--radius-m);
+  font-weight: 600;
+}
+
+/* Abajo va "Guardar": lo de arriba ya trae su espacio. */
+form > .sheet-foot,
+.stack > .sheet-foot {
+  margin-top: 0;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
 
-.danger {
+.danger:enabled {
   color: var(--rojo);
+}
+
+.button.danger {
+  justify-self: start;
 }
 
 .password {
@@ -163,15 +220,28 @@ legend {
   user-select: all;
 }
 
-@media (max-width: 899px) {
-  .main-action {
-    right: 16px;
-    bottom: var(--main-action-bottom, calc(92px + env(safe-area-inset-bottom)));
-    left: 16px;
+/* En una laptop, dos por renglón: con uno, el dato queda lejísimos de su nombre. */
+@media (min-width: 1180px) {
+  .pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pairs > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  .pairs .row {
+    height: 100%;
   }
 }
 
 @media (max-width: 599px) {
+  .main-action {
+    min-height: 50px;
+    padding: 0 16px;
+    font-size: 18px;
+  }
+
   .row {
     flex-wrap: wrap;
     gap: 10px 16px;
@@ -180,5 +250,17 @@ legend {
   .tags {
     flex-basis: 100%;
     padding-left: 68px;
+  }
+
+  .actions .button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 359px) {
+  .main-action {
+    gap: 6px;
+    padding: 0 12px;
+    font-size: 17px;
   }
 }

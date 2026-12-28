@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { describeOpenings, Icon, Sheet, WEEK } from 'shared';
 import { OpeningHours, SpecialDay } from '../../api/types';
 import { longDate } from '../../schedules/dates';
+import { PageHeader } from '../../ui/page-header';
 import { describeSpecialDay, rangesOf } from './hours-texts';
 import { SpecialDayForm } from './special-day-form';
 import { WeekdayForm } from './weekday-form';
@@ -10,12 +11,20 @@ import { WeekdayForm } from './weekday-form';
 /** A qué hora abre la tienda. Es lo que ve el cliente: no abre ni cierra la caja. */
 @Component({
   selector: 'app-hours-page',
-  imports: [Icon, Sheet, SpecialDayForm, WeekdayForm],
+  imports: [Icon, PageHeader, Sheet, SpecialDayForm, WeekdayForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   styles: `
-    header p {
-      margin-top: 6px;
+    .intro {
+      margin-bottom: 18px;
+    }
+
+    .title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
     }
 
     .row {
@@ -35,7 +44,6 @@ import { WeekdayForm } from './weekday-form';
     }
 
     h2 {
-      margin-bottom: 14px;
       font-size: 28px;
     }
 
@@ -56,10 +64,8 @@ import { WeekdayForm } from './weekday-form';
   `,
   template: `
     @if (!guided()) {
-      <header>
-        <h1>Horario</h1>
-        <p>Tus clientes lo ven en su pedido. No abre ni cierra tu caja.</p>
-      </header>
+      <app-page-header heading="Horario" />
+      <p class="intro">Tus clientes lo ven en su pedido. No abre ni cierra tu caja.</p>
     }
     @if (hours.error()) {
       <p>No pudimos cargar tu horario.</p>
@@ -77,7 +83,13 @@ import { WeekdayForm } from './weekday-form';
         }
       </ul>
       <section class="special">
-        <h2>Días especiales</h2>
+        <div class="title">
+          <h2>Días especiales</h2>
+          <button type="button" class="button" (click)="special.set({ day: null })">
+            <al-icon name="plus" [size]="22" />
+            <span>Agregar <span class="phone-hidden">día especial</span></span>
+          </button>
+        </div>
         <ul class="list">
           @for (row of page.specialDays; track row.day.date) {
             <li>
@@ -92,13 +104,6 @@ import { WeekdayForm } from './weekday-form';
           }
         </ul>
       </section>
-      <button
-        type="button"
-        class="button button-primary main-action"
-        (click)="special.set({ day: null })"
-      >
-        <al-icon name="plus" [size]="22" /> Agregar día especial
-      </button>
 
       @if (weekday(); as day) {
         <al-sheet [heading]="day.name" (closed)="weekday.set(null)">

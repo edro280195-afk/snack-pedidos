@@ -53,18 +53,20 @@ const URL = '/api/admin/hours/special-days';
         />
       }
       <app-problem-note [message]="action.problem()" />
-      <button
-        type="submit"
-        class="button button-primary"
-        [disabled]="action.busy() || !isComplete()"
-      >
-        Guardar
-      </button>
       @if (day() !== null) {
-        <button type="button" class="link danger" [disabled]="action.busy()" (click)="remove()">
+        <button type="button" class="button danger" [disabled]="action.busy()" (click)="remove()">
           Volver al horario normal
         </button>
       }
+      <div class="sheet-foot">
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="action.busy() || !isComplete()"
+        >
+          Guardar
+        </button>
+      </div>
     </form>
   `,
 })

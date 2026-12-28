@@ -6,7 +6,9 @@
   />
 } @else if (view() === 'pin') {
   <app-pin-setup [busy]="action.busy()" [problem]="action.problem()" (chosen)="savePin($event)" />
-  <button type="button" class="link" (click)="show('data')">Volver</button>
+  <button type="button" class="button" (click)="show('data')">
+    <al-icon name="back" [size]="20" /> Volver
+  </button>
 } @else if (view() === 'user') {
   <form (ngSubmit)="giveUser()">
     <label class="field">
@@ -23,13 +25,15 @@
       />
     </label>
     <app-problem-note [message]="action.problem()" />
-    <button type="submit" class="button button-primary" [disabled]="action.busy() || !username()">
-      Crear usuario
-    </button>
-    <button type="button" class="link" (click)="show('data')">Volver</button>
+    <div class="sheet-foot">
+      <button type="button" class="button" (click)="show('data')">Volver</button>
+      <button type="submit" class="button button-primary" [disabled]="action.busy() || !username()">
+        Crear usuario
+      </button>
+    </div>
   </form>
 } @else {
-  <form class="stack" (ngSubmit)="save()">
+  <form id="persona" class="stack" (ngSubmit)="save()">
     <label class="field">
       Nombre
       <input
@@ -44,24 +48,17 @@
     @if (!person().isMe) {
       <app-role-picker [(role)]="role" />
       @if (role() === 'cashier') {
-        <label class="check">
+        <label class="check key">
           <input type="checkbox" name="canRunSalesDay" [(ngModel)]="canRunSalesDay" />
           Puede abrir caja y hacer el corte
         </label>
       }
-      <label class="check">
+      <label class="check key">
         <input type="checkbox" name="active" [(ngModel)]="active" />
         Puede entrar a la app
       </label>
     }
     <app-problem-note [message]="action.problem()" />
-    <button
-      type="submit"
-      class="button button-primary"
-      [disabled]="action.busy() || name().trim().length < 2"
-    >
-      Guardar
-    </button>
   </form>
 
   <section class="stack" aria-label="Acceso">
@@ -89,4 +86,15 @@
       </button>
     </div>
   </section>
+
+  <div class="sheet-foot">
+    <button
+      type="submit"
+      form="persona"
+      class="button button-primary"
+      [disabled]="action.busy() || name().trim().length < 2"
+    >
+      Guardar
+    </button>
+  </div>
 }

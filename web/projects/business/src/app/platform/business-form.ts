@@ -101,18 +101,20 @@ import { BusinessCreated } from './platform-types';
             [(ngModel)]="ownerUsername"
           />
         </label>
-        <label class="check">
+        <label class="check key">
           <input type="checkbox" name="useTemplate" [(ngModel)]="useTemplate" />
           Con el menú de ejemplo
         </label>
         <app-problem-note [message]="action.problem()" />
-        <button
-          type="submit"
-          class="button button-primary"
-          [disabled]="action.busy() || !name() || !slug() || !ownerName() || !ownerUsername()"
-        >
-          Dar de alta
-        </button>
+        <div class="sheet-foot">
+          <button
+            type="submit"
+            class="button button-primary"
+            [disabled]="action.busy() || !name() || !slug() || !ownerName() || !ownerUsername()"
+          >
+            Dar de alta
+          </button>
+        </div>
       </form>
     }
   `,

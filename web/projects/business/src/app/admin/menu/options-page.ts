@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { formatMoney, Icon, optionLabel, Sheet } from 'shared';
 import { AdminOptionGroup } from '../../api/types';
+import { PageHeader } from '../../ui/page-header';
 import { MenuStore } from './menu-store';
 import { OptionGroupForm } from './option-group-form';
 import { KINDS } from './option-kinds';
 
 @Component({
   selector: 'app-options-page',
-  imports: [Icon, OptionGroupForm, RouterLink, Sheet],
+  imports: [Icon, OptionGroupForm, PageHeader, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   styles: `
@@ -18,16 +18,22 @@ import { KINDS } from './option-kinds';
     }
   `,
   template: `
-    <header>
-      <a class="link" routerLink="/administrar/menu">Volver al menú</a>
-      <h1>Opciones</h1>
-    </header>
+    <app-page-header heading="Opciones" [back]="{ path: '/administrar/menu', name: 'Menú' }">
+      <button
+        type="button"
+        class="button button-primary main-action"
+        (click)="open.set({ group: null })"
+      >
+        <al-icon name="plus" [size]="22" />
+        <span>Agregar <span class="phone-hidden">opciones</span></span>
+      </button>
+    </app-page-header>
 
     @if (menu.failed()) {
       <p>No pudimos cargar tus opciones.</p>
       <button type="button" class="button" (click)="menu.reload()">Reintentar</button>
     } @else {
-      <ul class="list">
+      <ul class="list pairs">
         @for (row of rows(); track row.group.id) {
           <li>
             <button
@@ -57,14 +63,6 @@ import { KINDS } from './option-kinds';
         }
       </ul>
     }
-
-    <button
-      type="button"
-      class="button button-primary main-action"
-      (click)="open.set({ group: null })"
-    >
-      <al-icon name="plus" [size]="22" /> Agregar opciones
-    </button>
 
     @if (open(); as sheet) {
       <al-sheet [heading]="sheet.group?.name ?? 'Agregar opciones'" (closed)="open.set(null)">

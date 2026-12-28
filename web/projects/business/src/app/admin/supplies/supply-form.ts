@@ -130,18 +130,25 @@ const PACKS = ['bolsa', 'caja', 'paquete', 'costal', 'bote', 'garrafón'];
         <small>También avisamos si ya no alcanza para los pedidos.</small>
       </div>
       <app-problem-note [message]="problem() ?? action.problem()" />
-      <button
-        type="submit"
-        class="button button-primary"
-        [disabled]="action.busy() || !name().trim()"
-      >
-        {{ supply()?.active === false ? 'Volver a usarlo' : 'Guardar' }}
-      </button>
       @if (supply()?.active) {
-        <button type="button" class="link danger" [disabled]="action.busy()" (click)="save(false)">
+        <button
+          type="button"
+          class="button danger"
+          [disabled]="action.busy()"
+          (click)="save(false)"
+        >
           Ya no lo uso
         </button>
       }
+      <div class="sheet-foot">
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="action.busy() || !name().trim()"
+        >
+          {{ supply()?.active === false ? 'Volver a usarlo' : 'Guardar' }}
+        </button>
+      </div>
     </form>
   `,
 })

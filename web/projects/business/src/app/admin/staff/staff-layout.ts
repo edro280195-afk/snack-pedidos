@@ -1,36 +1,35 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Session } from '../../session/session';
+import { PageHeader } from '../../ui/page-header';
 
 /** Las personas solo las ve el dueño. Los turnos y las asistencias, también el encargado. */
 @Component({
   selector: 'app-staff-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [PageHeader, RouterLink, RouterLinkActive, RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', '../tabs.css'],
   template: `
-    <header class="tabbed">
-      <h1>Personal</h1>
-      <nav class="tabs" aria-label="Personal">
-        @for (tab of tabs(); track tab.path) {
-          <a
-            class="button"
-            [routerLink]="tab.path"
-            queryParamsHandling="merge"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{
-              paths: 'exact',
-              queryParams: 'ignored',
-              matrixParams: 'ignored',
-              fragment: 'ignored',
-            }"
-          >
-            {{ tab.name }}
-          </a>
-        }
-      </nav>
-    </header>
+    <app-page-header heading="Personal" />
+    <nav class="tabs" aria-label="Personal">
+      @for (tab of tabs(); track tab.path) {
+        <a
+          class="button"
+          [routerLink]="tab.path"
+          queryParamsHandling="merge"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{
+            paths: 'exact',
+            queryParams: 'ignored',
+            matrixParams: 'ignored',
+            fragment: 'ignored',
+          }"
+        >
+          {{ tab.name }}
+        </a>
+      }
+    </nav>
     <router-outlet />
   `,
 })

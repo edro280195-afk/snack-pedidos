@@ -84,23 +84,25 @@ const URL = '/api/admin/shifts';
       </div>
       <app-time-range [(from)]="startsAt" [(to)]="endsAt" />
       <app-problem-note [message]="action.problem()" />
-      <button
-        type="submit"
-        class="button button-primary"
-        [disabled]="action.busy() || !isComplete()"
-      >
-        Guardar
-      </button>
       @if (shift(); as saved) {
         <button
           type="button"
-          class="link danger"
+          class="button danger"
           [disabled]="action.busy()"
           (click)="remove(saved)"
         >
           Quitar turno
         </button>
       }
+      <div class="sheet-foot">
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="action.busy() || !isComplete()"
+        >
+          Guardar
+        </button>
+      </div>
     </form>
   `,
 })
@@ -113,6 +115,9 @@ export class ShiftForm {
   /** Las horas del último turno anotado: lo más común es que se repitan. */
   readonly suggestion = input<Pick<Shift, 'startsAt' | 'endsAt'> | null>(null);
 
+  /** El día que se tocó en la semana: entra ya elegido. */
+  readonly day = input<string | null>(null);
+
   readonly saved = output();
   readonly finished = output();
 
@@ -121,8 +126,8 @@ export class ShiftForm {
   protected readonly action = new Action();
   protected readonly personId = signal<string | null>(null);
   protected readonly chosen = linkedSignal<readonly string[]>(() => {
-    const shift = this.shift();
-    return shift ? [shift.date] : [];
+    const date = this.shift()?.date ?? this.day();
+    return date ? [date] : [];
   });
   protected readonly startsAt = linkedSignal(
     () => (this.shift() ?? this.suggestion())?.startsAt ?? '',

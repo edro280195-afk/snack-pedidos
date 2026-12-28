@@ -6,6 +6,7 @@ import { AttendanceEntry, AttendanceWeek } from '../../api/types';
 import { longDate } from '../../schedules/dates';
 import { WeekNav } from '../../schedules/week-nav';
 import { Session } from '../../session/session';
+import { HeaderAction } from '../../ui/header-action';
 import { PersonBadge } from '../../ui/person-badge';
 import { AttendanceForm } from './attendance-form';
 import { describeCorrection, describeEntry, entryTags } from './attendance-texts';
@@ -13,7 +14,7 @@ import { describeCorrection, describeEntry, entryTags } from './attendance-texts
 /** Las horas que trabajó cada quien en la semana. */
 @Component({
   selector: 'app-attendance-page',
-  imports: [AttendanceForm, Icon, PersonBadge, RouterLink, Sheet, WeekNav],
+  imports: [AttendanceForm, HeaderAction, Icon, PersonBadge, RouterLink, Sheet, WeekNav],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './schedule.css'],
   template: `
@@ -65,8 +66,14 @@ import { describeCorrection, describeEntry, entryTags } from './attendance-texts
         Cada quien registra su hora con su PIN en “Entrada y salida”, desde cualquier tableta.
       </p>
       @if (canCorrect()) {
-        <button type="button" class="button button-primary main-action" (click)="adding.set(true)">
-          <al-icon name="plus" [size]="22" /> Agregar asistencia
+        <button
+          *appHeaderAction
+          type="button"
+          class="button button-primary main-action"
+          (click)="adding.set(true)"
+        >
+          <al-icon name="plus" [size]="22" />
+          <span>Agregar <span class="phone-hidden">asistencia</span></span>
         </button>
       }
 

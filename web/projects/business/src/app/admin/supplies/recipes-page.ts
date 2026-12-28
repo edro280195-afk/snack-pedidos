@@ -43,7 +43,7 @@ import { SuppliesStore } from './supplies-store';
       @for (section of sections(); track section.id) {
         <section>
           <h2 class="title">{{ section.name }}</h2>
-          <ul class="list">
+          <ul class="list pairs">
             @for (row of section.rows; track row.owner.id) {
               <li>
                 <button type="button" class="row key" (click)="open.set(row.owner)">

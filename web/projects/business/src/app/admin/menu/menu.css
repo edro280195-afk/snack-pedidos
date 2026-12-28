@@ -1,9 +1,12 @@
-header {
+.tools {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px 20px;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.tools .input {
+  flex: 1;
+  min-width: 0;
 }
 
 section {
@@ -115,26 +118,40 @@ section {
   border-radius: var(--radius-l);
 }
 
-details {
-  margin-top: 28px;
-}
-
-summary {
-  display: flex;
-  align-items: center;
-  min-height: 56px;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
 @media (max-width: 599px) {
   .cards {
     grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
 
-  header .button {
-    padding: 0 16px;
+  .title .button {
+    width: 56px;
+    padding: 0;
+  }
+
+  /* Tres iguales con su icono arriba, y el buscador debajo. */
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 10px;
+  }
+
+  .tools .button {
+    position: relative;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 68px;
+    padding: 4px;
+    font-size: 16px;
+  }
+
+  .tools .tag {
+    position: absolute;
+    top: -6px;
+    right: -4px;
+  }
+
+  .tools .input {
+    grid-column: 1 / -1;
   }
 }

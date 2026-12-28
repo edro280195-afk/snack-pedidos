@@ -12,6 +12,7 @@ import { Session } from '../../session/session';
 import { describePurchase, pricedBy } from '../../supplies/quantity';
 import { PurchaseDraft, PurchaseForm } from '../../supplies/purchase-form';
 import { Action } from '../../ui/action';
+import { HeaderAction } from '../../ui/header-action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
 import { shareText } from '../../ui/share-text';
@@ -28,7 +29,15 @@ type Open =
 /** La lista de compras por proveedor, y lo que ya se compró. */
 @Component({
   selector: 'app-buying-page',
-  imports: [Icon, ProblemNote, PurchaseForm, PurchaseHistory, Sheet, ShoppingItemForm],
+  imports: [
+    HeaderAction,
+    Icon,
+    ProblemNote,
+    PurchaseForm,
+    PurchaseHistory,
+    Sheet,
+    ShoppingItemForm,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './supplies.css', '../../supplies/chips.css'],
   styles: `
@@ -65,7 +74,7 @@ type Open =
               </a>
             }
           </div>
-          <ul class="list">
+          <ul class="list pairs">
             @for (row of group.rows; track row.supply.id) {
               <li>
                 <button
@@ -102,11 +111,13 @@ type Open =
       </div>
       <app-purchase-history />
       <button
+        *appHeaderAction
         type="button"
         class="button button-primary main-action"
         (click)="open.set({ kind: 'purchase' })"
       >
-        <al-icon name="box" [size]="22" /> Registrar compra
+        <al-icon name="box" [size]="22" />
+        <span>Registrar <span class="phone-hidden">compra</span></span>
       </button>
     }
 

@@ -58,6 +58,7 @@ import { OrderApi, OrderLink, problemText } from '../order/order-api';
         [photoId]="product().photoId"
         [color]="product().photoColor"
         [drawing]="drawing()"
+        [name]="product().name"
       />
       @if (groups().length > 0) {
         <al-option-picker [groups]="groups()" [(chosen)]="chosen" />

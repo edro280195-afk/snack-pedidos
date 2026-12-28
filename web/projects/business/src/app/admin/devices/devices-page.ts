@@ -7,13 +7,15 @@ import { DeviceListItem } from '../../api/types';
 import { DEVICE_ROLES } from '../../session/roles';
 import { Session } from '../../session/session';
 import { Action } from '../../ui/action';
+import { HeaderAction } from '../../ui/header-action';
 import { Notices } from '../../ui/notices';
+import { PageHeader } from '../../ui/page-header';
 import { ProblemNote } from '../../ui/problem-note';
 import { timeAgo } from '../time-ago';
 
 @Component({
   selector: 'app-devices-page',
-  imports: [FormsModule, Icon, ProblemNote, Sheet],
+  imports: [FormsModule, HeaderAction, Icon, PageHeader, ProblemNote, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   templateUrl: './devices-page.html',

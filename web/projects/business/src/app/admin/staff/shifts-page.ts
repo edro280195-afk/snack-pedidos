@@ -7,6 +7,7 @@ import { Shift, ShiftWeek, WeekCopied } from '../../api/types';
 import { longDate, shortDate, weekDates, weekName } from '../../schedules/dates';
 import { WeekNav } from '../../schedules/week-nav';
 import { Action } from '../../ui/action';
+import { HeaderAction } from '../../ui/header-action';
 import { Notices } from '../../ui/notices';
 import { PersonBadge } from '../../ui/person-badge';
 import { ProblemNote } from '../../ui/problem-note';
@@ -16,7 +17,7 @@ import { ShiftForm } from './shift-form';
 /** Quién trabaja cada día y a qué hora. */
 @Component({
   selector: 'app-shifts-page',
-  imports: [Icon, PersonBadge, ProblemNote, Sheet, ShiftForm, WeekNav],
+  imports: [HeaderAction, Icon, PersonBadge, ProblemNote, Sheet, ShiftForm, WeekNav],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './schedule.css'],
   template: `
@@ -66,6 +67,14 @@ import { ShiftForm } from './shift-form';
                 <span class="soft">Nadie</span>
               }
             </div>
+            <button
+              type="button"
+              class="button add"
+              [attr.aria-label]="'Agregar turno: ' + day.label"
+              (click)="adding.set({ day: day.date })"
+            >
+              <al-icon name="plus" [size]="22" />
+            </button>
           </li>
         }
       </ol>
@@ -77,18 +86,25 @@ import { ShiftForm } from './shift-form';
           }
         </p>
       }
-      <button type="button" class="button button-primary main-action" (click)="adding.set(true)">
-        <al-icon name="plus" [size]="22" /> Agregar turno
+      <button
+        *appHeaderAction
+        type="button"
+        class="button button-primary main-action"
+        (click)="adding.set({ day: null })"
+      >
+        <al-icon name="plus" [size]="22" />
+        <span>Agregar <span class="phone-hidden">turno</span></span>
       </button>
 
-      @if (adding()) {
-        <al-sheet heading="Agregar turno" (closed)="adding.set(false)">
+      @if (adding(); as asked) {
+        <al-sheet heading="Agregar turno" (closed)="adding.set(null)">
           <app-shift-form
             [week]="page.week"
             [people]="page.active"
             [suggestion]="page.last"
+            [day]="asked.day"
             (saved)="shifts.reload()"
-            (finished)="adding.set(false)"
+            (finished)="adding.set(null)"
           />
         </al-sheet>
       }
@@ -116,7 +132,9 @@ export class ShiftsPage {
   private readonly router = inject(Router);
   private readonly notices = inject(Notices);
   protected readonly action = new Action();
-  protected readonly adding = signal(false);
+
+  /** El día que se tocó, o ninguno si se abrió desde el encabezado. Nulo con la hoja cerrada. */
+  protected readonly adding = signal<{ readonly day: string | null } | null>(null);
   protected readonly editing = signal<Shift | null>(null);
   protected readonly shifts = httpResource<ShiftWeek>(() => {
     const week = this.semana();
@@ -148,6 +166,7 @@ export class ShiftsPage {
         date,
         name: weekdayName(date),
         short: shortDate(date),
+        label: longDate(date),
         isToday: date === today,
         blocks: shifts
           .filter((shift) => shift.date === date)

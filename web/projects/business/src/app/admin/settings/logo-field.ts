@@ -70,7 +70,7 @@ import { ProblemNote } from '../../ui/problem-note';
         @if (action.busy()) {
           <p role="status">Subiendo el logo…</p>
         } @else if (logoId()) {
-          <button type="button" class="link" (click)="logoId.set(null)">Quitar logo</button>
+          <button type="button" class="button" (click)="logoId.set(null)">Quitar logo</button>
         }
         <app-problem-note [message]="action.problem()" />
       </div>

@@ -3,10 +3,14 @@ import drawings from '../../../../../../rules/drawings.json';
 import { DRAWINGS } from './drawings';
 import { ProductPhoto } from './product-photo';
 
-function show(photoId: string | null): { image: () => HTMLImageElement; render: () => void } {
+function show(
+  photoId: string | null,
+  name = 'Especial de la casa',
+): { image: () => HTMLImageElement; render: () => void } {
   const fixture = TestBed.createComponent(ProductPhoto);
   fixture.componentRef.setInput('photosUrl', 'https://img.ejemplo.test/b/luna');
   fixture.componentRef.setInput('photoId', photoId);
+  fixture.componentRef.setInput('name', name);
   fixture.componentRef.setInput('drawing', 'nachos');
   fixture.detectChanges();
   const page = fixture.nativeElement as HTMLElement;
@@ -32,7 +36,8 @@ describe('Foto de producto', () => {
     );
   });
 
-  it('sin foto muestra el dibujo', () => {
+  it('sin foto muestra el dibujo de su nombre, o el de su categoría', () => {
+    expect(show(null, 'Tostielote').image().getAttribute('src')).toBe('arte/tostielote-480.webp');
     expect(show(null).image().getAttribute('src')).toBe('arte/nachos-480.webp');
   });
 

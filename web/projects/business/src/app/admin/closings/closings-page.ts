@@ -1,15 +1,17 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { dayLabel, formatMoney, formatTime, Icon, monthName, weekdayName } from 'shared';
+import { dayLabel, formatMoney, formatTime, monthName, weekdayName } from 'shared';
 import { ClosingMonth, ClosingSummary } from '../../api/types';
 import { Session } from '../../session/session';
+import { PageHeader } from '../../ui/page-header';
+import { Pager } from '../../ui/pager';
 import { describeDifference } from './closing-texts';
 
 /** Los cortes de cada mes, del más nuevo al más viejo. Siempre están: no se pueden borrar. */
 @Component({
   selector: 'app-closings-page',
-  imports: [Icon, RouterLink],
+  imports: [PageHeader, Pager, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './closings.css'],
   templateUrl: './closings-page.html',
@@ -38,7 +40,7 @@ export class ClosingsPage {
 
   protected readonly monthName = monthName;
 
-  protected goTo(month: string): void {
+  protected goTo(month: string | null): void {
     void this.router.navigate([], { queryParams: { mes: month } });
   }
 

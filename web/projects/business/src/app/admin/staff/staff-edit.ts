@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { Icon } from 'shared';
 import { StaffListItem } from '../../api/types';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
@@ -21,7 +22,7 @@ import { RolePicker } from './role-picker';
 
 @Component({
   selector: 'app-staff-edit',
-  imports: [FormsModule, PinSetup, ProblemNote, RolePicker, TemporaryPassword],
+  imports: [FormsModule, Icon, PinSetup, ProblemNote, RolePicker, TemporaryPassword],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   templateUrl: './staff-edit.html',

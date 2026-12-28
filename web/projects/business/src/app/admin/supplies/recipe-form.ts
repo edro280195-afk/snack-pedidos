@@ -89,14 +89,16 @@ interface Line {
         </div>
       }
       <app-problem-note [message]="problem() ?? action.problem()" />
-      <button
-        type="button"
-        class="button button-primary"
-        [disabled]="action.busy()"
-        (click)="save()"
-      >
-        Guardar
-      </button>
+      <div class="sheet-foot">
+        <button
+          type="button"
+          class="button button-primary"
+          [disabled]="action.busy()"
+          (click)="save()"
+        >
+          Guardar
+        </button>
+      </div>
     </div>
   `,
 })

@@ -1,3 +1,19 @@
+/* En tableta lo que es a la izquierda y lo que lleva a la derecha: cabe sin deslizar. */
+.columns,
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-content: start;
+}
+
+@media (min-width: 900px) {
+  .columns:not(:has(> .column:last-child:empty)) {
+    grid-template-columns: 1.15fr 1fr;
+    gap: 32px;
+  }
+}
+
 .photo {
   display: flex;
   gap: 18px;
@@ -39,7 +55,12 @@ fieldset .option {
 
 .one-column {
   grid-template-columns: 1fr;
-  gap: 4px;
+  gap: 10px;
+}
+
+/* Las opciones son palabras cortas: de dos en dos no hay que deslizar tanto. */
+.column .one-column {
+  grid-template-columns: 1fr 1fr;
 }
 
 .drawings {
@@ -47,8 +68,10 @@ fieldset .option {
 }
 
 .drawing {
+  --lift: 3px;
+
   position: relative;
-  overflow: hidden;
+  padding: 5px;
   border-radius: var(--radius-m);
   cursor: pointer;
 }
@@ -62,11 +85,6 @@ fieldset .option {
 .drawing input {
   position: absolute;
   opacity: 0;
-}
-
-.drawing:has(:checked) {
-  outline: 5px solid var(--tinta);
-  outline-offset: -5px;
 }
 
 .drawing:has(:focus-visible) {

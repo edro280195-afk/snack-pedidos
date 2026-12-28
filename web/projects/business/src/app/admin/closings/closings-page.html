@@ -1,6 +1,4 @@
-<header>
-  <h1>Cortes</h1>
-</header>
+<app-page-header heading="Cortes" />
 
 @if (closings.error()) {
   <p>No pudimos cargar tus cortes.</p>
@@ -20,27 +18,15 @@
   }
 
   @if (month.name) {
-    <nav class="months" aria-label="Meses">
-      <h2 aria-live="polite">{{ month.name }}</h2>
-      <button
-        type="button"
-        class="button"
-        [disabled]="!month.previousMonth"
-        (click)="goTo(month.previousMonth!)"
-      >
-        <al-icon name="back" [size]="20" />
-        {{ month.previousMonth ? monthName(month.previousMonth) : 'Anterior' }}
-      </button>
-      <button
-        type="button"
-        class="button"
-        [disabled]="!month.nextMonth"
-        (click)="goTo(month.nextMonth!)"
-      >
-        {{ month.nextMonth ? monthName(month.nextMonth) : 'Siguiente' }}
-        <al-icon name="next" [size]="20" />
-      </button>
-    </nav>
+    <app-pager
+      label="Meses"
+      [heading]="month.name"
+      [hasPrevious]="month.previousMonth !== null"
+      [hasNext]="month.nextMonth !== null"
+      [previousName]="month.previousMonth ? monthName(month.previousMonth) : 'Anterior'"
+      [nextName]="month.nextMonth ? monthName(month.nextMonth) : 'Siguiente'"
+      (moved)="goTo($event === 1 ? month.nextMonth : month.previousMonth)"
+    />
 
     <ul class="list">
       @for (day of month.rows; track day.id) {

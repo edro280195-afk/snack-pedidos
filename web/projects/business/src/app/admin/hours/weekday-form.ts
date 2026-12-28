@@ -29,7 +29,7 @@ const NEW_RANGE: ClockRange = { opensAt: '', closesAt: '' };
   styleUrls: ['../admin-page.css', '../../supplies/chips.css'],
   template: `
     <form (submit)="save($event)">
-      <label class="check">
+      <label class="check key">
         <input type="checkbox" name="opens" [checked]="ranges().length > 0" (change)="toggle()" />
         Abrimos este día
       </label>
@@ -45,7 +45,7 @@ const NEW_RANGE: ClockRange = { opensAt: '', closesAt: '' };
             (toChange)="change($index, { closesAt: $event })"
           />
           @if (ranges().length > 1) {
-            <button type="button" class="link danger" (click)="remove($index)">
+            <button type="button" class="button danger" (click)="remove($index)">
               Quitar este horario
             </button>
           }
@@ -73,13 +73,15 @@ const NEW_RANGE: ClockRange = { opensAt: '', closesAt: '' };
         </div>
       </div>
       <app-problem-note [message]="action.problem()" />
-      <button
-        type="submit"
-        class="button button-primary"
-        [disabled]="action.busy() || !isComplete()"
-      >
-        Guardar
-      </button>
+      <div class="sheet-foot">
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="action.busy() || !isComplete()"
+        >
+          Guardar
+        </button>
+      </div>
     </form>
   `,
 })

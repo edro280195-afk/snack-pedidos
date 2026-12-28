@@ -162,7 +162,7 @@ interface Editing {
           }
         </div>
         @if (!line.isNew && line.step === 'quantity') {
-          <button type="button" class="link" (click)="remove(line.supply)">
+          <button type="button" class="button danger" (click)="remove(line.supply)">
             Quitar de la compra
           </button>
         }

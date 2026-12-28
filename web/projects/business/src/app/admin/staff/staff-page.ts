@@ -4,13 +4,14 @@ import { Icon, Sheet } from 'shared';
 import { StaffListItem } from '../../api/types';
 import { staffRoleName } from '../../session/roles';
 import { Session } from '../../session/session';
+import { HeaderAction } from '../../ui/header-action';
 import { PersonBadge } from '../../ui/person-badge';
 import { StaffCreate } from './staff-create';
 import { StaffEdit } from './staff-edit';
 
 @Component({
   selector: 'app-staff-page',
-  imports: [Icon, PersonBadge, Sheet, StaffCreate, StaffEdit],
+  imports: [HeaderAction, Icon, PersonBadge, Sheet, StaffCreate, StaffEdit],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   template: `
@@ -18,7 +19,7 @@ import { StaffEdit } from './staff-edit';
       <p>No pudimos cargar tu personal.</p>
       <button type="button" class="button" (click)="staff.reload()">Reintentar</button>
     } @else {
-      <ul class="list" [attr.aria-busy]="staff.isLoading()">
+      <ul class="list pairs" [attr.aria-busy]="staff.isLoading()">
         @for (person of staff.value(); track person.id) {
           <li>
             <button
@@ -61,8 +62,14 @@ import { StaffEdit } from './staff-edit';
       }
     }
 
-    <button type="button" class="button button-primary main-action" (click)="adding.set(true)">
-      <al-icon name="plus" [size]="22" /> Agregar persona
+    <button
+      *appHeaderAction
+      type="button"
+      class="button button-primary main-action"
+      (click)="adding.set(true)"
+    >
+      <al-icon name="plus" [size]="22" />
+      <span>Agregar <span class="phone-hidden">persona</span></span>
     </button>
 
     @if (adding()) {

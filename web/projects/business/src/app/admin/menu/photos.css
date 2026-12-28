@@ -1,3 +1,7 @@
+.count {
+  margin-bottom: 14px;
+}
+
 .missing {
   font-size: 22px;
   font-weight: 800;
@@ -17,7 +21,7 @@
 /* La foto por acomodar no se pierde de vista al buscar su producto. */
 .tray.full {
   position: sticky;
-  top: 12px;
+  top: var(--page-head, 12px);
   z-index: 3;
   grid-template-columns: auto 1fr;
   align-items: center;

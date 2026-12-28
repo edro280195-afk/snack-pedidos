@@ -10,6 +10,7 @@ import { PLAN_NAMES } from '../../session/plan-texts';
 import { Session } from '../../session/session';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
+import { PageHeader } from '../../ui/page-header';
 import { ProblemNote } from '../../ui/problem-note';
 
 const MENU_STEP = guidePath(2);
@@ -17,7 +18,7 @@ const MENU_STEP = guidePath(2);
 /** En qué va el plan y, si todavía practica, el botón para empezar a vender de verdad. */
 @Component({
   selector: 'app-plan-page',
-  imports: [Icon, ProblemNote, RouterLink, Sheet],
+  imports: [Icon, PageHeader, ProblemNote, RouterLink, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   styles: `
@@ -57,10 +58,7 @@ const MENU_STEP = guidePath(2);
     }
   `,
   template: `
-    <header>
-      <a class="link" routerLink="/administrar/ajustes">Volver a Ajustes</a>
-      <h1>Tu plan</h1>
-    </header>
+    <app-page-header heading="Tu plan" [back]="{ path: '/administrar/ajustes', name: 'Ajustes' }" />
     @if (page(); as page) {
       <section class="status" [class.attention]="page.needsPayment">
         <span class="tag">{{ page.name }}</span>
@@ -119,14 +117,16 @@ const MENU_STEP = guidePath(2);
       <p>Se paga directo con Antojo Listo. Al registrar tu pago, aquí cambia la fecha.</p>
 
       @if (page.isPractice) {
-        <button
-          type="button"
-          class="button button-primary main-action"
-          [disabled]="!page.canStart"
-          (click)="confirming.set(true)"
-        >
-          {{ page.startLabel }}
-        </button>
+        <div class="save-bar">
+          <button
+            type="button"
+            class="button button-primary"
+            [disabled]="!page.canStart"
+            (click)="confirming.set(true)"
+          >
+            {{ page.startLabel }}
+          </button>
+        </div>
       }
       @if (confirming()) {
         <al-sheet [heading]="'¿' + page.startLabel + '?'" (closed)="confirming.set(false)">

@@ -107,18 +107,25 @@ import { SuppliesStore } from './supplies-store';
         </div>
       }
       <app-problem-note [message]="action.problem()" />
-      <button
-        type="submit"
-        class="button button-primary"
-        [disabled]="action.busy() || !name().trim()"
-      >
-        {{ supplier()?.active === false ? 'Volver a usarlo' : 'Guardar' }}
-      </button>
       @if (supplier()?.active) {
-        <button type="button" class="link danger" [disabled]="action.busy()" (click)="save(false)">
+        <button
+          type="button"
+          class="button danger"
+          [disabled]="action.busy()"
+          (click)="save(false)"
+        >
           Ya no le compro
         </button>
       }
+      <div class="sheet-foot">
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="action.busy() || !name().trim()"
+        >
+          {{ supplier()?.active === false ? 'Volver a usarlo' : 'Guardar' }}
+        </button>
+      </div>
     </form>
   `,
 })

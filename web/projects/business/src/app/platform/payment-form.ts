@@ -69,9 +69,15 @@ import { BusinessSummary } from './platform-types';
         />
       </label>
       <app-problem-note [message]="action.problem()" />
-      <button type="submit" class="button button-primary" [disabled]="action.busy() || !isValid()">
-        Registrar pago
-      </button>
+      <div class="sheet-foot">
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="action.busy() || !isValid()"
+        >
+          Registrar pago
+        </button>
+      </div>
     </form>
   `,
 })

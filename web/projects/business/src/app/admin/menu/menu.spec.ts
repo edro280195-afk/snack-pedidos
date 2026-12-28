@@ -187,6 +187,50 @@ describe('Menú', () => {
     expect(app.text).not.toContain('Quitar del menú');
   });
 
+  it('agrega directo a la categoría que se tocó', async () => {
+    const app = await openMenu();
+    app.page.querySelector<HTMLButtonElement>('[aria-label="Agregar a Bebidas"]')?.click();
+    await app.settle();
+
+    const chosen = app.page.querySelector('input[name="category"]:checked')?.closest('label');
+    expect(chosen?.textContent).toContain('Bebidas');
+  });
+
+  it('con muchos productos se busca sin fijarse en acentos, y al ordenar salen todos', async () => {
+    const many = Array.from({ length: 9 }, (_, index) =>
+      product(`extra-${String(index)}`, `Elote ${String(index + 1)}`),
+    );
+    const app = await openMenu('', {
+      ...CATALOG,
+      products: [
+        ...CATALOG.products,
+        ...many,
+        product('frappe', 'Frappé', { categoryId: 'bebidas' }),
+      ],
+    });
+    const names = (): (string | null)[] =>
+      Array.from(app.page.querySelectorAll('.card strong'), (name) => name.textContent);
+    const search = async (text: string): Promise<void> => {
+      const field = app.page.querySelector<HTMLInputElement>('input[type="search"]');
+      if (field) {
+        field.value = text;
+        field.dispatchEvent(new Event('input'));
+      }
+      await app.settle();
+    };
+
+    await search('FRAPPE');
+    expect(names()).toEqual(['Frappé']);
+    await search('bebida');
+    expect(names()).toEqual(['Agua fresca', 'Frappé']);
+    await search('pizza');
+    expect(app.text).toContain('Nada se llama así.');
+
+    await search('agua');
+    await app.click('Ordenar');
+    expect(names()).toHaveLength(13);
+  });
+
   it('se ordena con flechas y se guarda junto', async () => {
     const app = await openMenu();
 

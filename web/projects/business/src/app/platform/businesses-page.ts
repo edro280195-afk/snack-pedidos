@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Icon, Sheet } from 'shared';
 import { PLAN_NAMES } from '../session/plan-texts';
+import { PageHeader } from '../ui/page-header';
 import { BusinessForm } from './business-form';
 import { BusinessesStore } from './businesses-store';
 import { lastActivity, planLine, suggestSlug } from './platform-texts';
@@ -12,7 +13,7 @@ const SEARCH_FROM = 7;
 
 @Component({
   selector: 'app-businesses-page',
-  imports: [BusinessForm, FormsModule, Icon, RouterLink, Sheet],
+  imports: [BusinessForm, FormsModule, Icon, PageHeader, RouterLink, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin/admin-page.css',
   styles: `
@@ -33,7 +34,12 @@ const SEARCH_FROM = 7;
     }
   `,
   template: `
-    <header><h1>Negocios</h1></header>
+    <app-page-header heading="Negocios" [back]="null">
+      <button type="button" class="button button-primary main-action" (click)="creating.set(true)">
+        <al-icon name="plus" [size]="24" />
+        <span>Agregar <span class="phone-hidden">negocio</span></span>
+      </button>
+    </app-page-header>
     @if (store.list.hasValue()) {
       @if (canSearch()) {
         <label class="field">
@@ -73,9 +79,6 @@ const SEARCH_FROM = 7;
       <p role="status">Cargando…</p>
     }
 
-    <button type="button" class="button button-primary main-action" (click)="creating.set(true)">
-      <al-icon name="plus" [size]="24" /> Agregar negocio
-    </button>
     @if (creating()) {
       <al-sheet heading="Agregar negocio" (closed)="creating.set(false)">
         <app-business-form (finished)="open($event)" />

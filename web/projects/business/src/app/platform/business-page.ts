@@ -1,12 +1,12 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Icon, Sheet } from 'shared';
 import { fullDate, todayIn } from '../schedules/dates';
 import { PLAN_NAMES } from '../session/plan-texts';
 import { Action } from '../ui/action';
 import { Notices } from '../ui/notices';
+import { PageHeader } from '../ui/page-header';
 import { ProblemNote } from '../ui/problem-note';
 import { AccessLink } from './access-link';
 import { BusinessesStore } from './businesses-store';
@@ -23,7 +23,7 @@ type Open =
 /** Cómo va el plan de un negocio y qué hemos hecho con él. No enseña ventas, pedidos ni clientes. */
 @Component({
   selector: 'app-business-page',
-  imports: [AccessLink, Icon, PauseForm, PaymentForm, ProblemNote, RouterLink, Sheet],
+  imports: [AccessLink, Icon, PageHeader, PauseForm, PaymentForm, ProblemNote, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin/admin-page.css',
   styles: `
@@ -78,11 +78,22 @@ type Open =
     }
   `,
   template: `
-    <a class="link" routerLink="/plataforma">Volver a Negocios</a>
+    <app-page-header
+      [heading]="page()?.name ?? 'Negocio'"
+      [back]="{ path: '/plataforma', name: 'Negocios' }"
+    >
+      @if (page() && store.monthlyPrice()) {
+        <button
+          type="button"
+          class="button button-primary main-action"
+          (click)="open.set({ kind: 'payment' })"
+        >
+          <al-icon name="card" [size]="24" />
+          <span>Registrar <span class="phone-hidden">pago</span></span>
+        </button>
+      }
+    </app-page-header>
     @if (page(); as page) {
-      <header>
-        <h1>{{ page.name }}</h1>
-      </header>
       <section class="status" [class.attention]="page.needsPayment">
         <span class="tag">{{ page.status }}</span>
         <p>{{ page.line }}</p>
@@ -136,13 +147,6 @@ type Open =
       </ul>
 
       @if (store.monthlyPrice(); as price) {
-        <button
-          type="button"
-          class="button button-primary main-action"
-          (click)="open.set({ kind: 'payment' })"
-        >
-          <al-icon name="card" [size]="24" /> Registrar pago
-        </button>
         @if (open()?.kind === 'payment') {
           <al-sheet heading="Registrar pago" (closed)="open.set(null)">
             <app-payment-form

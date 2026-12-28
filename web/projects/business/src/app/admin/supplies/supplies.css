@@ -9,6 +9,18 @@
   text-align: right;
 }
 
+/* En celular lo que queda va en su renglón, siempre en el mismo lugar. */
+@media (max-width: 599px) {
+  .stock .main {
+    flex-basis: 100%;
+  }
+
+  .stock .amount {
+    flex: 1;
+    text-align: left;
+  }
+}
+
 .start {
   display: grid;
   gap: 14px;
@@ -36,17 +48,4 @@ section {
 
 .title h2 {
   overflow-wrap: anywhere;
-}
-
-details {
-  margin-top: 28px;
-}
-
-summary {
-  display: flex;
-  align-items: center;
-  min-height: 56px;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
 }

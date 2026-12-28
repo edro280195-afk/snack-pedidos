@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { dayLabel, formatMoney, formatTime, Icon, weekdayName } from 'shared';
 import { TodayDay, TodayView } from '../../api/types';
 import { Session } from '../../session/session';
+import { PageHeader } from '../../ui/page-header';
 import { PersonBadge } from '../../ui/person-badge';
 import { refreshWhileVisible } from '../../ui/refresh-while-visible';
 import { totalOf } from '../closings/closing-texts';
@@ -13,7 +14,7 @@ const REFRESH_MS = 30_000;
 /** Cómo va el día y qué necesita al dueño, de un vistazo. */
 @Component({
   selector: 'app-today-page',
-  imports: [Icon, PersonBadge, RouterLink],
+  imports: [Icon, PageHeader, PersonBadge, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './today.css'],
   templateUrl: './today-page.html',

@@ -46,7 +46,7 @@ import { RolePicker } from './role-picker';
         </label>
         <app-role-picker [(role)]="role" />
         @if (role() === 'cashier') {
-          <label class="check">
+          <label class="check key">
             <input type="checkbox" name="canRunSalesDay" [(ngModel)]="canRunSalesDay" />
             Puede abrir caja y hacer el corte
           </label>
@@ -104,13 +104,15 @@ import { RolePicker } from './role-picker';
           </label>
         }
         <app-problem-note [message]="action.problem()" />
-        <button
-          type="submit"
-          class="button button-primary"
-          [disabled]="action.busy() || !isComplete()"
-        >
-          Agregar
-        </button>
+        <div class="sheet-foot">
+          <button
+            type="submit"
+            class="button button-primary"
+            [disabled]="action.busy() || !isComplete()"
+          >
+            Agregar
+          </button>
+        </div>
       </form>
     }
   `,

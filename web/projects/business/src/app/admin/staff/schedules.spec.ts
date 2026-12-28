@@ -89,6 +89,19 @@ describe('Turnos', () => {
     expect(app.page.querySelector('dialog')).toBeNull();
   });
 
+  it('desde un día, ese día ya viene elegido', async () => {
+    const app = await open();
+    app.page
+      .querySelector<HTMLButtonElement>('[aria-label="Agregar turno: Miércoles 23 dic"]')
+      ?.click();
+    await app.settle();
+    await app.click('Ana');
+    await submit(app);
+
+    expect(await app.answer('POST', PATH)).toMatchObject({ dates: ['2026-12-23'] });
+    await app.answer('GET', PATH, WEEK);
+  });
+
   it('un turno se cambia de día o se quita', async () => {
     const app = await open();
     await app.click('Beto');

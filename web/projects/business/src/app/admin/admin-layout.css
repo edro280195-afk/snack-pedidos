@@ -55,7 +55,7 @@ a,
   min-height: 68px;
 }
 
-/* Al pie de la barra en tableta; en celular, arriba, para que abajo quepan las secciones. */
+/* Al pie de la barra en tableta; en celular es la flecha del encabezado. */
 .home {
   position: fixed;
   bottom: 24px;
@@ -68,9 +68,18 @@ a,
 }
 
 main {
+  /* Las orillas de la página, para que lo que va pegado arriba o abajo llegue hasta ellas. */
+  --page-side: 32px;
+  --page-head: 92px;
+
   width: 100%;
-  max-width: 1000px;
-  padding: 32px 32px 132px;
+  max-width: 1080px;
+  padding: 0 var(--page-side) 56px;
+}
+
+app-plan-notice:not(:empty) {
+  display: block;
+  padding-top: 16px;
 }
 
 /* En una laptop bajita caben todas las secciones sin recorrer la barra. */
@@ -111,7 +120,7 @@ main {
     z-index: 5;
     flex-direction: row;
     gap: 8px;
-    height: auto;
+    height: calc(74px + env(safe-area-inset-bottom));
     overflow: visible;
     padding: 6px 8px calc(9px + env(safe-area-inset-bottom));
     background: var(--blanco);
@@ -121,13 +130,13 @@ main {
   nav a,
   .more {
     display: flex;
-    flex: 1;
+    flex: 1 1 auto; /* Cada una según su palabra: así "Reportes" no toca las orillas. */
     min-width: 0;
     flex-direction: column;
     justify-content: center;
     gap: 2px;
     padding: 4px;
-    font-size: 16px;
+    font-size: 15px;
   }
 
   nav .extra {
@@ -135,12 +144,26 @@ main {
   }
 
   .home {
-    position: static;
-    width: max-content;
-    margin: 12px 0 0 16px;
+    display: none;
   }
 
   main {
-    padding: 16px 16px calc(192px + env(safe-area-inset-bottom));
+    --page-side: 16px;
+    --page-head: 72px;
+    --below-page: calc(74px + env(safe-area-inset-bottom));
+
+    padding: 0 var(--page-side) calc(var(--below-page) + 28px);
+  }
+}
+
+@media (max-width: 359px) {
+  nav {
+    gap: 5px;
+    padding-inline: 5px;
+  }
+
+  nav a,
+  .more {
+    font-size: 13.5px;
   }
 }

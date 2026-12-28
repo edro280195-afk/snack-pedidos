@@ -1,10 +1,4 @@
-<header>
-  @if (!guided()) {
-    <div>
-      <a class="link" routerLink="/administrar/menu">Volver al menú</a>
-      <h1>Fotos</h1>
-    </div>
-  }
+<ng-template #count>
   @if (menu.loaded()) {
     <p class="missing" role="status">
       {{
@@ -16,7 +10,15 @@
       }}
     </p>
   }
-</header>
+</ng-template>
+
+@if (guided()) {
+  <div class="count"><ng-container [ngTemplateOutlet]="count" /></div>
+} @else {
+  <app-page-header heading="Fotos" [back]="{ path: '/administrar/menu', name: 'Menú' }">
+    <ng-container [ngTemplateOutlet]="count" />
+  </app-page-header>
+}
 
 @if (menu.failed()) {
   <p>No pudimos cargar tu menú.</p>

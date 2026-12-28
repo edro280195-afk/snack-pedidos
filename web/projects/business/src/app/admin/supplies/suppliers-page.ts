@@ -3,17 +3,18 @@ import { formatMoney, Icon, Sheet } from 'shared';
 import { AdminSupplier } from '../../api/types';
 import { Session } from '../../session/session';
 import { pricedBy } from '../../supplies/quantity';
+import { HeaderAction } from '../../ui/header-action';
 import { SupplierForm } from './supplier-form';
 import { describeVisits, weekdayIn } from './supplier-texts';
 import { SuppliesStore } from './supplies-store';
 
 @Component({
   selector: 'app-suppliers-page',
-  imports: [Icon, Sheet, SupplierForm],
+  imports: [HeaderAction, Icon, Sheet, SupplierForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './supplies.css'],
   template: `
-    <ul class="list">
+    <ul class="list pairs">
       @for (row of rows(); track row.supplier.id) {
         <li>
           <button type="button" class="row key" (click)="open.set({ supplier: row.supplier })">
@@ -39,7 +40,7 @@ import { SuppliesStore } from './supplies-store';
     </ul>
     @if (removed().length > 0) {
       <details>
-        <summary>Ya no les compras</summary>
+        <summary class="button">Ya no les compras <al-icon name="next" [size]="20" /></summary>
         <div class="actions">
           @for (supplier of removed(); track supplier.id) {
             <button type="button" class="button" (click)="open.set({ supplier })">
@@ -50,11 +51,13 @@ import { SuppliesStore } from './supplies-store';
       </details>
     }
     <button
+      *appHeaderAction
       type="button"
       class="button button-primary main-action"
       (click)="open.set({ supplier: null })"
     >
-      <al-icon name="plus" [size]="22" /> Agregar proveedor
+      <al-icon name="plus" [size]="22" />
+      <span>Agregar <span class="phone-hidden">proveedor</span></span>
     </button>
     @if (open(); as sheet) {
       <al-sheet [heading]="sheet.supplier?.name ?? 'Agregar proveedor'" (closed)="open.set(null)">

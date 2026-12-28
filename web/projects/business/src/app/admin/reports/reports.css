@@ -4,16 +4,13 @@
 }
 
 .period {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin: 18px 0;
+  margin: 0 0 18px;
+  font-size: 28px;
 }
 
-.period h2 {
-  flex: 1 1 200px;
-  font-size: 28px;
+app-pager {
+  display: block;
+  margin-top: 16px;
 }
 
 .results {
@@ -110,10 +107,43 @@ small {
   font-size: 16px;
 }
 
-li a {
-  display: block;
-  min-height: 48px;
+.total {
+  font-weight: 800;
+}
+
+.more {
+  margin-top: 12px;
+}
+
+/* Cada corte se abre: se ve como algo que se toca. */
+.days {
+  display: grid;
+  gap: 12px;
+}
+
+.days li {
+  padding: 0;
+  border: 0;
+}
+
+.day {
+  --lift: 3px;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border-radius: var(--radius-m);
   color: inherit;
+  text-decoration: none;
+}
+
+.day > :first-child {
+  flex: 1 1 140px;
+  min-width: 0;
 }
 
 .exact {
@@ -165,12 +195,11 @@ thead th {
 }
 
 @media (max-width: 599px) {
-  .period h2 {
-    flex-basis: 100%;
+  .tabs .button {
+    flex: 1;
   }
 
-  .period .button {
-    flex: 1;
-    padding-inline: 12px;
+  .downloads .button {
+    flex: 1 1 140px;
   }
 }

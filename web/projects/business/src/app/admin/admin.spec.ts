@@ -31,6 +31,15 @@ describe('Personal', () => {
     return app;
   }
 
+  it('la acción de cada pestaña va en el encabezado, fuera de la lista', async () => {
+    const app = await open();
+    const header = () => app.page.querySelector('app-page-header')?.textContent ?? '';
+    expect(header()).toContain('Agregar persona');
+
+    await app.click('Turnos');
+    expect(header()).not.toContain('Agregar persona');
+  });
+
   it('agrega a alguien con PIN y actualiza la lista', async () => {
     const app = await open();
     await app.click('Agregar persona');
@@ -153,7 +162,7 @@ describe('Pantallas', () => {
 
   it('pide confirmar antes de desvincular', async () => {
     const app = await open();
-    await app.click('Editar');
+    await app.click('Mostrador');
     await app.click('Desvincular');
     expect(app.text).toContain('dejará de funcionar');
 
@@ -166,7 +175,7 @@ describe('Pantallas', () => {
 
   it('al desvincular esta misma pantalla, sale', async () => {
     const app = await open(true);
-    await app.click('Editar');
+    await app.click('Mostrador');
     await app.click('Desvincular');
     await app.click('Sí, desvincular');
     await app.answer('DELETE', '/api/admin/devices/mostrador');

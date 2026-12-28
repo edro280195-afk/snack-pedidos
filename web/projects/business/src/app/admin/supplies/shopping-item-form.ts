@@ -58,19 +58,21 @@ import { SuppliesStore } from './supplies-store';
         </div>
       }
       <app-problem-note [message]="problem() ?? action.problem()" />
-      <button
-        type="button"
-        class="button button-primary"
-        [disabled]="action.busy()"
-        (click)="save()"
-      >
-        Guardar
-      </button>
       @if (item()) {
-        <button type="button" class="link danger" [disabled]="action.busy()" (click)="remove()">
+        <button type="button" class="button danger" [disabled]="action.busy()" (click)="remove()">
           Quitar de la lista
         </button>
       }
+      <div class="sheet-foot">
+        <button
+          type="button"
+          class="button button-primary"
+          [disabled]="action.busy()"
+          (click)="save()"
+        >
+          Guardar
+        </button>
+      </div>
     </div>
   `,
 })
