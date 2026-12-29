@@ -672,12 +672,13 @@ Notas:
 
 | Uso | Dirección |
 |---|---|
-| Cliente | `https://{dominio}/{negocio}/p/{token}` |
-| App del negocio | `https://negocio.{dominio}` |
-| API | `https://api.{dominio}` |
-| Fotos | `https://img.{dominio}` |
+| Cliente | `https://pedido.antojolisto.com/{negocio}/p/{token}` |
+| App del negocio | `https://negocio.antojolisto.com` |
+| Panel de plataforma | `https://negocio.antojolisto.com/plataforma` |
+| API | `https://api.antojolisto.com` |
+| Fotos | `https://img.antojolisto.com` |
 
-Las cuatro cuelgan del mismo dominio para que las cookies seguras funcionen. El DNS se administra en Cloudflare porque R2 lo necesita para usar dominio propio. Los nombres reservados (`api`, `negocio`, `img`, `admin`, `p`) no se pueden usar como enlace de un negocio.
+Todas cuelgan de `antojolisto.com`, el mismo dominio, para que las cookies seguras funcionen. El DNS se administra en Cloudflare porque R2 lo necesita para usar dominio propio. Los nombres reservados (`api`, `negocio`, `img`, `admin`, `p`) no se pueden usar como enlace de un negocio.
 
 ### Estructura del repositorio
 

@@ -213,6 +213,17 @@ Es el mismo archivo de las tabletas. Se necesita el control remoto solo esta vez
 
 ## Publicar
 
+Publicado desde el 28 de diciembre de 2026:
+
+| Qué | Dirección | Dónde |
+|---|---|---|
+| App del negocio y panel de plataforma | `https://negocio.antojolisto.com` | Vercel, proyecto `antojo-listo-negocio` |
+| Página del cliente | `https://pedido.antojolisto.com` | Vercel, proyecto `antojo-listo-cliente` |
+| API | `https://api.antojolisto.com` | Render, servicio `antojo-listo-api` |
+| Fotos | `https://img.antojolisto.com` | Cloudflare R2, espacios `antojo-subidas` y `antojo-fotos` |
+
+El dominio y su DNS están en Cloudflare. Los registros `negocio`, `pedido` y `api` van en "DNS only": Vercel y Render ponen su propio certificado. Al subir a `main`, Vercel publica las apps de inmediato y Render publica la API solo si la revisión de GitHub sale en verde. Lo que sigue es para volver a montarlo desde cero.
+
 **API en Render.** Crea un *Blueprint* con este repositorio; lee [render.yaml](render.yaml) y pide trece valores:
 
 - `ConnectionStrings__App`, `Auth__SigningKey`, `Auth__TokenPepper` y `Secrets__EncryptionKey`: con Neon configurado, los muestra `dotnet user-secrets list --project src/Api`. Ejecútalo solo en tu terminal, porque enseña secretos. Las llaves deben ser las mismas con las que se crearon los negocios.
