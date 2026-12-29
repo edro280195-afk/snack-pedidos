@@ -597,7 +597,7 @@ Dirección `/{negocio}/p/{token}`. Se abre con el QR, sin cuenta, y muestra el n
 
 | Teléfono | Qué ve |
 |---|---|
-| **Android** | Toca "Avísame", acepta el permiso y listo. No instala nada. |
+| **Android** | Toca "Avísame", acepta el permiso y listo. No instala nada. Después se le dice: "Si guardas el celular, el aviso puede tardar. Con esta página abierta lo ves al momento", y se destaca "Mantener pantalla encendida". |
 | **iPhone** | Los avisos son **opcionales** y requieren agregar la página a la pantalla de inicio (iOS 16.4 o posterior). Se explica en 3 pasos. |
 | Navegador dentro de Facebook o Instagram | "Ábrelo en Safari" o "Ábrelo en Chrome", con el botón para copiar el enlace |
 | Sin permiso o no compatible | La página basta: "Déjala abierta y aquí te avisamos" |
@@ -611,6 +611,8 @@ Dirección `/{negocio}/p/{token}`. Se abre con el QR, sin cuenta, y muestra el n
 Debajo siempre está "Prefiero ver la página". Nadie queda atorado en este paso.
 
 El icono lleva el nombre de la tienda y abre el pedido más reciente que esa persona siguió ahí. Cada tienda es un icono aparte.
+
+**Por qué puede tardar en Android:** con la pantalla apagada y sin cargar, a los 4 minutos el teléfono entra en ahorro. El aviso llega en 1 o 2 segundos, pero Chrome lo deja pendiente hasta que se prende la pantalla o el ahorro hace una pausa. Medido en un Pixel el 28 de diciembre de 2026. Les pasa a todas las páginas, instaladas o no, aunque el aviso vaya marcado como urgente; Firebase para páginas usa el mismo camino. Solo una app instalada de la tienda de Google lo evita.
 
 **Mientras la página está abierta:** al estar listo cambia toda la pantalla de color, suena y cambia el título de la pestaña. Con "Mantener pantalla encendida" el teléfono no se bloquea mientras espera en el carro, si el navegador lo permite. El sonido se habilita con el primer toque, porque los navegadores no dejan sonar antes.
 

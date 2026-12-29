@@ -45,19 +45,21 @@
           [store]="page.store"
           [active]="page.notices"
           (changed)="orders.reload()"
-        />
-        @if (canStayAwake) {
-          <button
-            type="button"
-            class="awake key"
-            role="switch"
-            [attr.aria-checked]="awake()"
-            (click)="awake.set(!awake())"
-          >
-            Mantener pantalla encendida
-            <span class="track" aria-hidden="true"></span>
-          </button>
-        }
+        >
+          @if (canStayAwake) {
+            <button
+              type="button"
+              class="awake key"
+              role="switch"
+              [class.advised]="page.notices && delaysNotices && !awake()"
+              [attr.aria-checked]="awake()"
+              (click)="awake.set(!awake())"
+            >
+              Mantener pantalla encendida
+              <span class="track" aria-hidden="true"></span>
+            </button>
+          }
+        </app-notice-card>
       </section>
     }
 

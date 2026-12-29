@@ -195,6 +195,16 @@ h2 {
   text-align: left;
 }
 
+/* En Android es la única forma segura de enterarse al momento: se ofrece como el paso que sigue. */
+.awake.advised {
+  --face: var(--naranja);
+  --edge: var(--canto-naranja);
+
+  min-height: 64px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
 .track {
   flex: none;
   width: 56px;

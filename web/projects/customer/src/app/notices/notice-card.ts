@@ -16,7 +16,7 @@ import { HomeSteps } from './home-steps';
 import { READ_PHONE } from './phone';
 import { Push } from './push';
 
-/** "Avísame cuando esté listo", según lo que permita cada teléfono. */
+/** "Avísame cuando esté listo", según lo que permita cada teléfono. Lo que se le ponga dentro queda bajo el mensaje. */
 @Component({
   selector: 'app-notice-card',
   imports: [HomeSteps, Icon],
@@ -44,6 +44,11 @@ import { Push } from './push';
       line-height: 1.3;
     }
 
+    .slow {
+      font-size: 17px;
+      line-height: 1.35;
+    }
+
     .button:not(.button-primary) {
       justify-self: start;
       min-height: var(--touch-customer);
@@ -59,9 +64,11 @@ import { Push } from './push';
       <p class="calm" role="status">
         <al-icon name="bell" [size]="28" /> Te avisaremos cuando esté listo.
       </p>
-      <button type="button" class="button" [disabled]="busy()" (click)="turnOff()">
-        Ya no avisarme
-      </button>
+      @if (delaysNotices) {
+        <p class="slow">
+          Si guardas el celular, el aviso puede tardar. Con esta página abierta lo ves al momento.
+        </p>
+      }
     } @else {
       @switch (way()) {
         @case ('ready') {
@@ -95,6 +102,12 @@ import { Push } from './push';
     @if (problem(); as text) {
       <p role="alert">{{ text }}</p>
     }
+    <ng-content />
+    @if (on()) {
+      <button type="button" class="button" [disabled]="busy()" (click)="turnOff()">
+        Ya no avisarme
+      </button>
+    }
     @if (steps()) {
       <app-home-steps (closed)="steps.set(false)" />
     }
@@ -115,6 +128,7 @@ export class NoticeCard {
   private readonly phone = signal(this.readPhone());
 
   protected readonly browser = this.phone().isApple ? 'Safari' : 'Chrome';
+  protected readonly delaysNotices = this.phone().delaysNotices;
   protected readonly way = computed(() => this.phone().way);
 
   /** Si quitó el permiso desde el navegador, la API todavía no lo sabe. */

@@ -104,7 +104,7 @@ export class CustomerHost {
   static async open(
     url: string,
     setUp: (host: CustomerHost) => void = () => undefined,
-    phone: () => Phone = () => ({ way: 'ready', isApple: false }),
+    phone: () => Phone = () => ({ way: 'ready', isApple: false, delaysNotices: false }),
   ): Promise<CustomerHost> {
     const live = new FakeLive();
     const push = new FakePush();

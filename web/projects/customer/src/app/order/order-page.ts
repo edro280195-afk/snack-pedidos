@@ -24,6 +24,7 @@ import {
 import { AddMore } from '../add-more/add-more';
 import { StoreHours } from '../hours/store-hours';
 import { NoticeCard } from '../notices/notice-card';
+import { READ_PHONE } from '../notices/phone';
 import { NoticePage } from '../notice-page/notice-page';
 import { headlineOf, hintOf, paymentOf, stepsOf } from './headline';
 import { PageItem } from './order-page.types';
@@ -82,6 +83,7 @@ export class OrderPage {
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   protected readonly canStayAwake = 'wakeLock' in navigator;
   protected readonly awake = signal(false);
+  protected readonly delaysNotices = inject(READ_PHONE)().delaysNotices;
   protected readonly money = formatMoney;
 
   constructor() {

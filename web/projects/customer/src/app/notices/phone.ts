@@ -13,6 +13,12 @@ export type NoticeWay = 'ready' | 'needs-home' | 'inside-app' | 'blocked' | 'uns
 export interface Phone {
   readonly way: NoticeWay;
   readonly isApple: boolean;
+
+  /**
+   * Con la pantalla apagada y sin cargar, Android guarda los avisos de las páginas para ahorrar batería y los muestra
+   * al volver a prenderla. Le pasa a toda página, instalada o no, aunque el aviso vaya marcado como urgente.
+   */
+  readonly delaysNotices: boolean;
 }
 
 /** Lo que se necesita saber del navegador. Aparte, para poder probar cada teléfono. */
@@ -35,7 +41,11 @@ export function readPhone(facts: BrowserFacts): Phone {
   const isApple =
     /iPhone|iPad|iPod/.test(facts.userAgent) ||
     (facts.userAgent.includes('Macintosh') && facts.touchPoints > 1);
-  return { isApple, way: wayOf(facts, isApple) };
+  return {
+    isApple,
+    way: wayOf(facts, isApple),
+    delaysNotices: facts.userAgent.includes('Android'),
+  };
 }
 
 function wayOf(facts: BrowserFacts, isApple: boolean): NoticeWay {

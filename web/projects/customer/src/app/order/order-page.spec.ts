@@ -21,6 +21,7 @@ describe('Página del pedido', () => {
   });
 
   afterEach(() => {
+    Reflect.deleteProperty(navigator, 'wakeLock');
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
@@ -220,11 +221,35 @@ describe('Página del pedido', () => {
       await host.tap('Ya no avisarme');
       expect(host.push.calls.at(-1)).toBe('quitar elotes-luna');
       expect(host.button('Avísame')).toBeDefined();
+      expect(host.text).not.toContain('el aviso puede tardar');
+    });
+
+    it('en Android avisa que puede tardar y ofrece dejar la pantalla encendida', async () => {
+      const request = vi.fn(() => Promise.resolve({ release: () => Promise.resolve() }));
+      vi.stubGlobal('navigator', Object.assign(navigator, { wakeLock: { request } }));
+      const host = await openOn({ way: 'ready', isApple: false, delaysNotices: true });
+      const advised = (): boolean | undefined =>
+        host.button('Mantener pantalla encendida')?.classList.contains('advised');
+      expect(host.text).not.toContain('el aviso puede tardar');
+      expect(advised()).toBe(false);
+
+      host.page = examplePage({ notices: true });
+      await host.tap('Avísame cuando esté listo');
+      expect(host.text).toContain('Si guardas el celular, el aviso puede tardar.');
+      expect(advised()).toBe(true);
+
+      await host.tap('Mantener pantalla encendida');
+      expect(request).toHaveBeenCalledWith('screen');
+      expect(advised()).toBe(false);
     });
 
     it('si dice que no, la página sigue sirviendo', async () => {
       let way: Phone['way'] = 'ready';
-      const host = await CustomerHost.open(URL, undefined, () => ({ way, isApple: false }));
+      const host = await CustomerHost.open(URL, undefined, () => ({
+        way,
+        isApple: false,
+        delaysNotices: true,
+      }));
       host.push.answer = 'denied';
       way = 'blocked';
       await host.tap('Avísame cuando esté listo');
@@ -234,7 +259,7 @@ describe('Página del pedido', () => {
     });
 
     it('en iPhone enseña los 3 pasos y prepara el icono de esa tienda', async () => {
-      const host = await openOn({ way: 'needs-home', isApple: true });
+      const host = await openOn({ way: 'needs-home', isApple: true, delaysNotices: false });
       host.answers.set('POST /elotes-luna/orders/enlace-12/install', {
         status: 200,
         body: { code: 'codigo' },
@@ -258,7 +283,7 @@ describe('Página del pedido', () => {
     });
 
     it('dentro de Instagram pide abrirlo en el navegador', async () => {
-      const onApple = await openOn({ way: 'inside-app', isApple: true });
+      const onApple = await openOn({ way: 'inside-app', isApple: true, delaysNotices: false });
       expect(onApple.text).toContain('ábrelo en Safari');
       expect(onApple.button('Copiar enlace')).toBeDefined();
     });

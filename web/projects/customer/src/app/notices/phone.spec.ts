@@ -61,4 +61,10 @@ describe('Cómo avisar a cada teléfono', () => {
   it.each(cases)('%s', (_, changes, way) => {
     expect(readPhone(facts(changes)).way).toBe(way);
   });
+
+  it('solo en Android el aviso puede tardar con el celular guardado', () => {
+    expect(readPhone(facts({})).delaysNotices).toBe(true);
+    expect(readPhone(facts({ userAgent: IPHONE, standalone: true })).delaysNotices).toBe(false);
+    expect(readPhone(facts({ userAgent: IPAD })).delaysNotices).toBe(false);
+  });
 });
