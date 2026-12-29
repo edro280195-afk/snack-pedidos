@@ -177,7 +177,7 @@ public sealed class CatalogService(AppDbContext db, CurrentAccess access, PhotoS
                 product.Name = request.Name.Trim();
                 product.BasePrice = request.BasePrice;
                 product.PhotoId = request.PhotoId;
-                product.Available = request.Available;
+                product.Available = request.Available ?? product.Available;
                 product.Active = request.Active;
                 await LinkGroupsAsync(product.Id, groupIds, token);
                 return Answer(id, product.Id);

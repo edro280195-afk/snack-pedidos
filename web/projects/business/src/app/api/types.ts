@@ -157,13 +157,15 @@ export interface SaveProduct {
   readonly name: string;
   readonly basePrice: number;
   readonly photoId: string | null;
-  readonly available: boolean;
+  /** Solo si se tocó: así no se borra el "Agotado" que otra pantalla acaba de marcar. */
+  readonly available?: boolean;
   readonly active: boolean;
   readonly optionGroupIds: readonly string[];
 }
 
 export interface AdminProduct extends SaveProduct {
   readonly id: string;
+  readonly available: boolean;
   readonly photoColor: string | null;
 }
 

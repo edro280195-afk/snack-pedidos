@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ShopState } from 'shared';
+import { Catalog, ShopState } from 'shared';
 import { vi } from 'vitest';
 import { Change, ShopStore } from '../shop/shop-store';
 import { AppHost, device, me, person, Tablet } from './app-host';
@@ -128,6 +128,18 @@ export class ShopHost {
       }
     }
 
+    this.app.announce();
+    await this.settle();
+  }
+
+  /** El dueño cambia el menú desde Administración mientras aquí se vende. */
+  async changeMenu(change: (catalog: Catalog) => Catalog): Promise<void> {
+    const { state } = this.shop;
+    this.shop.state = {
+      ...state,
+      revision: state.revision + 1,
+      catalog: change(state.catalog),
+    };
     this.app.announce();
     await this.settle();
   }

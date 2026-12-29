@@ -62,7 +62,7 @@ Plataforma para tiendas de snacks: tostitos preparados, elotes, papas, fresas, m
 | R5 | El aviso de listo sale solo. | Al marcar el último producto. No existe un paso extra. |
 | R6 | Sin internet, el mostrador sigue vendiendo. | Sección 13. |
 | R7 | Cero papel. | No hay impresión en ninguna parte. |
-| R8 | Todo error de dedo se puede deshacer. | Marcar, entregar y cancelar (pedido o producto) muestran "Deshacer" 8 segundos, en un hueco de la barra de arriba, donde no tapa ningún botón. |
+| R8 | Todo error de dedo se puede deshacer. | Marcar, entregar, cancelar (pedido o producto) y agotar un producto muestran "Deshacer" 8 segundos, en un hueco de la barra de arriba, donde no tapa ningún botón. |
 | R9 | **Un negocio jamás ve, toca ni avisa a clientes de otro.** | Pruebas de la sección 3.6 en cada fase. |
 | R10 | **El día empieza al abrir caja y termina con el corte.** La medianoche no cambia nada. | Un pedido de la 1:30 a. m. pertenece al día que sigue abierto. |
 | R11 | La app calcula y avisa; **la gente confirma.** | Ningún insumo se corrige ni un producto se marca agotado sin que alguien toque un botón. |
@@ -231,7 +231,9 @@ Es lo primero que aparece cuando no hay un día abierto. No se puede vender sin 
 - Cada renglón del pedido trae "−" para quitarlo. Tocar el renglón permite cambiarlo o duplicarlo.
 - "Deshacer" sale sobre el nombre del negocio, sin tapar ningún botón.
 - Los agotados se ven apagados, con la palabra "Agotado".
-- El botón "Marcar agotado" está a la vista. No hay gestos escondidos ni toques prolongados.
+- El botón "Marcar agotado" está a la vista. No hay gestos escondidos ni toques prolongados. **Se apaga solo** a los 10 segundos sin tocar nada, o si llega otra persona: si alguien olvida "Listo", lo siguiente que toque se vende en vez de quedar agotado.
+- Si el dueño quita del menú algo que ya está en el pedido, **el renglón lo dice en rojo** y Cobrar pide quitarlo por su nombre: "Quita Elote entero: ya no está en el menú". Lo mismo con una opción, y al editar un pedido.
+- Un aviso largo que no cabe en el hueco de la barra crece hacia donde haya lugar: siempre se lee completo. Puede encimarse a un botón unos segundos, pero el botón se puede tocar.
 
 **Meta:** tres productos cobrados en efectivo en 10 toques o menos. Hoy son 6 en tableta acostada, y 9 en tableta parada o celular.
 
@@ -663,6 +665,7 @@ Reglas:
 Notas:
 
 - **.NET 11 tiene soporte hasta el 14 de noviembre de 2028.** Conviene pasar a .NET 12 (LTS) cuando salga, a finales de 2027.
+- Mientras baja la primera pantalla se lee "Cargando…": con internet lento la app nunca se ve vacía.
 - La web usa **Node 24**, que es lo que pide la herramienta de Capacitor 9. `pnpm` lo descarga solo, sin cambiar el Node de la computadora.
 - Deja que Angular CLI fije la versión de TypeScript.
 - **La base está en Ohio (`us-east-2`), así que la API se crea en la región Ohio de Render.** Render no permite cambiar la región después.
@@ -900,7 +903,7 @@ Reglas de aplicación:
 | `POST /api/device/connectivity` | Cortes de conexión registrados |
 | `GET /api/admin/catalog` | Todo el menú, incluido lo que ya no se ofrece |
 | `POST /api/admin/catalog/template` | Llena un menú vacío con la plantilla |
-| `POST`, `PUT /api/admin/catalog/categories`, `/products`, `/option-groups` | Guarda uno. Así dos personas pueden editar a la vez sin pisarse. |
+| `POST`, `PUT /api/admin/catalog/categories`, `/products`, `/option-groups` | Guarda uno. Así dos personas pueden editar a la vez sin pisarse. "Agotado" solo viaja si se tocó: cambiar un precio no borra el que acaba de marcar Cocina. |
 | `PUT /api/admin/catalog/categories/order`, `/products/order` | Guarda el orden |
 | `PUT /api/admin/catalog/products/{id}/photo` | Asigna la foto |
 | `PUT /api/admin/catalog/products/{id}/available` | Marca o quita "Agotado" |

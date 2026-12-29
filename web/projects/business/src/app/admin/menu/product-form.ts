@@ -113,6 +113,7 @@ export class ProductForm {
 
   protected async save(active: boolean): Promise<void> {
     const product = this.product();
+    const available = this.available();
     const saved = await this.action.run(async () => {
       const photo = await this.draft()?.ready();
       await this.menu.saveProduct(product, {
@@ -120,7 +121,7 @@ export class ProductForm {
         name: this.name().trim(),
         basePrice: readPrice(this.price()),
         photoId: photo?.id ?? product?.photoId ?? null,
-        available: this.available(),
+        ...(available === (product?.available ?? true) ? {} : { available }),
         active,
         optionGroupIds: this.groupIds(),
       });

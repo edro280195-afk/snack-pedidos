@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -13,12 +14,16 @@ import {
 import { RouterLink } from '@angular/router';
 import { formatMoney, Product } from 'shared';
 import { readProblem } from '../../api/problem';
+import { Session } from '../../session/session';
 import { ItemPhoto } from '../../shop/item-photo';
 import { ShopStore } from '../../shop/shop-store';
 import { Notices } from '../../ui/notices';
 
 /** Lo que se asoma de la categoría anterior al saltar a otra. */
 const PEEK = 2;
+
+/** Alcanza para buscar el siguiente producto que se acabó. */
+const MARKING_IDLE_MS = 10_000;
 
 /**
  * Todo el menú en una sola lista, por categorías. La columna de la izquierda no filtra: lleva a cada una, y al deslizar
@@ -37,6 +42,7 @@ export class MenuBoard {
   readonly picked = output<Product>();
 
   private readonly notices = inject(Notices);
+  private readonly session = inject(Session);
   protected readonly shop = inject(ShopStore);
   protected readonly money = formatMoney;
 
@@ -63,12 +69,43 @@ export class MenuBoard {
   /** Lo que se tocó manda hasta que alguien deslice: la última categoría no siempre alcanza a subir. */
   protected held = false;
 
-  /** Marcar qué se acabó, o qué ya volvió a haber. */
-  protected readonly marking = signal(false);
+  /** Marcar qué se acabó, o qué ya volvió a haber. Si llega otra persona, empieza vendiendo. */
+  protected readonly marking = linkedSignal({
+    source: () => this.session.person()?.id,
+    computation: () => false,
+  });
+  private idle: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.idle);
+    });
+  }
+
+  protected mark(on: boolean): void {
+    this.marking.set(on);
+    this.stillMarking();
+  }
+
+  protected touch(): void {
+    this.held = false;
+    this.stillMarking();
+  }
+
+  /** Se apaga solo: si alguien olvida "Listo", lo siguiente que se toque se vende en vez de quedar agotado. */
+  private stillMarking(): void {
+    clearTimeout(this.idle);
+    if (this.marking()) {
+      this.idle = setTimeout(() => {
+        this.marking.set(false);
+      }, MARKING_IDLE_MS);
+    }
+  }
 
   protected jump(categoryId: string): void {
     const board = this.board().nativeElement;
     const family = this.families().find((one) => one.dataset['category'] === categoryId);
+    this.stillMarking();
     this.held = true;
     this.current.set(categoryId);
     this.lit.set(categoryId);
@@ -76,6 +113,7 @@ export class MenuBoard {
   }
 
   protected follow(): void {
+    this.stillMarking();
     if (!this.held) {
       const board = this.board().nativeElement;
       const top = board.scrollTop + 24;
@@ -110,22 +148,34 @@ export class MenuBoard {
 
   protected async tap(product: Product): Promise<void> {
     if (this.marking()) {
-      await this.toggleAvailable(product);
+      this.stillMarking();
+      await this.toggleAvailable(product.id);
     } else if (product.available) {
       this.picked.emit(product);
     }
   }
 
-  private async toggleAvailable(product: Product): Promise<void> {
-    const available = !product.available;
+  private async toggleAvailable(productId: string): Promise<void> {
+    // Como está ahora, no como estaba al pintarse el botón.
+    const product = this.shop.state()?.catalog.products.find((one) => one.id === productId);
+    if (product && (await this.setAvailable(product, !product.available))) {
+      this.notices.showUndoable(
+        product.available ? `${product.name}: agotado` : `Ya hay ${product.name}`,
+        () => void this.setAvailable(product, product.available),
+      );
+    }
+  }
+
+  private async setAvailable(product: Product, available: boolean): Promise<boolean> {
     try {
       await this.shop.send({
         type: 'product.setAvailable',
         payload: { productId: product.id, available },
       });
-      this.notices.show(available ? `Ya hay ${product.name}` : `${product.name}: agotado`);
+      return true;
     } catch (error: unknown) {
       this.notices.warn(readProblem(error).message);
+      return false;
     }
   }
 }

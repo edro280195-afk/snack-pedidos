@@ -19,6 +19,7 @@ import { Notices } from '../../ui/notices';
 import { WideScreen } from '../../ui/wide-screen';
 import { Draft, DraftLine } from './draft';
 import { MenuBoard } from './menu-board';
+import { offMenu } from './off-menu';
 import { OptionsPanel } from './options-panel';
 import { ProductSheet } from './product-sheet';
 
@@ -61,6 +62,10 @@ export class SellPage {
 
     return counts;
   });
+
+  protected offMenu(line: DraftLine): string | null {
+    return offMenu(line, this.shop.catalog());
+  }
 
   protected pick(product: Product): void {
     const catalog = this.shop.catalog();

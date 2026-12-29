@@ -60,6 +60,9 @@
               @if (line.options.length > 0) {
                 <small>{{ describe(line.options) }}</small>
               }
+              @if (offMenu(line); as problem) {
+                <small class="gone">{{ problem }}</small>
+              }
             </span>
             <span class="amount">{{ money(line.price) }}</span>
           </li>
@@ -71,7 +74,7 @@
       <button
         type="button"
         class="button later"
-        [disabled]="action.busy()"
+        [disabled]="action.busy() || advice() !== null"
         (click)="send(payment().parts)"
       >
         {{ payment().parts.length > 0 ? 'El resto al recoger' : 'Paga al recoger' }}
@@ -80,7 +83,7 @@
     <button
       type="button"
       class="button button-primary charge"
-      [disabled]="action.busy() || !parts()"
+      [disabled]="action.busy() || advice() !== null || !parts()"
       (click)="send(parts() ?? [])"
     >
       {{ action.busy() ? 'Enviando…' : 'Enviar a cocina' }}

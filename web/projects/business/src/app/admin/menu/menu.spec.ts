@@ -128,7 +128,6 @@ describe('Menú', () => {
       name: 'Elote loco',
       basePrice: 65.5,
       photoId: 'foto-nueva',
-      available: true,
       active: true,
       optionGroupIds: [],
     });
@@ -174,6 +173,22 @@ describe('Menú', () => {
       active: false,
       photoId: 'foto-entero',
     });
+    await app.answer('GET', MENU, CATALOG);
+  });
+
+  it('"Agotado" solo se manda si se tocó, para no borrar el que marcó otra pantalla', async () => {
+    const app = await openMenu();
+
+    await app.click('Agua fresca');
+    await app.click('Guardar');
+    expect(await app.answer('PUT', `${MENU}/products/agua`)).not.toHaveProperty('available');
+    await app.answer('GET', MENU, CATALOG);
+
+    await app.click('Agua fresca');
+    app.page.querySelector<HTMLInputElement>('input[name="soldOut"]')?.click();
+    await app.settle();
+    await app.click('Guardar');
+    expect(await app.answer('PUT', `${MENU}/products/agua`)).toMatchObject({ available: false });
     await app.answer('GET', MENU, CATALOG);
   });
 

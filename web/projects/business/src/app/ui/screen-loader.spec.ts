@@ -48,6 +48,15 @@ describe('Una pantalla que no se pudo bajar', () => {
     );
   };
 
+  it('mientras baja la primera pantalla lo dice, y al abrirla se quita', async () => {
+    const loader = TestBed.inject(ScreenLoader);
+    expect(loader.opening()).toBe(true);
+
+    await TestBed.inject(Router).navigateByUrl('/');
+
+    expect(loader.opening()).toBe(false);
+  });
+
   it('sin internet avisa y deja seguir en la que estaba', async () => {
     network(false);
     const loader = TestBed.inject(ScreenLoader);

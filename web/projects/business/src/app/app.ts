@@ -55,6 +55,11 @@ import { ScreenLoader } from './ui/screen-loader';
           </button>
         </div>
       }
+      @default {
+        @if (screens.opening()) {
+          <div class="cover" role="status"><al-brand /> Cargando…</div>
+        }
+      }
     }
   `,
 })

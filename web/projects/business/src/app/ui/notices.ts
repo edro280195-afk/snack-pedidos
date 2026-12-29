@@ -88,7 +88,8 @@ export class Notices {
 
     /*
      * Cada barra de arriba aparta un hueco sin botones, "--notice-place": ahí cabe sin tapar ninguno. Donde no hay hueco,
-     * se queda arriba a la derecha.
+     * se queda arriba a la derecha. Un mensaje largo no cabe en un hueco chico: crece hacia la izquierda y, si ahí se
+     * saldría de la pantalla, hacia la derecha. Tapa botones un momento, pero se pueden tocar.
      */
     @supports (anchor-name: --notice-place) {
       div {
@@ -98,15 +99,27 @@ export class Notices {
         position-visibility: always;
         top: calc(anchor(top, 13px) - 5px);
         right: anchor(right, 16px);
-        left: anchor(left, 16px);
+        left: 16px;
         min-width: min(anchor-size(width, 0px), 640px);
         max-width: max(var(--room), min(560px, 100vw - 104px));
-        margin-left: auto;
+        justify-self: end;
+        position-try-fallbacks: --grow-right;
       }
 
+      /* "Deshacer" sí tapa lo que tenga debajo: nunca se sale del hueco. */
       .undoable {
+        left: anchor(left, 16px);
+        justify-self: auto;
+        margin-left: auto;
+        position-try-fallbacks: none;
         max-width: max(var(--room), 176px);
       }
+    }
+
+    @position-try --grow-right {
+      right: 16px;
+      left: anchor(left, 16px);
+      justify-self: start;
     }
 
     .warning {
@@ -155,6 +168,12 @@ export class Notices {
     }
 
     @media (max-width: 599px) {
+      /* En celular ningún hueco alcanza para un mensaje largo. */
+      div:not(.undoable) {
+        right: 16px;
+        max-width: calc(100vw - 32px);
+      }
+
       .undoable {
         padding-left: 10px;
         font-size: 16px;

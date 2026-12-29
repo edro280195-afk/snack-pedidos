@@ -10,6 +10,25 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <!-- Lo que se ve mientras baja la app. Angular lo quita al arrancar. -->
+      <p
+        role="status"
+        style="
+          position: fixed;
+          inset: 0;
+          display: grid;
+          place-items: center;
+          margin: 0;
+          background: #85ced1;
+          color: #16213d;
+          font:
+            700 20px system-ui,
+            sans-serif;
+        "
+      >
+        Cargando…
+      </p>
+    </app-root>
   </body>
 </html>

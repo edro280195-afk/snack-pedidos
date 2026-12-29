@@ -22,7 +22,7 @@
       type="button"
       class="key mark"
       [attr.aria-pressed]="marking()"
-      (click)="marking.set(!marking())"
+      (click)="mark(!marking())"
     >
       Marcar agotado
     </button>
@@ -34,13 +34,13 @@
   class="products"
   aria-label="Productos"
   (scroll)="follow()"
-  (pointerdown)="held = false"
-  (wheel)="held = false"
+  (pointerdown)="touch()"
+  (wheel)="touch()"
 >
   @if (marking()) {
     <p class="marking" role="status">
       Toca lo que se acabó o lo que ya hay.
-      <button type="button" class="button" (click)="marking.set(false)">Listo</button>
+      <button type="button" class="button" (click)="mark(false)">Listo</button>
     </p>
   }
   @if (sections().length > 0) {

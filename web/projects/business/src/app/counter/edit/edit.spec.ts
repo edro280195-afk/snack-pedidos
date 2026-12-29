@@ -189,6 +189,21 @@ describe('Editar un pedido enviado', () => {
     expect(told()).toBe('Cocina ya hizo 2 productos. Para quitarlos, di por qué.');
   });
 
+  it('si quitan del menú lo que se agregaba, dice cuál es y no guarda', async () => {
+    const host = await openEdit();
+    await host.tap('Agua fresca');
+    await host.changeMenu((menu) => ({
+      ...menu,
+      products: menu.products.filter((product) => product.id !== '@water'),
+    }));
+    expect(host.text).toContain('Ya no está en el menú');
+
+    await host.tap('Guardar');
+
+    expect(told()).toBe('Quita Agua fresca: ya no está en el menú');
+    expect(host.text).not.toContain('Cambios al');
+  });
+
   it('quitar todo es cancelar el pedido', async () => {
     const host = await openEdit();
     await takeOff(host, 'Papas preparadas');

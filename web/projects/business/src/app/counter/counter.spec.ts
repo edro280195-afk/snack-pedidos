@@ -296,6 +296,84 @@ describe('Mostrador', () => {
     expect(host.isDisabled('Papas preparadas')).toBe(true);
   });
 
+  it('marcar agotado se puede deshacer', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    await host.tap('Marcar agotado', 'Papas preparadas');
+    expect(TestBed.inject(Notices).notice()?.message).toBe('Papas preparadas: agotado');
+
+    TestBed.inject(Notices).notice()?.undo?.();
+    await host.settle();
+    await host.tap('Listo');
+
+    expect(host.isDisabled('Papas preparadas')).toBe(false);
+  });
+
+  it('si se olvida "Listo", marcar agotado se apaga solo y se vuelve a vender', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await host.tap('Marcar agotado');
+      vi.advanceTimersByTime(8_000);
+      await host.tap('Agua fresca');
+      // Cada toque da más tiempo.
+      vi.advanceTimersByTime(8_000);
+      await host.settle();
+      expect(host.text).toContain('Toca lo que se acabó');
+
+      vi.advanceTimersByTime(3_000);
+      await host.settle();
+      expect(host.text).not.toContain('Toca lo que se acabó');
+    } finally {
+      vi.useRealTimers();
+    }
+
+    await host.tap('Papas preparadas', 'Cobrar $40');
+    const product = (id: string) => host.shop.state.catalog.products.find((one) => one.id === id);
+    expect([product('@water')?.available, product('@chips')?.available]).toEqual([false, true]);
+  });
+
+  it('si quitan del menú algo del pedido, dice cuál es antes de enviarlo', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    await host.tap('Papas preparadas', 'Agua fresca', 'Cobrar $60.50', '$100');
+    await host.changeMenu((menu) => ({
+      ...menu,
+      products: menu.products.filter((product) => product.id !== '@chips'),
+    }));
+    expect(host.text).toContain('Quita Papas preparadas: ya no está en el menú');
+    expect(host.isDisabled('Enviar a cocina')).toBe(true);
+
+    await host.tap('Pedido');
+    expect(host.text).toContain('Papas preparadasYa no está en el menú');
+    host.app.page
+      .querySelector<HTMLButtonElement>('[aria-label="Quitar Papas preparadas"]')
+      ?.click();
+    await host.settle();
+    await host.tap('Cobrar $20.50', '$50', 'Enviar a cocina');
+    expect(host.shop.state.orders[0].items.map((item) => item.productName)).toEqual([
+      'Agua fresca',
+    ]);
+  });
+
+  it('si quitan una opción ya elegida, dice en qué producto', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(1);
+    await host.tap('Elote en vaso', 'Grande', 'Cobrar $75', '$100');
+    await host.changeMenu((menu) => ({
+      ...menu,
+      optionGroups: menu.optionGroups.map((group) => ({
+        ...group,
+        options: group.options.filter((option) => option.name !== 'Grande'),
+      })),
+    }));
+
+    expect(host.text).toContain('Cambia Elote en vaso: una de sus opciones ya no está en el menú');
+    expect(host.text).toContain('Ya no hay "Grande"');
+    expect(host.isDisabled('Enviar a cocina')).toBe(true);
+  });
+
   it('el pedido sigue ahí al ir a Abiertos y volver', async () => {
     const host = await ShopHost.open();
     await host.openDay(1);

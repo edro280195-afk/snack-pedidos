@@ -1,4 +1,4 @@
-import { DOCUMENT, inject, Injectable, signal } from '@angular/core';
+import { computed, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import { NavigationEnd, NavigationError, Router } from '@angular/router';
 import { filter, take } from 'rxjs';
 import { Notices } from './notices';
@@ -18,10 +18,13 @@ export class ScreenLoader {
   private readonly notices = inject(Notices);
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
-  private opened = false;
+  private readonly opened = signal(false);
 
   /** No abrió ni la primera pantalla: no hay nada más que mostrar. */
   readonly blank = signal(false);
+
+  /** La primera pantalla se está descargando: sin decirlo, se vería vacía. */
+  readonly opening = computed(() => !this.opened() && !this.blank());
 
   constructor() {
     this.router.events
@@ -30,7 +33,7 @@ export class ScreenLoader {
         take(1),
       )
       .subscribe(() => {
-        this.opened = true;
+        this.opened.set(true);
         this.blank.set(false);
       });
   }
@@ -42,7 +45,7 @@ export class ScreenLoader {
 
     if ((await this.hasInternet()) && this.mayReload()) {
       this.document.location.assign(url);
-    } else if (this.opened) {
+    } else if (this.opened()) {
       this.notices.warn('No se pudo abrir. Revisa tu internet y vuelve a tocar');
     } else {
       this.blank.set(true);

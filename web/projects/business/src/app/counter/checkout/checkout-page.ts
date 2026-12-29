@@ -13,7 +13,8 @@ import { ItemPhoto } from '../../shop/item-photo';
 import { ShopStore } from '../../shop/shop-store';
 import { Action } from '../../ui/action';
 import { ProblemNote } from '../../ui/problem-note';
-import { Draft } from '../sell/draft';
+import { Draft, DraftLine } from '../sell/draft';
+import { offMenu, offMenuAdvice } from '../sell/off-menu';
 import { OrderSent } from './order-sent';
 import { completeParts, PaymentPart, startPayment, toPayload, totalChange } from './payment-draft';
 import { PaymentPanel } from './payment-panel';
@@ -49,11 +50,19 @@ export class CheckoutPage {
   protected readonly parts = computed(() => completeParts(this.payment()));
   protected readonly sent = signal<Sent | null>(null);
 
+  /** Si el menú cambió mientras tanto, se dice cuál producto estorba antes de intentar enviarlo. */
+  protected readonly advice = computed(() =>
+    this.action.busy() ? null : offMenuAdvice(this.draft.lines(), this.shop.catalog()),
+  );
   protected readonly problem = computed(() =>
     this.action.busy() && !this.shop.online() && !this.shop.worksOffline
       ? 'Sin internet. Se envía solo en cuanto vuelva.'
-      : this.action.problem(),
+      : (this.advice() ?? this.action.problem()),
   );
+
+  protected offMenu(line: DraftLine): string | null {
+    return offMenu(line, this.shop.catalog());
+  }
 
   /** Mientras se envía no se sale: al volver parecería que no se guardó. */
   protected leave(): void {

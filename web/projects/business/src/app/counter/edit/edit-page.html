@@ -85,6 +85,9 @@
                   @if (line.reason) {
                     <small>{{ line.reason }}</small>
                   }
+                  @if (offMenu(line); as problem) {
+                    <small class="gone">{{ problem }}</small>
+                  }
                 </span>
                 <span class="amount">{{
                   money(line.kind === 'removed' ? line.oldPrice : line.price)

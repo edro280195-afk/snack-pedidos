@@ -80,6 +80,23 @@ public sealed class CatalogTests(ApiHost api) : IClassFixture<ApiHost>
     }
 
     [Fact]
+    public async Task Cambiar_el_precio_no_borra_el_agotado_que_se_marco_mientras_tanto()
+    {
+        using var store = await TestStore.CreateAsync(api);
+        var newPrice = new SaveProductRequest(store.CategoryId, "Elote", 91, [store.OptionGroupId]);
+        async Task<AdminProduct> SavedAsync() => (await ReadAsync(store.Owner)).Products.Single(product => product.Id == store.ProductId);
+
+        await store.Counter.ApplyAsync(store.CashierId, "product.setAvailable", new { productId = store.ProductId, available = false });
+        await PutAsync(store.Owner, $"products/{store.ProductId}", newPrice);
+        var saved = await SavedAsync();
+        Assert.Equal((91m, false), (saved.BasePrice, saved.Available));
+
+        // Si el dueño sí toca la casilla, manda lo que dijo.
+        await PutAsync(store.Owner, $"products/{store.ProductId}", newPrice with { Available = true });
+        Assert.True((await SavedAsync()).Available);
+    }
+
+    [Fact]
     public async Task Cambiar_el_menu_no_cambia_lo_que_ya_se_pidio()
     {
         using var store = await TestStore.CreateAsync(api);

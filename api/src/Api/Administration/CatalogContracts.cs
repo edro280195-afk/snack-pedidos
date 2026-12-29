@@ -30,13 +30,16 @@ public sealed record AdminOption(Guid Id, string Name, decimal PriceDelta, bool 
 public sealed record SaveCategoryRequest(string Name, string ArtKey, bool Active = true);
 
 /// <param name="OptionGroupIds">En el orden en que se van a preguntar.</param>
+/// <param name="Available">
+/// Vacío si no se tocó: así, cambiar el precio no borra el "Agotado" que otra pantalla acaba de marcar.
+/// </param>
 public sealed record SaveProductRequest(
     Guid CategoryId,
     string Name,
     decimal BasePrice,
     IReadOnlyList<Guid> OptionGroupIds,
     Guid? PhotoId = null,
-    bool Available = true,
+    bool? Available = null,
     bool Active = true);
 
 /// <param name="MaxSelect">Solo cuenta en los extras: cuántos se pueden elegir.</param>

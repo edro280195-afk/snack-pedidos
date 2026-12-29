@@ -31,7 +31,9 @@ import { ReasonSheet } from '../../ui/reason-sheet';
 import { WideScreen } from '../../ui/wide-screen';
 import { CancelSheet } from '../orders/cancel-sheet';
 import { RefundSheet } from '../orders/refund-sheet';
+import { DraftLine } from '../sell/draft';
 import { MenuBoard } from '../sell/menu-board';
+import { offMenu, offMenuAdvice } from '../sell/off-menu';
 import { OptionsPanel } from '../sell/options-panel';
 import { ProductSheet } from '../sell/product-sheet';
 import { EditDraft } from './edit-draft';
@@ -60,6 +62,12 @@ type Open =
 
 /** Un renglón al que todavía se le pueden cambiar las opciones. */
 type Changeable = EditLine & { readonly product: Product };
+
+/** Lo que al guardar se busca en el menú: lo agregado y lo que cambió de opciones. */
+function menuParts(line: EditLine): readonly Pick<DraftLine, 'product' | 'options'>[] {
+  const { kind, product, options } = line;
+  return product !== null && (kind === 'added' || kind === 'changed') ? [{ product, options }] : [];
+}
 
 /** Un pedido ya enviado, en la misma pantalla con la que se tomó. */
 @Component({
@@ -234,9 +242,17 @@ export class EditPage {
     this.notices.warn(`Cocina ya hizo ${what}. ${next}`);
   }
 
+  protected offMenu(line: EditLine): string | null {
+    const part = menuParts(line).at(0);
+    return part ? offMenu(part, this.shop.catalog()) : null;
+  }
+
   protected review(): void {
     const plan = this.plan();
-    if (plan) {
+    const advice = offMenuAdvice(this.lines().flatMap(menuParts), this.shop.catalog());
+    if (advice !== null) {
+      this.notices.warn(advice);
+    } else if (plan) {
       this.open.set(
         plan.empties
           ? { sheet: 'cancel' }
