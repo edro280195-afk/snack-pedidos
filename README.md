@@ -213,16 +213,25 @@ Es el mismo archivo de las tabletas. Se necesita el control remoto solo esta vez
 
 ## Publicar
 
-Publicado desde el 28 de diciembre de 2026:
+Publicado desde el 28 de diciembre de 2026 y **todavía en pruebas**. Mientras no se lance, usa las direcciones con `staging`:
 
-| Qué | Dirección | Dónde |
-|---|---|---|
-| App del negocio y panel de plataforma | `https://negocio.antojolisto.com` | Vercel, proyecto `antojo-listo-negocio` |
-| Página del cliente | `https://pedido.antojolisto.com` | Vercel, proyecto `antojo-listo-cliente` |
-| API | `https://api.antojolisto.com` | Render, servicio `antojo-listo-api` |
-| Fotos | `https://img.antojolisto.com` | Cloudflare R2, espacios `antojo-subidas` y `antojo-fotos` |
+| Qué | Durante las pruebas | Al lanzar | Dónde |
+|---|---|---|---|
+| App del negocio y panel de plataforma | `https://negocio.staging.antojolisto.com` | `https://negocio.antojolisto.com` | Vercel, proyecto `antojo-listo-negocio` |
+| Página del cliente | `https://pedido.staging.antojolisto.com` | `https://pedido.antojolisto.com` | Vercel, proyecto `antojo-listo-cliente` |
+| API | `https://api.staging.antojolisto.com` | `https://api.antojolisto.com` | Render, servicio `antojo-listo-api` |
+| Fotos | `https://img.antojolisto.com` | la misma | Cloudflare R2, espacios `antojo-subidas` y `antojo-fotos` |
 
-El dominio y su DNS están en Cloudflare. Los registros `negocio`, `pedido` y `api` van en "DNS only": Vercel y Render ponen su propio certificado. Al subir a `main`, Vercel publica las apps de inmediato y Render publica la API solo si la revisión de GitHub sale en verde. Lo que sigue es para volver a montarlo desde cero.
+El dominio y su DNS están en Cloudflare. Los registros de las apps y de la API van en "DNS only": Vercel y Render ponen su propio certificado. Al subir a `main`, Vercel publica las apps de inmediato y Render publica la API solo si la revisión de GitHub sale en verde. Lo que sigue es para volver a montarlo desde cero.
+
+**Para cambiar de direcciones**, por ejemplo al lanzar:
+
+1. Vercel: agrega la dirección nueva en cada proyecto y cambia `API_BASE_URL` y `CUSTOMER_URL`.
+2. Render: quita la dirección vieja de la API, agrega la nueva y cambia `App__AllowedOrigins` y `App__CustomerBaseUrl`.
+3. Cloudflare: crea los registros que pidan Vercel y Render, y quita el viejo de la API para que nadie más pueda reclamarlo. En el espacio `antojo-subidas`, pon la dirección nueva de la app en la política CORS.
+4. Vuelve a publicar las dos apps, porque las direcciones quedan dentro de ellas al compilar.
+
+Todos tienen que volver a entrar, las tabletas y teles se vinculan otra vez, y los enlaces y QR que ya se entregaron dejan de funcionar.
 
 **API en Render.** Crea un *Blueprint* con este repositorio; lee [render.yaml](render.yaml) y pide trece valores:
 

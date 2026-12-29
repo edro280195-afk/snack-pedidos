@@ -680,7 +680,7 @@ Notas:
 | API | `https://api.antojolisto.com` |
 | Fotos | `https://img.antojolisto.com` |
 
-Todas cuelgan de `antojolisto.com`, el mismo dominio, para que las cookies seguras funcionen. El DNS se administra en Cloudflare porque R2 lo necesita para usar dominio propio. Los nombres reservados (`api`, `negocio`, `img`, `admin`, `p`) no se pueden usar como enlace de un negocio.
+Todas cuelgan de `antojolisto.com`, el mismo dominio, para que las cookies seguras funcionen. El DNS se administra en Cloudflare porque R2 lo necesita para usar dominio propio. Mientras el producto siga en pruebas, las tres primeras y la API llevan `staging` en medio, como `negocio.staging.antojolisto.com`; las de la tabla regresan al lanzar. Los nombres reservados (`api`, `negocio`, `img`, `admin`, `p`) no se pueden usar como enlace de un negocio.
 
 ### Estructura del repositorio
 
