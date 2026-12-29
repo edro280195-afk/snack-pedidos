@@ -60,6 +60,7 @@ export { compareArrival, countAhead, nextFolio, orderNumber } from './lib/sales/
 export { REJECTIONS } from './lib/sales/rejections';
 export type { RejectionCode } from './lib/sales/rejections';
 export type * from './lib/sales/state';
+export { copyText } from './lib/ui/copy-text';
 export { keepAwake } from './lib/ui/keep-awake';
 export { playMelody } from './lib/ui/melody';
 export type { Note } from './lib/ui/melody';

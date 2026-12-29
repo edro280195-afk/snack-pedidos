@@ -1,6 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { Icon } from 'shared';
-import { Notices } from '../ui/notices';
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { copyText, Icon } from 'shared';
 
 @Component({
   selector: 'app-temporary-password',
@@ -15,10 +14,14 @@ import { Notices } from '../ui/notices';
         </p>
       }
       <p class="password">{{ password() }}</p>
+      @if (result() === 'failed') {
+        <p role="alert">No se copió. Tócala para seleccionarla y cópiala tú, o apúntala.</p>
+      }
       <p>Pásasela ahora: no se vuelve a mostrar. Al entrar la va a cambiar.</p>
       <div class="actions">
         <button type="button" class="button" (click)="copy()">
-          <al-icon name="copy" [size]="22" /> Copiar
+          <al-icon [name]="result() === 'copied' ? 'check' : 'copy'" [size]="22" />
+          {{ result() === 'copied' ? 'Copiada' : 'Copiar' }}
         </button>
         <button type="button" class="button button-primary" (click)="done.emit()">
           Ya la tengo
@@ -32,14 +35,10 @@ export class TemporaryPassword {
   readonly username = input<string | null>(null);
   readonly done = output();
 
-  private readonly notices = inject(Notices);
+  /** Se dice aquí mismo: quien cree que ya la copió, pega otra. */
+  protected readonly result = signal<'copied' | 'failed' | null>(null);
 
   protected async copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(this.password());
-      this.notices.show('Copiada');
-    } catch {
-      this.notices.show('Cópiala a mano: tócala para seleccionarla');
-    }
+    this.result.set((await copyText(this.password())) ? 'copied' : 'failed');
   }
 }

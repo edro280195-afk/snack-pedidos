@@ -8,7 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { Icon } from 'shared';
+import { copyText, Icon } from 'shared';
 import { OrderLink, problemText } from '../order/order-api';
 import { Store } from '../order/order-page.types';
 import { HomeIcon } from './home-icon';
@@ -138,12 +138,9 @@ export class NoticeCard {
   }
 
   protected async copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(this.document.location.href);
-      this.copied.set(true);
-    } catch {
-      this.problem.set('No se pudo copiar. Vuelve a escanear el QR con la cámara.');
-    }
+    const copied = await copyText(this.document.location.href);
+    this.copied.set(copied);
+    this.problem.set(copied ? null : 'No se pudo copiar. Vuelve a escanear el QR con la cámara.');
   }
 
   private async run(work: () => Promise<unknown>): Promise<void> {

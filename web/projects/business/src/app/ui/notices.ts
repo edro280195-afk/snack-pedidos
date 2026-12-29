@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, Injectable, signal } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  Injectable,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Icon } from 'shared';
 
 const VISIBLE_MS = 4_000;
@@ -56,8 +65,7 @@ export class Notices {
     /* Sobre la barra de arriba: abajo están los productos y el cobro. Lo que tapa se puede tocar, menos "Deshacer". */
     div {
       position: fixed;
-      top: calc(8px + env(safe-area-inset-top));
-      right: 16px;
+      inset: calc(8px + env(safe-area-inset-top)) 16px auto auto;
       z-index: 10;
       display: flex;
       align-items: center;
@@ -65,9 +73,12 @@ export class Notices {
       width: max-content;
       max-width: calc(100vw - 32px);
       min-height: 56px;
+      margin: 0;
       padding: 8px 22px;
+      border: 0;
       border-radius: var(--radius-m);
       background: var(--limon);
+      color: inherit;
       box-shadow: 0 8px 24px var(--sombra);
       font-weight: 800;
       pointer-events: none;
@@ -90,7 +101,12 @@ export class Notices {
   `,
   template: `
     @if (notices.notice(); as notice) {
-      <div [class.warning]="notice.kind === 'warning'" [class.undoable]="notice.undo !== null">
+      <div
+        #bar
+        popover="manual"
+        [class.warning]="notice.kind === 'warning'"
+        [class.undoable]="notice.undo !== null"
+      >
         <al-icon [name]="notice.kind === 'warning' ? 'warning' : 'check'" [size]="22" />
         {{ notice.message }}
         @if (notice.undo; as undo) {
@@ -104,6 +120,18 @@ export class Notices {
 })
 export class NoticeBar {
   protected readonly notices = inject(Notices);
+  private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
+
+  constructor() {
+    // Una hoja abierta tapa todo lo que no esté en la capa de encima, aunque tenga z-index.
+    afterRenderEffect(() => {
+      const bar = this.bar()?.nativeElement;
+      if (this.notices.notice() && bar && 'togglePopover' in bar) {
+        bar.togglePopover(false);
+        bar.togglePopover(true);
+      }
+    });
+  }
 
   protected revert(undo: () => void): void {
     this.notices.hide();

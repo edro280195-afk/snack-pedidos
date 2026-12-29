@@ -144,6 +144,15 @@ describe('Panel de plataforma', () => {
     });
     expect(app.text).toContain('Taco-4821-Sol');
 
+    // Este navegador no deja copiar: lo dice junto a la contraseña, no en silencio.
+    await app.click('Copiar');
+    expect(app.page.querySelector('dialog [role=alert]')?.textContent).toContain('No se copió');
+    vi.stubGlobal('navigator', { clipboard: { writeText: () => Promise.resolve() } });
+    await app.click('Copiar');
+    vi.unstubAllGlobals();
+    expect(app.text).toContain('Copiada');
+    expect(app.text).not.toContain('No se copió');
+
     await app.click('Ya la tengo');
     await answerReload(app, DETAIL);
     expect(app.path).toBe('/plataforma/luna');

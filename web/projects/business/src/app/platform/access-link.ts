@@ -77,8 +77,10 @@ export class AccessLink {
 
   protected async share(address: string): Promise<void> {
     const result = await shareText('Tu acceso a Antojo Listo', address);
-    if (result !== 'shared') {
-      this.notices.show(result === 'copied' ? 'Copiado' : 'Cópialo a mano: tócalo');
+    if (result === 'copied') {
+      this.notices.show('Copiado');
+    } else if (result === 'failed') {
+      this.notices.warn('No se copió. Tócalo para seleccionarlo y cópialo tú');
     }
   }
 }
