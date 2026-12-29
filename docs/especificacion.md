@@ -1016,7 +1016,7 @@ Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "
 - La página del cliente nunca recibe datos de otros pedidos, solo la cantidad que va antes.
 - CORS cerrado a los dominios propios y al origen de Capacitor. La página del cliente solo alcanza `/api/public` y `/hubs/public`: aunque ahí hubiera una sesión del negocio, no puede usarla. Además, la API rechaza cualquier cambio que venga de otra página.
 - Una ruta nueva que no diga quién puede usarla queda cerrada.
-- Render pone un filtro contra ataques delante de la API. Si un texto se parece a un ataque, lo rechaza antes de que la API lo vea y la tableta lo toma como falta de internet: ese pedido y todos los que siguen se quedan sin enviar. Por eso la app del negocio manda los signos de cada texto con su código (`\u0027`), que para la API es el mismo texto. Ninguna pantalla nueva debe saltarse ese paso.
+- Render pone delante de la API un filtro contra ataques y no se le da la vuelta. Si un nombre o un motivo se parece a un ataque, ese envío no llega y la app lo ve como falta de internet. Para que no detenga a los demás, tras dos fallas con internet la app busca cuál es y lo manda sin signos, con su mismo `commandId`.
 - Los enlaces de subida de fotos valen para un solo archivo, con tipo y tamaño fijos.
 - Las llaves de avisos de cada negocio se guardan cifradas.
 - Los nombres de clientes se borran a los 90 días, y los visitantes y suscripciones sin uso también. Una tarea diaria lo hace.

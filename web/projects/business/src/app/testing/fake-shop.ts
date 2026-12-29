@@ -13,7 +13,6 @@ import { AttendanceKind, AttendanceReceipt, CountResult, Me, SupplyShelf } from 
 import { OtherCounter } from '../shop/shop-vault';
 import { device, me, person } from './people';
 import example from '../../../../../../rules/shop.json';
-import { sentBody } from './sent-body';
 
 /** La tienda de ejemplo que usan los casos compartidos con la API. */
 export const EXAMPLE_SHOP = example.state as unknown as ShopState;
@@ -44,6 +43,9 @@ export class FakeShop {
 
   /** El pedido con un dato que la API no entiende. */
   malformed: string | null = null;
+
+  /** Lo que un filtro delante de la API confunde con un ataque: ese envío no llega, y se ve como una falla de red. */
+  filtered: RegExp | null = null;
 
   /** Los insumos que calcula la API. La tableta solo los enseña. */
   shelf: SupplyShelf = { supplies: [], suppliers: [], shoppingList: [] };
@@ -107,7 +109,10 @@ export class FakeShop {
   private answer(call: TestRequest): void {
     const path = new URL(call.request.url, 'https://api.ejemplo.test').pathname;
     this.paths.push(path);
-    if (this.network === 'down') {
+    if (
+      this.network === 'down' ||
+      this.filtered?.test(JSON.stringify(call.request.body)) === true
+    ) {
       call.error(new ProgressEvent('error'));
       return;
     }
@@ -117,7 +122,7 @@ export class FakeShop {
       return;
     }
 
-    const body = this.read(path, sentBody(call.request));
+    const body = this.read(path, call.request.body);
     if (this.network === 'lost') {
       call.error(new ProgressEvent('error'));
     } else if (body === 'malformed') {

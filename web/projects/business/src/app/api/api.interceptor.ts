@@ -2,7 +2,6 @@ import {
   HttpErrorResponse,
   HttpHeaders,
   HttpInterceptorFn,
-  HttpRequest,
   HttpResponse,
 } from '@angular/common/http';
 import { inject, Injector } from '@angular/core';
@@ -12,7 +11,6 @@ import { API_URL } from '../api-base-url';
 import { SafeStore } from '../session/safe-store';
 import { Session } from '../session/session';
 import { readProblem } from './problem';
-import { safeJson } from './safe-json';
 
 /** Respuestas que significan que lo que la app cree de la sesión ya no es cierto. */
 const STALE_SESSION = new Set([
@@ -43,11 +41,10 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
   const injector = inject(Injector);
   const safe = inject(SafeStore, { optional: true });
   const url = inject(API_URL) + request.url;
-  const ready = withSafeText(request);
   const sent =
     safe === null
-      ? ready.clone({ url, withCredentials: true })
-      : ready.clone({ url, setHeaders: readTokens(safe) });
+      ? request.clone({ url, withCredentials: true })
+      : request.clone({ url, setHeaders: readTokens(safe) });
   return next(sent).pipe(
     tap({
       next: (event) => {
@@ -73,18 +70,6 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
     }),
   );
 };
-
-function withSafeText(request: HttpRequest<unknown>): HttpRequest<unknown> {
-  const json = request.serializeBody();
-  if (typeof json !== 'string' || request.detectContentTypeHeader() !== 'application/json') {
-    return request;
-  }
-
-  const body = safeJson(json);
-  return body === json
-    ? request
-    : request.clone({ body, setHeaders: { 'Content-Type': 'application/json' } });
-}
 
 function readTokens(safe: SafeStore): Record<string, string> {
   return Object.fromEntries(

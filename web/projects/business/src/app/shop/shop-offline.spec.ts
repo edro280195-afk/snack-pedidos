@@ -6,7 +6,6 @@ import { NodeDatabases } from '../testing/node-database';
 import { OPEN, sell, StoreHost } from '../testing/store-host';
 import { Notices } from '../ui/notices';
 import { Change, ShopStore } from './shop-store';
-import { sentBody } from '../testing/sent-body';
 
 const BASE = 'antojo-elotes-luna';
 
@@ -145,7 +144,7 @@ describe('La tableta con la app instalada', () => {
     // Se confirma, pero la tableta se apaga antes de leer los cambios.
     await vi.advanceTimersByTimeAsync(0);
     const call = host.server.http.expectOne((request) => request.url.endsWith('/commands'));
-    const { commands } = sentBody(call.request) as { readonly commands: readonly Command[] };
+    const { commands } = call.request.body as { readonly commands: readonly Command[] };
     const results = commands.map((command) => host.server.apply(command));
     call.flush({ serverTime: new Date().toISOString(), revision: 3, results });
     await vi.advanceTimersByTimeAsync(0);
@@ -156,6 +155,30 @@ describe('La tableta con la app instalada', () => {
     await host.start();
     expect(host.store.state()?.orders.map((order) => order.id)).toEqual(['uno']);
     expect(host.store.unsent()).toBe(0);
+  });
+
+  it('de lo vendido sin internet, uno que no pasa no detiene a los demás', async () => {
+    await host.start();
+    await send(OPEN);
+    await goOffline();
+    host.server.filtered = /passwd'/;
+    await send(
+      sell('uno', 1, { customerName: 'Ana (la alta)' }),
+      sell('dos', 2, { customerName: "../etc/passwd'" }),
+      sell('tres', 3, { customerName: "O'Connor" }),
+    );
+
+    await comeBack();
+    await host.run(10_000);
+
+    expect(host.server.state.orders.map((order) => order.customerName)).toEqual([
+      'Ana (la alta)',
+      'etc passwd',
+      "O'Connor",
+    ]);
+    expect(host.server.received).toHaveLength(4);
+    expect(host.store.unsent()).toBe(0);
+    expect(databases.count(BASE, 'outbox')).toBe(0);
   });
 
   it('si no se pudo guardar en la tableta, no dice que se vendió', async () => {

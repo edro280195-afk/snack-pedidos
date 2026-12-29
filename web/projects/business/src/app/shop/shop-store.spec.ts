@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { OPEN, sell, StoreHost } from '../testing/store-host';
+import { Notices } from '../ui/notices';
 import { ShopStore } from './shop-store';
 
 describe('Estado del mostrador', () => {
@@ -48,6 +49,50 @@ describe('Estado del mostrador', () => {
 
     expect(host.server.received).toHaveLength(1);
     expect(host.store.state()?.day?.openingCash).toBe(500);
+  });
+
+  it('un nombre que el servidor confunde con un ataque se guarda sin signos y no detiene la caja', async () => {
+    const host = new StoreHost();
+    await host.start();
+    host.server.filtered = /'\)/;
+    const opening = host.store.send(OPEN);
+    await host.run(0);
+    await opening;
+
+    const strange = host.store.send(sell('uno', 1, { customerName: "Robert'); DROP TABLE x" }));
+    const next = host.store.send(sell('dos', 2, { customerName: 'Lupita (2)' }));
+    await host.run(4_000);
+    await Promise.all([strange, next]);
+
+    expect(host.server.state.orders.map((order) => order.customerName)).toEqual([
+      'Robert DROP TABLE x',
+      'Lupita (2)',
+    ]);
+    expect(host.server.received).toHaveLength(3);
+    expect(host.store.state()?.orders.map((order) => order.customerName)).toEqual([
+      'Robert DROP TABLE x',
+      'Lupita (2)',
+    ]);
+    expect(host.store.unsent()).toBe(0);
+    expect(host.store.online()).toBe(true);
+    expect(TestBed.inject(Notices).notice()?.message).toContain('signos raros');
+  });
+
+  it('si de verdad no hay internet, nadie pierde los signos de su nombre', async () => {
+    const host = new StoreHost();
+    await host.start();
+    const opening = host.store.send(OPEN);
+    await host.run(0);
+    await opening;
+
+    host.server.network = 'down';
+    const sending = host.store.send(sell('uno', 1, { customerName: "O'Connor" }));
+    await host.run(15_000);
+    host.server.network = 'ok';
+    await host.run(12_000);
+    await sending;
+
+    expect(host.server.state.orders[0].customerName).toBe("O'Connor");
   });
 
   it('sin internet avisa y no toma pedidos; al volver manda lo que quedó', async () => {

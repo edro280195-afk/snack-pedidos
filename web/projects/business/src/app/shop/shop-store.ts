@@ -21,6 +21,7 @@ import { Session } from '../session/session';
 import { Notices } from '../ui/notices';
 import { ConnectionLog } from './connection-log';
 import { LiveChanges } from './live-changes';
+import { withoutSigns } from './plain-command';
 import { OtherCounter, Pending, Refused, SavedShop, ShopVault, Signals } from './shop-vault';
 
 const PING_MS = 10_000;
@@ -498,26 +499,32 @@ export class ShopStore {
     return this.flushing ?? Promise.resolve();
   }
 
-  private nextBatch(): readonly Command[] {
+  private nextBatch(size = MAX_BATCH): readonly Command[] {
     return this.pending()
       .filter((entry) => entry.revision === null)
-      .slice(0, MAX_BATCH)
+      .slice(0, size)
       .map((entry) => entry.command);
   }
 
   private async sendAll(): Promise<void> {
     const deviceId = this.deviceId;
     let failed = 0;
+    let size = MAX_BATCH;
     try {
-      for (let batch = this.nextBatch(); batch.length > 0; batch = this.nextBatch()) {
+      for (let batch = this.nextBatch(); batch.length > 0; batch = this.nextBatch(size)) {
         try {
           await this.deliver(batch);
           failed = 0;
         } catch (error: unknown) {
           // Lo que no se puede repetir ya salió de la fila.
           if (this.canRetry(error)) {
-            await this.wait(RETRY_MS[Math.min(failed, RETRY_MS.length - 1)]);
-            failed++;
+            const next = failed > 0 ? await this.unblock(batch, error) : null;
+            if (next === null) {
+              await this.wait(RETRY_MS[Math.min(failed, RETRY_MS.length - 1)]);
+              failed++;
+            } else {
+              size = next;
+            }
           }
         }
 
@@ -533,6 +540,52 @@ export class ShopStore {
       }
     } finally {
       this.flushing = null;
+    }
+  }
+
+  /**
+   * Hay internet y aun así un envío no pasa: el filtro que cuida al servidor confundió algo escrito con un ataque. Aquí
+   * se ve igual que una falla de red, y repetirlo tal cual detendría todo lo que sigue. Se busca cuál es y se manda sin
+   * signos, con su mismo identificador: la venta no se pierde ni se repite.
+   * @returns De cuántos en cuántos seguir, o nulo si solo queda esperar.
+   */
+  private async unblock(batch: readonly Command[], error: unknown): Promise<number | null> {
+    if (
+      !(error instanceof HttpErrorResponse) ||
+      error.status !== 0 ||
+      !(await this.isReachable())
+    ) {
+      return null;
+    }
+
+    if (batch.length > 1) {
+      return 1;
+    }
+
+    const [blocked] = batch;
+    const command = withoutSigns(blocked);
+    // Mientras se preguntaba, esta tableta pudo pasar a otra tienda.
+    if (command === blocked || !this.pending().some((entry) => entry.command === blocked)) {
+      return null;
+    }
+
+    const changed: Pending = { command, revision: null };
+    this.pending.update((pending) =>
+      pending.map((entry) => (entry.command === blocked ? changed : entry)),
+    );
+    this.show();
+    this.keep({ pending: [changed] });
+    this.notices.warn('Quitamos signos raros de un texto para poder guardarlo');
+    return MAX_BATCH;
+  }
+
+  private async isReachable(): Promise<boolean> {
+    try {
+      await firstValueFrom(this.http.get<Ping>('/api/device/ping', { timeout: PING_TIMEOUT_MS }));
+      this.noteSuccess();
+      return true;
+    } catch {
+      return false;
     }
   }
 
