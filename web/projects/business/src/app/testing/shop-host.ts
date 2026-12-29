@@ -4,6 +4,9 @@ import { Change, ShopStore } from '../shop/shop-store';
 import { AppHost, device, me, person, Tablet } from './app-host';
 import { EXAMPLE_SHOP, FakeShop } from './fake-shop';
 
+/** Más de lo que la tableta espera una respuesta antes de seguir sola. */
+const PATIENCE_MS = 10_000;
+
 /** El mostrador o la cocina completos, usados como los usa la gente: tocando lo que se ve. */
 export class ShopHost {
   /** Cuántas veces se tocó la pantalla. */
@@ -68,6 +71,22 @@ export class ShopHost {
     await this.app.settle();
     while (this.shop.serve()) {
       await this.app.settle();
+    }
+  }
+
+  /**
+   * Espera algo que tarda de verdad: comprobar un PIN, o la respuesta que nunca llega. Se mide en tiempo y no en vueltas,
+   * porque una vuelta dura distinto en cada sistema.
+   */
+  async waitFor(isDone: () => boolean): Promise<void> {
+    const limit = performance.now() + PATIENCE_MS;
+    while (!isDone() && performance.now() < limit) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await this.settle();
+    }
+
+    if (!isDone()) {
+      throw new Error(`No terminó. Se ve: ${this.text}`);
     }
   }
 

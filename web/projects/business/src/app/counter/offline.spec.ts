@@ -32,7 +32,7 @@ describe('Mostrador sin internet, con la app instalada', () => {
   const enterWithPin = async (host: ShopHost, name: string, pin = PIN): Promise<void> => {
     await host.tap(name);
     await host.type(pin);
-    await waitFor(host, () => host.app.path !== '/quien');
+    await host.waitFor(() => host.app.path !== '/quien');
   };
 
   it('abre caja, vende con cambio y enseña la cocina en la misma tableta', async () => {
@@ -108,7 +108,7 @@ describe('Mostrador sin internet, con la app instalada', () => {
     const host = await ShopHost.open({ tablet, state: { day: { ...DAY, openingCash: 300 } } });
     await host.tap('Caja', 'Hacer corte');
     await host.type(PIN);
-    await waitFor(host, () => host.text.includes('Paso 1'));
+    await host.waitFor(() => host.text.includes('Paso 1'));
     await host.setNetwork('down');
     await host.count({ 100: 3 });
     await host.tap('Seguir', 'Nadie pagó con tarjeta', 'Sí, $0', 'Seguir', 'Cerrar el día');
@@ -144,7 +144,7 @@ describe('Mostrador sin internet, con la app instalada', () => {
       await host.tap('Cambiar persona');
       expect(host.app.path).toBe('/quien');
       await enterWithPin(host, name);
-      await waitFor(host, () => tablet.safe.values.get('personal')?.includes(name) === true);
+      await host.waitFor(() => tablet.safe.values.get('personal')?.includes(name) === true);
     }
 
     await host.setNetwork('down');
@@ -168,7 +168,7 @@ describe('Mostrador sin internet, con la app instalada', () => {
 
     await host.tap('Pon tu PIN');
     await host.type(PIN);
-    await waitFor(host, () => host.shop.signedIn === '@cashier');
+    await host.waitFor(() => host.shop.signedIn === '@cashier');
     expect(host.text).not.toContain('Volvió el internet.');
     expect(host.text).toContain('Caro');
   });
@@ -254,15 +254,3 @@ describe('Mostrador sin internet, con la app instalada', () => {
     expect(tablet.safe.read('X-Device-Token')).toBe('renovada');
   });
 });
-
-/** Comprobar un PIN tarda a propósito: se espera a que termine. */
-async function waitFor(host: ShopHost, isDone: () => boolean): Promise<void> {
-  for (let turn = 0; turn < 200 && !isDone(); turn++) {
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    await host.settle();
-  }
-
-  if (!isDone()) {
-    throw new Error(`No terminó. Se ve: ${host.text}`);
-  }
-}

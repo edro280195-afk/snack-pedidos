@@ -40,6 +40,32 @@ public sealed class NoticeTests(ApiHost api) : IClassFixture<ApiHost>
     }
 
     [Fact]
+    public async Task Sale_aunque_el_temporizador_despierte_antes_de_tiempo()
+    {
+        using var store = await TestStore.CreateAsync(api);
+        var (order, phone) = await FollowAsync(store);
+        using (phone)
+        {
+            await store.FinishAsync(order.Id, order.ItemId);
+            var due = await store.QueryAsync(
+                db => db.Set<Notice>().Select(notice => notice.SendAfter).SingleAsync(Token));
+            api.Clock.WakesEarlyBy = TimeSpan.FromMilliseconds(300);
+            try
+            {
+                api.Clock.Advance(TimeSpan.FromSeconds(9));
+                api.Services.GetRequiredService<NoticeSender>().Schedule(store.Shop.BusinessId, due);
+                await WaitForAsync(phone, 1, TimeSpan.FromSeconds(5));
+            }
+            finally
+            {
+                api.Clock.WakesEarlyBy = TimeSpan.Zero;
+            }
+
+            Assert.Single(phone.Push.Received);
+        }
+    }
+
+    [Fact]
     public async Task Deshacer_antes_de_diez_segundos_lo_evita()
     {
         using var store = await TestStore.CreateAsync(api);

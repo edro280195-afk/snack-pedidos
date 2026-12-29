@@ -25,6 +25,9 @@ public sealed class NoticeSender(
     /// <summary>Si el servidor se apaga a medio envío, otro lo retoma después de esto.</summary>
     private static readonly TimeSpan Lease = TimeSpan.FromSeconds(30);
 
+    /// <summary>Los temporizadores cuentan milisegundos enteros: lo que falte de uno se redondea hacia arriba.</summary>
+    private static readonly TimeSpan TimerStep = TimeSpan.FromMilliseconds(1);
+
     private const string Expired = "expired";
 
     /// <summary>Un aviso apartado, con todo lo necesario para enviarlo sin volver a leer.</summary>
@@ -81,10 +84,11 @@ public sealed class NoticeSender(
     {
         try
         {
-            var wait = due - clock.GetUtcNow();
-            if (wait > TimeSpan.Zero)
+            // El temporizador puede despertar unos milisegundos antes: si aún no toca, se espera lo que falta. Sin esto el
+            // aviso se quedaba guardado y nadie volvía a intentarlo.
+            for (var wait = due - clock.GetUtcNow(); wait > TimeSpan.Zero; wait = due - clock.GetUtcNow())
             {
-                await Task.Delay(wait, clock, cancellationToken);
+                await Task.Delay(wait + TimerStep, clock, cancellationToken);
             }
 
             await SendDueAsync(businessId, cancellationToken);

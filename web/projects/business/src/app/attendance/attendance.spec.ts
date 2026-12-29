@@ -130,16 +130,6 @@ describe('Entrada y salida sin internet, en la app instalada', () => {
     return ShopHost.open({ path: '/asistencia', tablet, state });
   };
 
-  /** Las huellas de los PIN tardan más que un turno de la página. */
-  async function waitFor(host: ShopHost, ready: () => boolean): Promise<void> {
-    for (let turn = 0; turn < 200 && !ready(); turn++) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      await host.settle();
-    }
-
-    expect(ready(), host.text).toBe(true);
-  }
-
   it('registra a quien ya usó su PIN aquí y lo manda al volver la conexión', async () => {
     const host = await open({ people: people() });
     await host.tap('Luis');
@@ -148,7 +138,7 @@ describe('Entrada y salida sin internet, en la app instalada', () => {
     await host.tap('Caro');
     await host.type(PIN);
     await host.tap('Listo');
-    await waitFor(host, () => {
+    await host.waitFor(() => {
       host.app.announce();
       return row(host, 'Luis').includes('Entró') && row(host, 'Caro').includes('Sin entrada');
     });
@@ -156,9 +146,9 @@ describe('Entrada y salida sin internet, en la app instalada', () => {
     await host.setNetwork('down');
     await host.tap('Luis');
     await host.type('0000');
-    await waitFor(host, () => host.text.includes('PIN incorrecto'));
+    await host.waitFor(() => host.text.includes('PIN incorrecto'));
     await host.type(PIN);
-    await waitFor(host, () => host.text.includes('Hasta luego, Luis'));
+    await host.waitFor(() => host.text.includes('Hasta luego, Luis'));
     expect(host.text).toContain('Sin internet: se manda cuando vuelva.');
     expect(host.shop.received).toHaveLength(2);
 
@@ -175,7 +165,7 @@ describe('Entrada y salida sin internet, en la app instalada', () => {
     await host.setNetwork('down');
     await host.tap('Luis');
     await host.type(PIN);
-    await waitFor(host, () => host.text.includes('ya usó su PIN en esta tableta'));
+    await host.waitFor(() => host.text.includes('ya usó su PIN en esta tableta'));
 
     expect(host.shop.received).toHaveLength(0);
   });
@@ -192,17 +182,17 @@ describe('Entrada y salida sin internet, en la app instalada', () => {
     await host.tap('Luis');
     await host.type(PIN);
     await host.tap('Listo');
-    await waitFor(host, () => tablet.safe.values.get('personal')?.includes('Luis') === true);
+    await host.waitFor(() => tablet.safe.values.get('personal')?.includes('Luis') === true);
 
     // Se va antes de que llegue el aviso de que Luis ya entró: aun así, lo que sigue es su salida.
     host.shop.network = 'lost';
     await host.tap('Luis');
     await host.type(PIN);
-    await waitFor(host, () => host.text.includes('Hasta luego, Luis'));
+    await host.waitFor(() => host.text.includes('Hasta luego, Luis'));
     await host.setNetwork('ok');
-    await waitFor(host, () => !host.text.includes('Enviando'));
+    await host.waitFor(() => !host.text.includes('Enviando'));
 
     const marks = host.shop.received.filter(({ type }) => type === 'attendance.mark');
     expect(marks.map(({ payload }) => (payload as { kind: string }).kind)).toEqual(['in', 'out']);
-  });
+  }, 20_000);
 });
