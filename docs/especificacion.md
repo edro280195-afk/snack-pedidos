@@ -62,7 +62,7 @@ Plataforma para tiendas de snacks: tostitos preparados, elotes, papas, fresas, m
 | R5 | El aviso de listo sale solo. | Al marcar el último producto. No existe un paso extra. |
 | R6 | Sin internet, el mostrador sigue vendiendo. | Sección 13. |
 | R7 | Cero papel. | No hay impresión en ninguna parte. |
-| R8 | Todo error de dedo se puede deshacer. | Marcar, entregar y cancelar (pedido o producto) muestran "Deshacer" 8 segundos, arriba a la derecha, donde no tapa productos ni botones de cobro. |
+| R8 | Todo error de dedo se puede deshacer. | Marcar, entregar y cancelar (pedido o producto) muestran "Deshacer" 8 segundos, en un hueco de la barra de arriba, donde no tapa ningún botón. |
 | R9 | **Un negocio jamás ve, toca ni avisa a clientes de otro.** | Pruebas de la sección 3.6 en cada fase. |
 | R10 | **El día empieza al abrir caja y termina con el corte.** La medianoche no cambia nada. | Un pedido de la 1:30 a. m. pertenece al día que sigue abierto. |
 | R11 | La app calcula y avisa; **la gente confirma.** | Ningún insumo se corrige ni un producto se marca agotado sin que alguien toque un botón. |
@@ -229,7 +229,7 @@ Es lo primero que aparece cuando no hay un día abierto. No se puede vender sin 
 - **En celular**, donde no hay lugar a un lado, las opciones salen en una hoja desde abajo con "Agregar $75" siempre a la vista. Lo que no tiene opciones obligatorias entra con un toque.
 - **El pedido**, con miniaturas, está a la derecha en tableta. En celular se dobla en una barra abajo ("3 productos") que se abre al tocarla. "Cobrar $185" siempre está a la vista.
 - Cada renglón del pedido trae "−" para quitarlo. Tocar el renglón permite cambiarlo o duplicarlo.
-- "Deshacer" sale sin tapar productos ni el cobro.
+- "Deshacer" sale sobre el nombre del negocio, sin tapar ningún botón.
 - Los agotados se ven apagados, con la palabra "Agotado".
 - El botón "Marcar agotado" está a la vista. No hay gestos escondidos ni toques prolongados.
 
@@ -246,7 +246,7 @@ Ocupa toda la pantalla, porque es un paso y no un aviso. "Pedido" regresa sin pe
 5. **Transferencia:** "Revisa que ya cayó" con "Ya cayó" o "Revisar después". Lo segundo queda en una lista que se resuelve antes del corte.
 6. **"Enviar a cocina"**. Alternativa secundaria: "Paga al recoger".
 
-Al enviar aparece el número en grande con su QR y el cambio, para que nadie lo olvide. Se cierra con "Siguiente pedido" o solo, a los 20 segundos.
+Al enviar aparece el número en grande con su QR y el cambio, para que nadie lo olvide. Se cierra con "Siguiente pedido" o solo, a los 20 segundos. Recién abierta no se cierra: en pantallas chicas, el segundo toque de "Enviar a cocina" cae donde sale "Siguiente pedido".
 
 ### 4.6 Abiertos
 
@@ -280,7 +280,7 @@ Al guardar se muestra cada cambio con su precio y la diferencia, antes de confir
 Reglas al editar:
 
 - Se respeta el precio con el que ordenó, aunque el menú haya subido.
-- Si cocina termina un producto mientras se edita, su cambio pendiente se descarta y dice "Hecho".
+- Si cocina termina un producto mientras se edita, su cambio pendiente se descarta, dice "Hecho" y un aviso explica por qué regresó al pedido. Para quitarlo hay que decir el motivo.
 - Quitar todos los productos es cancelar el pedido, y pide su motivo.
 - Los cambios sin guardar siguen ahí al ir a otra pantalla y volver. "Descartar" se puede deshacer.
 

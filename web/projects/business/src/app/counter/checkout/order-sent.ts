@@ -12,6 +12,9 @@ import { OrderQr } from '../order-qr';
 
 const CLOSES_AFTER_MS = 20_000;
 
+/** Menos de esto nadie alcanza a leer el cambio: es el segundo toque de "Enviar a cocina", que cae donde sale "Siguiente pedido". */
+const UNREAD_MS = 800;
+
 /** El pedido ya está en cocina: su número, el cambio y el QR para el cliente. */
 @Component({
   selector: 'app-order-sent',
@@ -82,7 +85,7 @@ const CLOSES_AFTER_MS = 20_000;
     <al-sheet
       [wide]="true"
       [heading]="shop.online() ? 'Pedido enviado' : 'Pedido guardado'"
-      (closed)="closed.emit()"
+      (closed)="close()"
     >
       <div class="body">
         <div>
@@ -103,7 +106,7 @@ const CLOSES_AFTER_MS = 20_000;
           </p>
         </div>
       </div>
-      <button type="button" class="button button-primary" (click)="closed.emit()">
+      <button type="button" class="button button-primary" (click)="close()">
         Siguiente pedido
       </button>
     </al-sheet>
@@ -118,6 +121,7 @@ export class OrderSent {
 
   protected readonly shop = inject(ShopStore);
   protected readonly money = formatMoney;
+  private readonly shownAt = performance.now();
 
   constructor() {
     const timer = setTimeout(() => {
@@ -126,5 +130,11 @@ export class OrderSent {
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(timer);
     });
+  }
+
+  protected close(): void {
+    if (performance.now() - this.shownAt >= UNREAD_MS) {
+      this.closed.emit();
+    }
   }
 }

@@ -68,6 +68,8 @@ async function takeOff(host: ShopHost, name: string): Promise<void> {
   await host.settle();
 }
 
+const told = (): string | undefined => TestBed.inject(Notices).notice()?.message;
+
 describe('Editar un pedido enviado', () => {
   it('cambia un producto, agrega otro y no se entrega sin cobrar la diferencia', async () => {
     const host = await openEdit();
@@ -157,6 +159,34 @@ describe('Editar un pedido enviado', () => {
     expect(host.text).not.toContain('Cambió');
     expect(host.text).toContain('Hecho');
     expect(host.isDisabled('Guardar')).toBe(true);
+    expect(told()).toBe('Cocina ya hizo Elote en vaso. Ya no se cambia.');
+  });
+
+  it('si cocina hizo lo que se quitaba, regresa al pedido y se dice por qué', async () => {
+    const host = await openEdit();
+    await takeOff(host, 'Elote en vaso');
+    expect(host.text).toContain('Se quita');
+
+    await host.fromCounter(done('elote'));
+    expect(host.text).not.toContain('Se quita');
+    expect(told()).toBe('Cocina ya hizo Elote en vaso. Para quitarlo, di por qué.');
+
+    // Se dice una vez, y con el motivo sí se quita.
+    TestBed.inject(Notices).hide();
+    await takeOff(host, 'Elote en vaso');
+    await host.tap('Salió mal', 'Quitar');
+    expect(host.text).toContain('Se quita');
+    expect(told()).toBeUndefined();
+  });
+
+  it('si cocina terminó varios de los que se quitaban, un solo aviso los cuenta', async () => {
+    const host = await openEdit();
+    await takeOff(host, 'Elote en vaso');
+    await takeOff(host, 'Papas preparadas');
+
+    await host.fromCounter(done('elote'), done('papas'));
+
+    expect(told()).toBe('Cocina ya hizo 2 productos. Para quitarlos, di por qué.');
   });
 
   it('quitar todo es cancelar el pedido', async () => {

@@ -49,7 +49,8 @@ describe('Mostrador sin internet, con la app instalada', () => {
     expect(host.text).toContain('Abre al volver el internet');
     expect(host.shop.received).toHaveLength(0);
 
-    await host.tap('Siguiente pedido', 'Ver cocina aquí');
+    await host.nextOrder();
+    await host.tap('Ver cocina aquí');
     expect(host.app.path).toBe('/mostrador/cocina');
     expect(host.text).toContain('Solo ves los pedidos de esta tableta');
     expect(host.text).toContain('1 en fila');
@@ -74,7 +75,9 @@ describe('Mostrador sin internet, con la app instalada', () => {
     const host = await ShopHost.open({ tablet, state: { day: DAY } });
     host.shop.kitchenSeenAt = new Date().toISOString();
     await host.setNetwork('ok');
-    await host.tap('Papas', 'Cobrar', 'Exacto', 'Enviar a cocina', 'Siguiente pedido', 'Abiertos');
+    await host.tap('Papas', 'Cobrar', 'Exacto', 'Enviar a cocina');
+    await host.nextOrder();
+    await host.tap('Abiertos');
     const buttons = (): (string | undefined)[] =>
       [...document.querySelectorAll('app-order-card .button')].map((button) =>
         button.textContent.trim(),
@@ -97,7 +100,8 @@ describe('Mostrador sin internet, con la app instalada', () => {
     await host.tap('Papas', 'Cobrar', 'Paga al recoger');
     expect(host.app.page.querySelector('.number')?.textContent).toBe('A1');
 
-    await host.tap('Siguiente pedido', 'Caja', 'Hacer corte');
+    await host.nextOrder();
+    await host.tap('Caja', 'Hacer corte');
     expect(host.text).toContain('El corte espera al internet');
     expect(host.text).toContain('Falta saber qué vendió Mostrador 2');
     await host.tap('Seguir vendiendo');
@@ -153,7 +157,8 @@ describe('Mostrador sin internet, con la app instalada', () => {
     expect(host.text).not.toContain('Luis');
     await enterWithPin(host, 'Caro');
     expect(host.app.path).toBe('/mostrador');
-    await host.tap('Papas', 'Cobrar', 'Paga al recoger', 'Siguiente pedido');
+    await host.tap('Papas', 'Cobrar', 'Paga al recoger');
+    await host.nextOrder();
     expect(host.shop.signedIn).toBe('@owner');
 
     await host.setNetwork('ok');
@@ -176,7 +181,8 @@ describe('Mostrador sin internet, con la app instalada', () => {
   it('se reinicia sin internet y sigue la misma persona con sus pedidos', async () => {
     const before = await ShopHost.open({ tablet, state: { day: DAY } });
     await before.setNetwork('down');
-    await before.tap('Papas', 'Cobrar', 'Paga al recoger', 'Siguiente pedido');
+    await before.tap('Papas', 'Cobrar', 'Paga al recoger');
+    await before.nextOrder();
     TestBed.inject(ShopStore).stop();
     TestBed.resetTestingModule();
 
@@ -198,7 +204,8 @@ describe('Mostrador sin internet, con la app instalada', () => {
   it('lo que no se pudo guardar se revisa: se vuelve a enviar o se descarta', async () => {
     const host = await ShopHost.open({ tablet, state: { day: DAY } });
     await host.setNetwork('down');
-    await host.tap('Papas', 'Cobrar', 'Paga al recoger', 'Siguiente pedido');
+    await host.tap('Papas', 'Cobrar', 'Paga al recoger');
+    await host.nextOrder();
     const { day } = host.shop.state;
     host.shop.state = { ...host.shop.state, day: null, revision: 90 };
     await host.setNetwork('ok');
@@ -222,7 +229,8 @@ describe('Mostrador sin internet, con la app instalada', () => {
   it('descartar pide confirmarlo', async () => {
     const host = await ShopHost.open({ tablet, state: { day: DAY } });
     await host.setNetwork('down');
-    await host.tap('Papas', 'Cobrar', 'Exacto', 'Enviar a cocina', 'Siguiente pedido');
+    await host.tap('Papas', 'Cobrar', 'Exacto', 'Enviar a cocina');
+    await host.nextOrder();
     host.shop.state = { ...host.shop.state, day: null, revision: 90 };
     await host.setNetwork('ok');
 

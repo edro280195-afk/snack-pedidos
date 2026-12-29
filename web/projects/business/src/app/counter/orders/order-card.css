@@ -32,6 +32,7 @@ article {
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 14px 16px 18px;
   pointer-events: none;
@@ -88,8 +89,10 @@ header {
   background: var(--elote);
 }
 
+/* En los celulares más angostos el precio baja de renglón. */
 .summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
   gap: 10px;
@@ -138,6 +141,7 @@ article:not(.ready) .done {
 .money {
   display: grid;
   gap: 4px;
+  margin-left: auto;
   justify-items: end;
   font-size: 20px;
   font-weight: 800;

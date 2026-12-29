@@ -16,6 +16,7 @@ header {
 .place {
   flex: 1;
   font-weight: 700;
+  anchor-name: --notice-place;
 }
 
 main {

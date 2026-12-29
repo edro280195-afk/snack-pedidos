@@ -6,10 +6,23 @@ import { ShopHost } from '../testing/shop-host';
 
 /** Un pedido de papas ($40) pagado con un billete de $50. */
 async function sellChips(host: ShopHost): Promise<void> {
-  await host.tap('Papas preparadas', 'Cobrar $40', '$50', 'Enviar a cocina', 'Siguiente pedido');
+  await host.tap('Papas preparadas', 'Cobrar $40', '$50', 'Enviar a cocina');
+  await host.nextOrder();
 }
 
 describe('Mostrador', () => {
+  it('el segundo toque de "Enviar a cocina" no se lleva la hoja del cambio', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(5);
+    await host.tap('Papas preparadas', 'Cobrar $40', '$50', 'Enviar a cocina', 'Siguiente pedido');
+    expect(host.text).toContain('Dale $10 de cambio');
+    await host.tap('Cerrar');
+    expect(host.text).toContain('Dale $10 de cambio');
+
+    await host.nextOrder();
+    expect(host.text).not.toContain('Dale $10 de cambio');
+  });
+
   it('un día completo cuadra al centavo', async () => {
     const host = await ShopHost.open();
     expect(host.text).toContain('¿Con cuánto abres?');
@@ -24,16 +37,18 @@ describe('Mostrador', () => {
     expect(host.text).toContain('Pedido enviado');
     expect(host.text).toContain('María');
     expect(host.text).toContain('Dale $84.50 de cambio');
-    await host.tap('Siguiente pedido');
+    await host.nextOrder();
 
     // 2. Tarjeta: un elote grande, 75.
     await host.tap('Elote en vaso', 'Grande', 'Cobrar $75', 'Tarjeta');
     expect(host.isDisabled('Enviar a cocina')).toBe(true);
-    await host.tap('Ya pasó', 'Enviar a cocina', 'Siguiente pedido');
+    await host.tap('Ya pasó', 'Enviar a cocina');
+    await host.nextOrder();
 
     // 3. Transferencia que se revisa después: 40.
     await host.tap('Papas preparadas', 'Cobrar $40', 'Transferencia', 'Revisar después');
-    await host.tap('Enviar a cocina', 'Siguiente pedido');
+    await host.tap('Enviar a cocina');
+    await host.nextOrder();
 
     // 4. Dividido: 55 + 55 + 40 = 150, 100 con tarjeta y 50 en efectivo.
     await host.tap(
@@ -47,7 +62,8 @@ describe('Mostrador', () => {
     await host.type('100');
     await host.tap('Listo', 'Tarjeta', 'Ya pasó', 'Agregar y seguir');
     expect(host.text).toContain('Falta $50');
-    await host.tap('Exacto', 'Enviar a cocina', 'Siguiente pedido');
+    await host.tap('Exacto', 'Enviar a cocina');
+    await host.nextOrder();
 
     // 5. Se cancela el 2 y se devuelven 75 en efectivo.
     await host.tap('Abiertos');
@@ -118,7 +134,8 @@ describe('Mostrador', () => {
     host.taps = 0;
     // El caso más largo: los tres llevan tamaño.
     await host.tap('Elote en vaso', 'Elote en vaso', 'Elote en vaso', 'Cobrar $165', '$200');
-    await host.tap('Enviar a cocina', 'Siguiente pedido');
+    await host.tap('Enviar a cocina');
+    await host.nextOrder();
 
     expect(host.taps).toBeLessThanOrEqual(10);
     expect(host.shop.state.orders).toHaveLength(1);
@@ -138,7 +155,8 @@ describe('Mostrador', () => {
   it('un pedido puede quedar por cobrar y se cobra al entregarlo', async () => {
     const host = await ShopHost.open();
     await host.openDay(1);
-    await host.tap('Papas preparadas', 'Cobrar $40', 'Paga al recoger', 'Siguiente pedido');
+    await host.tap('Papas preparadas', 'Cobrar $40', 'Paga al recoger');
+    await host.nextOrder();
     await host.tap('Abiertos');
     expect(host.text).toContain('Falta cobrar');
 
@@ -154,7 +172,8 @@ describe('Mostrador', () => {
   it('si otra persona ya lo cobró, la hoja se cierra y lo dice', async () => {
     const host = await ShopHost.open();
     await host.openDay(1);
-    await host.tap('Papas preparadas', 'Cobrar $40', 'Paga al recoger', 'Siguiente pedido');
+    await host.tap('Papas preparadas', 'Cobrar $40', 'Paga al recoger');
+    await host.nextOrder();
     await host.tap('Abiertos', 'Ya está listo', 'Cobrar y entregar');
     expect(host.text).toContain('Cobrar pedido 1');
 
@@ -221,7 +240,9 @@ describe('Mostrador', () => {
     const host = await ShopHost.open();
     await host.openDay(1);
     await host.tap('Papas preparadas', 'Cobrar $40', 'Transferencia', 'Revisar después');
-    await host.tap('Enviar a cocina', 'Siguiente pedido', 'Abiertos');
+    await host.tap('Enviar a cocina');
+    await host.nextOrder();
+    await host.tap('Abiertos');
     expect(host.text).toContain('Revisa la transferencia');
 
     await openOrder(host, 1);
@@ -424,7 +445,9 @@ describe('Mostrador en celular', () => {
     const host = await ShopHost.open();
     await host.openDay(1);
     await host.tap('Papas preparadas', 'Cobrar $40', 'Exacto');
-    await host.tap('Enviar a cocina', 'Siguiente pedido', 'Abiertos');
+    await host.tap('Enviar a cocina');
+    await host.nextOrder();
+    await host.tap('Abiertos');
     await openOrder(host, 1);
     expect(host.app.page.querySelector('dialog[open]')?.textContent).toContain('Pedido 1');
 
@@ -439,7 +462,7 @@ describe('Mostrador en celular', () => {
     host.taps = 0;
     await host.tap('Elote en vaso', 'Agregar $55', 'Elote en vaso', 'Agregar $55');
     await host.tap('Elote en vaso', 'Agregar $55', 'Cobrar $165', '$200', 'Enviar a cocina');
-    await host.tap('Siguiente pedido');
+    await host.nextOrder();
 
     expect(host.taps).toBeLessThanOrEqual(10);
     expect(host.shop.state.orders).toHaveLength(1);

@@ -35,7 +35,14 @@ import { MenuBoard } from '../sell/menu-board';
 import { OptionsPanel } from '../sell/options-panel';
 import { ProductSheet } from '../sell/product-sheet';
 import { EditDraft } from './edit-draft';
-import { EditLine, editLines, EditPlan, planEdit, toCommands } from './order-edit';
+import {
+  EditLine,
+  editLines,
+  EditPlan,
+  finishedMeanwhile,
+  planEdit,
+  toCommands,
+} from './order-edit';
 import { SaveEditSheet } from './save-edit-sheet';
 
 const KIND_NAMES: Readonly<Partial<Record<EditLine['kind'], string>>> = {
@@ -140,6 +147,9 @@ export class EditPage {
     effect(() => {
       this.draft.useFor(this.id());
     });
+    effect(() => {
+      this.dropFinished();
+    });
   }
 
   protected pick(product: Product): void {
@@ -199,6 +209,29 @@ export class EditPage {
 
   protected keep(line: EditLine): void {
     this.draft.keep(line.id);
+  }
+
+  /** Si cocina lo termina antes de guardar, el producto regresa al pedido: se dice, para que nadie crea que falló. */
+  private dropFinished(): void {
+    const [order, catalog] = [this.order(), this.shop.catalog()];
+    const finished =
+      order && catalog && this.canEdit()
+        ? finishedMeanwhile(order, this.draft.edit(), catalog)
+        : [];
+    if (finished.length === 0) {
+      return;
+    }
+
+    for (const line of finished) {
+      this.draft.forget(line.id);
+    }
+
+    const one = finished.length === 1;
+    const what = one ? finished[0].name : `${String(finished.length)} productos`;
+    const next = finished.some((line) => line.kind === 'removed')
+      ? `Para ${one ? 'quitarlo' : 'quitarlos'}, di por qué.`
+      : `Ya no se ${one ? 'cambia' : 'cambian'}.`;
+    this.notices.warn(`Cocina ya hizo ${what}. ${next}`);
   }
 
   protected review(): void {

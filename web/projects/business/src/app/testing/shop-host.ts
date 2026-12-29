@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ShopState } from 'shared';
+import { vi } from 'vitest';
 import { Change, ShopStore } from '../shop/shop-store';
 import { AppHost, device, me, person, Tablet } from './app-host';
 import { EXAMPLE_SHOP, FakeShop } from './fake-shop';
@@ -101,6 +102,13 @@ export class ShopHost {
       control.click();
       await this.settle();
     }
+  }
+
+  /** Lee el cambio en la hoja del pedido enviado y la cierra: antes de un instante no se deja cerrar. */
+  async nextOrder(): Promise<void> {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000);
+    await this.tap('Siguiente pedido');
+    clock.mockRestore();
   }
 
   /** Algo que se hizo en un mostrador que no es esta pantalla. */

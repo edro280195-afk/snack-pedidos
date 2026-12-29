@@ -68,6 +68,18 @@ export function editLines(order: Order, edit: OrderEdit, catalog: Catalog): read
   ];
 }
 
+/** Lo que se iba a quitar o a cambiar, pero cocina lo terminó antes de que se guardara. */
+export function finishedMeanwhile(
+  order: Order,
+  edit: OrderEdit,
+  catalog: Catalog,
+): readonly EditLine[] {
+  return order.items
+    .filter((item) => isActive(item) && item.doneAt !== null)
+    .map((item) => readItem({ ...item, doneAt: null }, edit, catalog))
+    .filter(({ kind, reason }) => kind === 'changed' || (kind === 'removed' && reason === null));
+}
+
 function readItem(item: OrderItem, edit: OrderEdit, catalog: Catalog): EditLine {
   const product = soldProduct(item, catalog);
   const done = item.doneAt !== null;

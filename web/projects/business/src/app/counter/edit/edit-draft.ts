@@ -45,6 +45,16 @@ export class EditDraft {
     });
   }
 
+  /** Todo lo que se le iba a hacer a un producto. */
+  forget(itemId: string): void {
+    this.keep(itemId);
+    this.items.update((items) => {
+      const changed = new Map(items.changed);
+      changed.delete(itemId);
+      return { ...items, changed };
+    });
+  }
+
   clear(): void {
     this.items.set(UNTOUCHED);
     this.added.clear();
