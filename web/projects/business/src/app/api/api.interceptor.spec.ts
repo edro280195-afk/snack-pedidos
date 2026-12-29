@@ -16,6 +16,21 @@ describe('Llamadas a la API', () => {
     );
   });
 
+  it('un texto que parece ataque viaja con sus signos escapados', async () => {
+    const app = await AppHost.open('/', me({ person: person() }));
+    const http = TestBed.inject(HttpClient);
+    const name = "Robert'); DROP TABLE customer_order;--";
+
+    http.post('/api/admin/uno', { name }).subscribe();
+    http.post('/api/admin/dos', { name: 'Lupita' }).subscribe();
+
+    const { request } = app.http.expectOne(`${API}/api/admin/uno`);
+    expect(request.headers.get('Content-Type')).toBe('application/json');
+    expect(request.body).not.toContain("'");
+    expect(JSON.parse(request.body as string)).toEqual({ name });
+    expect(app.http.expectOne(`${API}/api/admin/dos`).request.body).toEqual({ name: 'Lupita' });
+  });
+
   it('si la sesión se cerró por fuera, lleva a donde toca', async () => {
     const app = await AppHost.open('/administrar/personal', me({ person: person() }));
 

@@ -17,6 +17,7 @@ import { MemorySafe } from './memory-safe';
 import { NodeDatabases } from './node-database';
 
 export { cashier, device, manager, me, NOBODY, person } from './people';
+import { sentBody } from './sent-body';
 
 export const API = 'https://api.ejemplo.test';
 
@@ -121,7 +122,7 @@ export class AppHost {
     const call = this.http.expectOne({ method, url: API + path });
     call.flush(body);
     await this.settle();
-    return call.request.body;
+    return sentBody(call.request);
   }
 
   /** Va a otra dirección sin esperar a que abra: su guardia puede estar preguntando algo. */

@@ -6,6 +6,7 @@ import { NodeDatabases } from '../testing/node-database';
 import { OPEN, sell, StoreHost } from '../testing/store-host';
 import { Notices } from '../ui/notices';
 import { Change, ShopStore } from './shop-store';
+import { sentBody } from '../testing/sent-body';
 
 const BASE = 'antojo-elotes-luna';
 
@@ -144,7 +145,7 @@ describe('La tableta con la app instalada', () => {
     // Se confirma, pero la tableta se apaga antes de leer los cambios.
     await vi.advanceTimersByTimeAsync(0);
     const call = host.server.http.expectOne((request) => request.url.endsWith('/commands'));
-    const { commands } = call.request.body as { readonly commands: readonly Command[] };
+    const { commands } = sentBody(call.request) as { readonly commands: readonly Command[] };
     const results = commands.map((command) => host.server.apply(command));
     call.flush({ serverTime: new Date().toISOString(), revision: 3, results });
     await vi.advanceTimersByTimeAsync(0);

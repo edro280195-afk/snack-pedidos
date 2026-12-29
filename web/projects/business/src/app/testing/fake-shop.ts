@@ -13,6 +13,7 @@ import { AttendanceKind, AttendanceReceipt, CountResult, Me, SupplyShelf } from 
 import { OtherCounter } from '../shop/shop-vault';
 import { device, me, person } from './people';
 import example from '../../../../../../rules/shop.json';
+import { sentBody } from './sent-body';
 
 /** La tienda de ejemplo que usan los casos compartidos con la API. */
 export const EXAMPLE_SHOP = example.state as unknown as ShopState;
@@ -116,7 +117,7 @@ export class FakeShop {
       return;
     }
 
-    const body = this.read(path, call.request.body);
+    const body = this.read(path, sentBody(call.request));
     if (this.network === 'lost') {
       call.error(new ProgressEvent('error'));
     } else if (body === 'malformed') {
