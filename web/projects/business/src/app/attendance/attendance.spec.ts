@@ -125,13 +125,14 @@ describe('Entrada y salida', () => {
 });
 
 describe('Entrada y salida sin internet, en la app instalada', () => {
-  const open = async (state: Partial<ShopState>): Promise<ShopHost> => {
-    const tablet = { safe: new MemorySafe(), databases: new NodeDatabases() };
+  const open = async (state: Partial<ShopState>, safe = new MemorySafe()): Promise<ShopHost> => {
+    const tablet = { safe, databases: new NodeDatabases() };
     return ShopHost.open({ path: '/asistencia', tablet, state });
   };
 
   it('registra a quien ya usó su PIN aquí y lo manda al volver la conexión', async () => {
-    const host = await open({ people: people() });
+    const safe = new MemorySafe();
+    const host = await open({ people: people() }, safe);
     await host.tap('Luis');
     await host.type(PIN);
     await host.tap('Listo');
@@ -142,6 +143,8 @@ describe('Entrada y salida sin internet, en la app instalada', () => {
       host.app.announce();
       return row(host, 'Luis').includes('Entró') && row(host, 'Caro').includes('Sin entrada');
     });
+    // Su PIN se guarda cifrado después de contestarle, y eso tarda.
+    await host.waitFor(() => safe.values.get('personal')?.includes('Luis') === true);
 
     await host.setNetwork('down');
     await host.tap('Luis');
