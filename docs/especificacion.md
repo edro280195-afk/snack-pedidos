@@ -490,7 +490,7 @@ Reglas:
 - Se rechaza lo que no sea imagen o mida menos de 600 px por lado: "La foto es muy chica. Toma otra."
 - Borrosa u oscura solo avisa: "Salió oscura. ¿Tomar otra?" con "Tomar otra" y "Usar esta".
 - **Carga en grupo:** se eligen todas las fotos juntas y se toca a qué producto va cada una. Muestra "Te faltan 6". Se puede seguir tocando mientras las demás suben, y si una falla se repite con un toque.
-- Sin foto, la tarjeta usa un dibujo según el nombre del producto y, si no hay uno, el de su categoría. Es el mismo en todas las pantallas. Nunca queda un hueco vacío.
+- Sin foto, la tarjeta usa un dibujo según el nombre del producto y, si no hay uno, el de su categoría. Es el mismo en todas las pantallas. Nunca queda un hueco vacío. Los dibujos también se guardan un año: si uno cambia, se sube con otro nombre.
 - Dos espacios de almacenamiento: uno privado para lo recién subido, que se vacía solo a las 24 horas, y uno público solo con fotos ya validadas.
 
 ---
