@@ -90,6 +90,17 @@ describe('Página del pedido', () => {
     expect(host.live.closed).toBe(1);
   });
 
+  it.each([
+    "/elotes-luna/p/'%20or%201%3D1%20--",
+    '/elotes-luna/p/enlace%00',
+    '/elotes%20luna/p/enlace-12',
+  ])('con un enlace mal escrito (%s) lo dice sin preguntarle al servidor', async (url) => {
+    const host = await CustomerHost.open(url);
+
+    expect(host.text).toContain('No encontramos este pedido');
+    expect(host.calls).toHaveLength(0);
+  });
+
   it('sin internet deja lo último que supo', async () => {
     const host = await CustomerHost.open(URL);
     host.network = 'down';

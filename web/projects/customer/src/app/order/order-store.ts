@@ -7,6 +7,9 @@ import { OrderPageData } from './order-page.types';
 
 const POLL_MS = 15_000;
 
+/** Con otros signos no es un enlace nuestro, y el servidor lo bloquea sin decir que no existe. */
+const LINK_PART = /^[\w-]+$/;
+
 /** El pedido de la página, siempre al día: en vivo, al volver a la pestaña y, si no hay de otra, cada 15 segundos. */
 @Injectable()
 export class OrderStore {
@@ -51,12 +54,18 @@ export class OrderStore {
   /** Al tocar un aviso de otro pedido, la misma página cambia de pedido. */
   open(link: OrderLink): void {
     this.stop?.();
+    this.stop = null;
     this.link = link;
     this.current.set(null);
     this.menu.set(null);
     this.missing.set(false);
     this.lost.set(false);
     this.isLive = false;
+    if (!LINK_PART.test(link.business) || !LINK_PART.test(link.token)) {
+      this.missing.set(true);
+      return;
+    }
+
     void this.reload();
 
     const disconnect = this.live.connect(link, {
