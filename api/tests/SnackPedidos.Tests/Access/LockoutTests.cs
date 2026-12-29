@@ -72,6 +72,14 @@ public sealed class LockoutTests(ApiHost api) : IClassFixture<ApiHost>
     }
 
     [Fact]
+    public async Task Muchos_equipos_pueden_entrar_a_la_vez_con_el_mismo_usuario()
+    {
+        var shop = await api.CreateShopAsync();
+        await Task.WhenAll(Enumerable.Range(0, 12).Select(async _ =>
+            await ApiHost.ExpectAsync(HttpStatusCode.OK, LoginAsync(api.OpenBrowser(), shop.Owner, shop.Password))));
+    }
+
+    [Fact]
     public async Task Una_misma_direccion_no_puede_probar_sin_freno()
     {
         using var browser = api.OpenBrowser();

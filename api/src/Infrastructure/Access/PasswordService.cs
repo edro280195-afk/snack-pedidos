@@ -13,14 +13,35 @@ public sealed class PasswordService(BusinessDatabase database, SecretHasher hash
     private static readonly TimeSpan ResetLifetime = TimeSpan.FromHours(1);
 
     /// <summary>
+    /// Un turno a la vez por usuario. El intento se aparta antes de revisar: sin turnos, cinco equipos que entran juntos con
+    /// la contraseña correcta bloquean al sexto. Varios usuarios pueden compartir fila, y solo se esperan un momento.
+    /// </summary>
+    private readonly SemaphoreSlim[] turns = [.. Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1))];
+
+    /// <summary>
     /// Regresa el usuario solo si la contraseña es correcta y no está bloqueado. Quien llama debe dar siempre
     /// el mismo mensaje: decir "bloqueado" revelaría que el usuario existe.
     /// </summary>
     public async Task<AppUser?> SignInAsync(string username, string password, CancellationToken cancellationToken)
     {
+        var name = UsernameRules.Normalize(username);
+        var turn = turns[(uint)name.GetHashCode(StringComparison.Ordinal) % turns.Length];
+        await turn.WaitAsync(cancellationToken);
+        try
+        {
+            return await CheckAsync(name, password, cancellationToken);
+        }
+        finally
+        {
+            turn.Release();
+        }
+    }
+
+    private async Task<AppUser?> CheckAsync(string username, string password, CancellationToken cancellationToken)
+    {
         var isTooLong = password.Length > PasswordRules.MaxLength;
         await using var db = database.Open(null);
-        var user = await TakeAttemptAsync(db, UsernameRules.Normalize(username), cancellationToken);
+        var user = await TakeAttemptAsync(db, username, cancellationToken);
         if (user is null || isTooLong)
         {
             hasher.VerifyNobody(isTooLong ? string.Empty : password);
