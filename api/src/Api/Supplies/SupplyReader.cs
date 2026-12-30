@@ -39,6 +39,9 @@ public sealed class SupplyReader(AppDbContext db, CurrentAccess access)
                         .. suppliers.Select(supplier => new AdminSupplier(
                             supplier.Id,
                             supplier.Name,
+                            supplier.Kind,
+                            supplier.Address,
+                            supplier.Note,
                             supplier.ContactName,
                             supplier.Phone,
                             supplier.VisitDays,

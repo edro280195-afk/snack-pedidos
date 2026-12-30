@@ -26,7 +26,7 @@ interface Editing {
   readonly isNew: boolean;
 }
 
-/** A quién se le compró, qué y cuánto costó. Sirve igual en la caja y en Administración. */
+/** Dónde se compró, qué y cuánto costó. Sirve igual en la caja y en Administración. */
 @Component({
   selector: 'app-purchase-form',
   imports: [Icon, NumberPad, QuantityPad],
@@ -170,7 +170,7 @@ interface Editing {
     } @else {
       @if (shelf().suppliers.length > 0) {
         <fieldset>
-          <legend>¿A quién le compraste?</legend>
+          <legend>¿Dónde compraste?</legend>
           <div class="chips">
             @for (option of shelf().suppliers; track option.id) {
               <button

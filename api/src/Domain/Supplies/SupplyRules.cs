@@ -8,6 +8,8 @@ public static class SupplyRules
     public const int MaxNameLength = 40;
     public const int MaxPurchaseUnitLength = 20;
     public const int MaxPhoneLength = 20;
+    public const int MaxAddressLength = 120;
+    public const int MaxNoteLength = 200;
 
     /// <summary>Una tonelada en gramos. Detiene un error de captura.</summary>
     public const decimal MaxQuantity = 1_000_000;
@@ -31,6 +33,13 @@ public static class SupplyRules
         ?? (contactName is null || NameRules.FindProblem(contactName, MaxNameLength) is null ? null : "Revisa el nombre del contacto.")
         ?? (phone is null || IsPhone(phone) ? null : "Revisa el teléfono.")
         ?? (visitDays.All(day => day is >= 0 and <= 6) ? null : "Revisa los días.");
+
+    public static string? FindPlaceProblem(string? address, string? note) =>
+        address is not null && (address.Length > MaxAddressLength || address.Any(char.IsControl))
+            ? $"La dirección lleva hasta {MaxAddressLength} letras."
+        : note is not null && (note.Length > MaxNoteLength || note.Any(letter => char.IsControl(letter) && letter != '\n'))
+            ? $"La nota lleva hasta {MaxNoteLength} letras."
+        : null;
 
     private static string? FindPurchaseUnitProblem(string name, decimal quantity) =>
         name.Trim().Length is 0 or > MaxPurchaseUnitLength || name.Any(char.IsControl) ? $"Cómo se compra lleva hasta {MaxPurchaseUnitLength} letras."

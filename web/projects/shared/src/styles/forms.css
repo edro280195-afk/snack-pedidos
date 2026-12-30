@@ -10,6 +10,13 @@
   font-weight: 500;
 }
 
+/* La pregunta y su "?" van juntos en el mismo renglón. */
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .input {
   width: 100%;
   min-height: var(--touch-counter);

@@ -64,15 +64,15 @@ export class MenuStore {
     return this.change(this.http.post(`${URL}/template`, null));
   }
 
-  saveCategory(category: AdminCategory | null, changes: SaveCategory): Promise<void> {
+  saveCategory(category: AdminCategory | null, changes: SaveCategory): Promise<string> {
     return this.save('categories', category?.id, changes);
   }
 
-  saveProduct(product: AdminProduct | null, changes: SaveProduct): Promise<void> {
+  saveProduct(product: AdminProduct | null, changes: SaveProduct): Promise<string> {
     return this.save('products', product?.id, changes);
   }
 
-  saveOptionGroup(group: AdminOptionGroup | null, changes: SaveOptionGroup): Promise<void> {
+  saveOptionGroup(group: AdminOptionGroup | null, changes: SaveOptionGroup): Promise<string> {
     return this.save('option-groups', group?.id, changes);
   }
 
@@ -101,12 +101,16 @@ export class MenuStore {
     this.reload();
   }
 
-  private save(kind: string, id: string | undefined, body: object): Promise<void> {
-    return this.change(
-      id === undefined
-        ? this.http.post(`${URL}/${kind}`, body)
-        : this.http.put(`${URL}/${kind}/${id}`, body),
-    );
+  /** Regresa el id, para poder usar enseguida lo que se acaba de crear. */
+  private async save(kind: string, id: string | undefined, body: object): Promise<string> {
+    if (id !== undefined) {
+      await this.change(this.http.put(`${URL}/${kind}/${id}`, body));
+      return id;
+    }
+
+    const created = await firstValueFrom(this.http.post<{ id: string }>(`${URL}/${kind}`, body));
+    this.reload();
+    return created.id;
   }
 
   private async change(call: Observable<unknown>): Promise<void> {

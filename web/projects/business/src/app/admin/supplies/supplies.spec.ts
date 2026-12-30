@@ -11,7 +11,7 @@ import { AppHost, cashier, me, person } from '../../testing/app-host';
 import { measuresOf } from '../../supplies/quantity';
 import { Notices } from '../../ui/notices';
 import { entryOf, readEntry } from './quantity-field';
-import { describeVisits, weekdayIn, whatsappLink } from './supplier-texts';
+import { describeVisits, mapLink, weekdayIn, whatsappLink } from './supplier-texts';
 
 const OWNER = me({ person: person() });
 const SUPPLIES = '/api/admin/supplies';
@@ -40,6 +40,9 @@ const supplier = (
 ): AdminSupplier => ({
   id,
   name,
+  kind: 'visits',
+  address: null,
+  note: null,
   contactName: null,
   phone: null,
   visitDays: [],
@@ -107,6 +110,7 @@ const product = (id: string, name: string, optionGroupIds: readonly string[] = [
   categoryId: 'elotes',
   name,
   basePrice: 55,
+  cost: null,
   photoId: null,
   photoColor: null,
   available: true,
@@ -385,6 +389,57 @@ describe('Compras', () => {
     vi.unstubAllGlobals();
   });
 
+  it('una tienda no se llama: se ve en el mapa y se le manda la lista a quien va', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>().mockResolvedValue();
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator) as Navigator, { share }));
+    const app = await open('/compras', {
+      ...CONTENT,
+      suppliers: [
+        supplier('club', 'City Club', {
+          kind: 'store',
+          address: 'Blvd. Hidalgo',
+          phone: '899 123 4567',
+          visitDays: [0, 1, 2, 3, 4, 5, 6],
+        }),
+      ],
+      shoppingList: [{ supplyId: 'queso', supplierId: 'club', quantity: 10_000 }],
+    });
+
+    expect(app.text).toContain('Hoy te toca ir');
+    expect(app.text).not.toContain('Pedir por WhatsApp');
+    const map = new URL((app.control('Ver en el mapa') as HTMLAnchorElement).href);
+    expect(map.searchParams.get('query')).toBe('City Club, Blvd. Hidalgo');
+    await app.click('Mandar a quien va');
+    expect(share).toHaveBeenCalledWith({
+      title: 'Lista de compras',
+      text: 'City Club\n- Queso: 2 bolsas',
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it('dice dónde sale más barato, y primero quién lo vende', async () => {
+    const app = await open('/compras', {
+      ...CONTENT,
+      suppliers: [
+        supplier('abarrotes', 'Abarrotes Luz'),
+        supplier('beto', 'Don Beto', { supplies: [{ supplyId: 'queso', lastPrice: 420 }] }),
+        supplier('club', 'City Club', {
+          kind: 'store',
+          supplies: [{ supplyId: 'queso', lastPrice: 389 }],
+        }),
+      ],
+    });
+    await app.click('Queso');
+
+    const places = Array.from(app.page.querySelectorAll('[aria-label="Dónde lo compras"] button'));
+    expect(places.map((place) => place.textContent.replace(/\s+/g, ' ').trim())).toEqual([
+      'Don Beto $420',
+      'City Club $389 Más barato',
+      'Abarrotes Luz',
+      'Sin proveedor',
+    ]);
+  });
+
   it('se cambia cuánto comprar, a quién, y se quita', async () => {
     const app = await open('/compras');
 
@@ -457,12 +512,70 @@ describe('Proveedores', () => {
 
     expect(await app.answer('POST', '/api/admin/suppliers')).toEqual({
       name: 'Plásticos Sol',
+      kind: 'visits',
+      address: null,
+      note: null,
       contactName: null,
       phone: null,
       visitDays: [1, 4],
       supplyIds: ['vasos'],
       active: true,
     });
+  });
+
+  it('una tienda se agrega de un toque, con dónde queda y lo que conviene recordar', async () => {
+    const app = await open('/proveedores');
+
+    await app.click('Agregar proveedor');
+    app.page.querySelectorAll<HTMLInputElement>('input[name="kind"]')[1].click();
+    await app.settle();
+    expect(app.text).not.toContain('¿Quién te atiende?');
+    expect(app.text).toContain('¿Qué días vas?');
+    await app.click('City Club');
+    await app.write('¿Dónde queda?', 'Blvd. Hidalgo');
+    await app.click('Sáb');
+    const note = app.page.querySelector('textarea');
+    if (note) {
+      note.value = 'Socio 123';
+      note.dispatchEvent(new Event('input'));
+    }
+    await app.settle();
+    await app.click('Guardar');
+
+    expect(await app.answer('POST', '/api/admin/suppliers')).toEqual({
+      name: 'City Club',
+      kind: 'store',
+      address: 'Blvd. Hidalgo',
+      note: 'Socio 123',
+      contactName: null,
+      phone: null,
+      visitDays: [6],
+      supplyIds: [],
+      active: true,
+    });
+  });
+
+  it('separa a quien viene de las tiendas a donde se va', async () => {
+    const app = await open('/proveedores', {
+      ...CONTENT,
+      suppliers: [
+        supplier('club', 'City Club', { kind: 'store', visitDays: [6], note: 'Socio 123' }),
+        supplier('beto', 'Don Beto', { visitDays: [1] }),
+      ],
+    });
+
+    const sections = Array.from(app.page.querySelectorAll('section'), (section) =>
+      section.textContent.replace(/\s+/g, ' '),
+    );
+    expect(sections[0]).toContain('Vienen a tu negocio');
+    expect(sections[0]).toContain('Viene lunes');
+    expect(sections[1]).toContain('Tiendas a donde vas');
+    expect(sections[1]).toContain('Vas sábado');
+    expect(sections[1]).toContain('Socio 123');
+  });
+
+  it('sin dirección no hay mapa que abrir', () => {
+    expect(mapLink(supplier('a', 'A', { kind: 'store' }))).toBeNull();
   });
 
   it('dice los días en orden de la semana', () => {

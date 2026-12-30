@@ -10,17 +10,26 @@ export const weekdayIn = (timezone: string, now: Date): number =>
     new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'short' }).format(now),
   );
 
-/** "Viene lunes y jueves". */
-export function describeVisits({ visitDays }: AdminSupplier): string {
+/** "Viene lunes y jueves" o, si es una tienda, "Vas lunes y jueves". */
+export function describeVisits({ kind, visitDays }: AdminSupplier): string {
+  const verb = kind === 'store' ? 'Vas' : 'Viene';
   if (visitDays.length === 7) {
-    return 'Viene todos los días';
+    return `${verb} todos los días`;
   }
 
   const names = WEEK.filter((day) => visitDays.includes(day.number)).map((day) =>
     day.name.toLowerCase(),
   );
-  return names.length === 0 ? 'Sin día fijo' : `Viene ${LIST.format(names)}`;
+  return names.length === 0 ? 'Sin día fijo' : `${verb} ${LIST.format(names)}`;
 }
+
+export const todayText = ({ kind }: AdminSupplier): string =>
+  kind === 'store' ? 'Hoy te toca ir' : 'Hoy viene';
+
+/** Busca la tienda en el mapa del teléfono. Nulo si no han escrito dónde queda. */
+export const mapLink = ({ name, address }: AdminSupplier): string | null =>
+  address &&
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${address}`)}`;
 
 /** Abre el WhatsApp de quien toca, con el mensaje escrito. Un número de 10 dígitos es de México. */
 export function whatsappLink(phone: string, message: string): string {

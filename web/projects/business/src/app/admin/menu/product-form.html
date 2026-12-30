@@ -1,127 +1,233 @@
-<form (ngSubmit)="save(true)">
-  <div class="columns">
-    <div class="column">
-      <div class="photo">
-        @if (draft(); as chosen) {
-          <img class="preview" [src]="chosen.preview" alt="Foto elegida" />
-        } @else {
-          <al-product-photo
-            class="preview"
-            [photosUrl]="menu.catalog().photosUrl"
-            [photoId]="product()?.photoId ?? null"
-            [color]="product()?.photoColor ?? null"
-            [drawing]="drawing()"
-            [name]="name()"
-          />
-        }
-        <div class="photo-actions">
-          <app-photo-buttons (picked)="usePhoto($event)" />
-          <p role="status" [class.soft]="!warning()">
-            @if (preparing()) {
-              Preparando la foto…
-            } @else {
-              {{ warning() }}
-            }
-          </p>
-          <app-problem-note [message]="photoProblem()" />
+@if (aside(); as open) {
+  <div class="aside">
+    <button type="button" class="button button-small" (click)="closeAside()">
+      <al-icon name="back" [size]="20" /> Regresar al producto
+    </button>
+    <h3 #asideTitle tabindex="-1">
+      {{ open.kind === 'category' ? 'Nueva categoría' : (open.group?.name ?? 'Nuevas opciones') }}
+    </h3>
+  </div>
+  @if (open.kind === 'category') {
+    <app-category-form [category]="null" [inProduct]="true" (finished)="useCategory($event)" />
+  } @else {
+    <app-option-group-form
+      [group]="open.group"
+      [inProduct]="open"
+      (finished)="useGroup(open.group, $event)"
+    />
+  }
+} @else {
+  <form (ngSubmit)="save(true)">
+    <div class="columns">
+      <div class="column">
+        <div class="photo">
+          @if (draft(); as chosen) {
+            <img class="preview" [src]="chosen.preview" alt="Foto elegida" />
+          } @else {
+            <al-product-photo
+              class="preview"
+              [photosUrl]="menu.catalog().photosUrl"
+              [photoId]="product()?.photoId ?? null"
+              [color]="product()?.photoColor ?? null"
+              [drawing]="drawing()"
+              [name]="name()"
+            />
+          }
+          <div class="photo-actions">
+            <div class="ask">
+              <strong>Foto</strong>
+              <al-help
+                about="Foto"
+                text="Es lo primero que se busca al vender. Si no tienes, sale un dibujo y la pones después."
+              />
+            </div>
+            <app-photo-buttons (picked)="usePhoto($event)" />
+            <p role="status" [class.soft]="!warning()">
+              @if (preparing()) {
+                Preparando la foto…
+              } @else {
+                {{ warning() }}
+              }
+            </p>
+            <app-problem-note [message]="photoProblem()" />
+          </div>
         </div>
-      </div>
 
-      <div class="pair">
-        <label class="field">
-          Nombre
+        <div class="field">
+          <div class="ask">
+            <label for="product-name">Nombre</label>
+            <al-help
+              about="Nombre"
+              text="Así sale en Mostrador, en Cocina y en el pedido del cliente."
+            />
+          </div>
           <input
             class="input"
+            id="product-name"
             name="name"
             autocomplete="off"
             maxlength="40"
             required
             [(ngModel)]="name"
           />
-        </label>
-        <label class="field">
-          Precio
-          <input
-            class="input"
-            name="price"
-            inputmode="decimal"
-            autocomplete="off"
-            maxlength="8"
-            placeholder="$0"
-            required
-            [(ngModel)]="price"
-          />
-        </label>
-      </div>
-
-      <fieldset>
-        <legend>Categoría</legend>
-        @for (section of menu.sections(); track section.category.id) {
-          <label class="option key">
+        </div>
+        <div class="pair">
+          <div class="field">
+            <div class="ask">
+              <label for="product-price">Precio</label>
+              <al-help
+                about="Precio"
+                text="Lo que paga el cliente por el más sencillo. Lo que cuestan de más el tamaño y los extras va en sus opciones."
+              />
+            </div>
             <input
-              type="radio"
-              name="category"
-              [checked]="categoryId() === section.category.id"
-              (change)="categoryId.set(section.category.id)"
+              class="input"
+              id="product-price"
+              name="price"
+              inputmode="decimal"
+              autocomplete="off"
+              maxlength="8"
+              placeholder="$0"
+              required
+              [(ngModel)]="price"
             />
-            <strong>{{ section.category.name }}</strong>
-          </label>
-        }
-      </fieldset>
-    </div>
-    <div class="column">
-      @if (groups().length > 0) {
-        <fieldset class="one-column">
-          <legend>Opciones que lleva</legend>
-          @for (group of groups(); track group.id) {
+          </div>
+          <div class="field">
+            <div class="ask">
+              <label for="product-cost">Costo</label>
+              <al-help
+                about="Costo"
+                text="Lo que gastas en hacer uno: ingredientes, vaso y cuchara. Es opcional y solo se ve aquí, en Administración."
+              />
+            </div>
+            <input
+              class="input"
+              id="product-cost"
+              name="cost"
+              inputmode="decimal"
+              autocomplete="off"
+              maxlength="8"
+              placeholder="Opcional"
+              [(ngModel)]="cost"
+            />
+          </div>
+          @if (gain(); as result) {
+            <p class="gain" role="status" [class.loses]="result.loses">{{ result.text }}</p>
+          }
+        </div>
+
+        <fieldset aria-label="Categoría">
+          <legend #categoryTitle class="ask" tabindex="-1">
+            Categoría
+            <al-help
+              about="Categoría"
+              text="El botón de Mostrador donde sale este producto, como Elotes o Bebidas."
+            />
+          </legend>
+          @for (section of menu.sections(); track section.category.id) {
+            <label class="option key">
+              <input
+                type="radio"
+                name="category"
+                [checked]="categoryId() === section.category.id"
+                (change)="categoryId.set(section.category.id)"
+              />
+              <strong>{{ section.category.name }}</strong>
+            </label>
+          }
+          <button type="button" class="button" (click)="openAside({ kind: 'category' })">
+            <al-icon name="plus" [size]="20" /> Nueva categoría
+          </button>
+        </fieldset>
+      </div>
+      <div class="column">
+        <fieldset class="one-column" aria-label="Opciones que lleva">
+          <legend #optionsTitle class="ask" tabindex="-1">
+            Opciones que lleva
+            <al-help
+              about="Opciones que lleva"
+              text="Lo que se le pregunta al cliente: tamaño, extras o qué quitarle, con lo que cuesta de más. Marca las que lleva o crea nuevas."
+            />
+          </legend>
+          @for (row of groups(); track row.group.id) {
+            <div class="group">
+              <label class="check key">
+                <input
+                  type="checkbox"
+                  [name]="'group-' + row.group.id"
+                  [checked]="groupIds().includes(row.group.id)"
+                  (change)="toggleGroup(row.group.id)"
+                />
+                <span>
+                  <strong>{{ row.group.name }}</strong>
+                  <small>{{ row.summary }}</small>
+                </span>
+              </label>
+              <button
+                type="button"
+                class="button"
+                [attr.aria-label]="'Cambiar ' + row.group.name"
+                (click)="openAside({ kind: 'options', group: row.group, others: row.others })"
+              >
+                <al-icon name="edit" [size]="20" />
+              </button>
+            </div>
+          }
+          <button
+            type="button"
+            class="button"
+            (click)="openAside({ kind: 'options', group: null, others: 0 })"
+          >
+            <al-icon name="plus" [size]="20" /> Nuevas opciones
+          </button>
+        </fieldset>
+
+        @if (product()) {
+          <div class="ask sold-out">
             <label class="check key">
               <input
                 type="checkbox"
-                [name]="'group-' + group.id"
-                [checked]="groupIds().includes(group.id)"
-                (change)="toggleGroup(group.id)"
+                name="soldOut"
+                [checked]="!available()"
+                (change)="available.set(!available())"
               />
-              {{ group.name }}
+              Agotado por ahora
             </label>
-          }
-        </fieldset>
-      }
+            <al-help
+              about="Agotado por ahora"
+              text="Se ve apagado y nadie lo puede pedir. Sigue en tu menú para cuando vuelva a haber."
+            />
+          </div>
+        }
 
-      @if (product()) {
-        <label class="check key">
-          <input
-            type="checkbox"
-            name="soldOut"
-            [checked]="!available()"
-            (change)="available.set(!available())"
-          />
-          Agotado por ahora
-        </label>
-      }
-
-      @if (product()?.active) {
-        <button
-          type="button"
-          class="button danger"
-          [disabled]="action.busy()"
-          (click)="save(false)"
-        >
-          Quitar del menú
-        </button>
-      }
+        @if (product()?.active) {
+          <button
+            type="button"
+            class="button danger"
+            [disabled]="action.busy()"
+            (click)="save(false)"
+          >
+            Quitar del menú
+          </button>
+        }
+      </div>
     </div>
-  </div>
 
-  <app-problem-note [message]="action.problem()" />
-  <div class="sheet-foot">
-    <button
-      type="submit"
-      class="button button-primary"
-      [disabled]="action.busy() || preparing() || !name().trim() || !price().trim()"
-    >
-      {{
-        action.busy() ? 'Guardando…' : product()?.active === false ? 'Regresar al menú' : 'Guardar'
-      }}
-    </button>
-  </div>
-</form>
+    <app-problem-note [message]="action.problem()" />
+    <div class="sheet-foot">
+      <button
+        type="submit"
+        class="button button-primary"
+        [disabled]="action.busy() || preparing() || !name().trim() || !price().trim()"
+      >
+        {{
+          action.busy()
+            ? 'Guardando…'
+            : product()?.active === false
+              ? 'Regresar al menú'
+              : 'Guardar'
+        }}
+      </button>
+    </div>
+  </form>
+}

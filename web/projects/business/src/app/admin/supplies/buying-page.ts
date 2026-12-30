@@ -18,7 +18,7 @@ import { ProblemNote } from '../../ui/problem-note';
 import { shareText } from '../../ui/share-text';
 import { PurchaseHistory } from './purchase-history';
 import { ShoppingItemForm } from './shopping-item-form';
-import { weekdayIn, whatsappLink } from './supplier-texts';
+import { mapLink, todayText, weekdayIn, whatsappLink } from './supplier-texts';
 import { SuppliesStore } from './supplies-store';
 
 type Open =
@@ -66,12 +66,20 @@ type Open =
           <div class="title">
             <h2>{{ group.name }}</h2>
             @if (group.today) {
-              <span class="tag attention">Hoy viene</span>
+              <span class="tag attention">{{ group.today }}</span>
             }
             @if (group.whatsapp) {
               <a class="button" [href]="group.whatsapp" target="_blank" rel="noopener">
                 <al-icon name="share" [size]="22" /> Pedir por WhatsApp
               </a>
+            }
+            @if (group.map) {
+              <a class="button" [href]="group.map" target="_blank" rel="noopener">Ver en el mapa</a>
+            }
+            @if (group.isStore) {
+              <button type="button" class="button" (click)="share([group])">
+                <al-icon name="share" [size]="22" /> Mandar a quien va
+              </button>
             }
           </div>
           <ul class="list pairs">
@@ -104,7 +112,7 @@ type Open =
           </button>
         }
         @if (groups().length > 0) {
-          <button type="button" class="button" (click)="share()">
+          <button type="button" class="button" (click)="share(groups())">
             <al-icon name="share" [size]="22" /> Compartir lista
           </button>
         }
@@ -173,12 +181,12 @@ export class BuyingPage {
   protected readonly action = new Action();
   protected readonly open = signal<Open | null>(null);
 
-  /** Quien viene hoy va primero, y lo que no tiene proveedor, al final. */
+  /** Lo de hoy va primero, venga alguien o haya que ir. Lo que no tiene proveedor, al final. */
   protected readonly groups = computed(() => {
     const today = weekdayIn(this.business?.timezone ?? 'UTC', new Date());
-    const comesToday = (supplier: AdminSupplier): boolean => supplier.visitDays.includes(today);
+    const isToday = (supplier: AdminSupplier): boolean => supplier.visitDays.includes(today);
     const suppliers = [...this.store.suppliers()].sort(
-      (a, b) => Number(comesToday(b)) - Number(comesToday(a)),
+      (a, b) => Number(isToday(b)) - Number(isToday(a)),
     );
     const known = new Set(suppliers.map((supplier) => supplier.id));
     const items = this.store.content().shoppingList;
@@ -191,15 +199,22 @@ export class BuyingPage {
         return {
           id: supplier.id,
           name: supplier.name,
-          today: comesToday(supplier),
-          whatsapp: supplier.phone && whatsappLink(supplier.phone, this.messageFor(rows)),
+          today: isToday(supplier) ? todayText(supplier) : null,
+          isStore: supplier.kind === 'store',
+          map: mapLink(supplier),
+          whatsapp:
+            supplier.kind === 'visits' && supplier.phone
+              ? whatsappLink(supplier.phone, this.messageFor(rows))
+              : null,
           rows,
         };
       }),
       {
         id: '',
         name: known.size > 0 ? 'Sin proveedor' : 'Por comprar',
-        today: false,
+        today: null,
+        isStore: false,
+        map: null,
         whatsapp: null,
         rows: this.rowsOf(
           items.filter((item) => item.supplierId === null || !known.has(item.supplierId)),
@@ -213,10 +228,8 @@ export class BuyingPage {
     return this.store.supplies().filter((supply) => !listed.has(supply.id));
   });
 
-  protected async share(): Promise<void> {
-    const text = this.groups()
-      .map((group) => `${group.name}\n${linesOf(group.rows)}`)
-      .join('\n\n');
+  protected async share(groups: readonly SharedGroup[]): Promise<void> {
+    const text = groups.map((group) => `${group.name}\n${linesOf(group.rows)}`).join('\n\n');
     const result = await shareText('Lista de compras', text);
     if (result === 'copied') {
       this.notices.show('Lista copiada');
@@ -253,6 +266,11 @@ export class BuyingPage {
   private messageFor(rows: readonly ListedSupply[]): string {
     return `Hola, soy de ${this.business?.name ?? ''}. Necesito:\n${linesOf(rows)}`;
   }
+}
+
+interface SharedGroup {
+  readonly name: string;
+  readonly rows: readonly ListedSupply[];
 }
 
 interface ListedSupply {

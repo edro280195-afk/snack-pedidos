@@ -4,6 +4,7 @@ using SnackPedidos.Api.Configuration;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Common;
 using SnackPedidos.Domain.Platform;
+using SnackPedidos.Domain.Supplies;
 using SnackPedidos.Infrastructure.Catalog;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Infrastructure.Photos;
@@ -46,6 +47,7 @@ public sealed class CatalogService(AppDbContext db, CurrentAccess access, PhotoS
                             row.Product.CategoryId,
                             row.Product.Name,
                             row.Product.BasePrice,
+                            row.Product.Cost,
                             row.Product.PhotoId,
                             row.Color,
                             row.Product.Available,
@@ -129,7 +131,9 @@ public sealed class CatalogService(AppDbContext db, CurrentAccess access, PhotoS
         SaveAsync(
             async token =>
             {
-                if ((CatalogRules.FindProblem(request.Name) ?? CatalogRules.FindPriceProblem(request.BasePrice)) is { } problem)
+                if ((CatalogRules.FindProblem(request.Name)
+                        ?? CatalogRules.FindPriceProblem(request.BasePrice)
+                        ?? CatalogRules.FindCostProblem(request.Cost)) is { } problem)
                 {
                     return Problems.Invalid(problem);
                 }
@@ -176,6 +180,7 @@ public sealed class CatalogService(AppDbContext db, CurrentAccess access, PhotoS
                 product.CategoryId = category.Id;
                 product.Name = request.Name.Trim();
                 product.BasePrice = request.BasePrice;
+                product.Cost = request.Cost;
                 product.PhotoId = request.PhotoId;
                 product.Available = request.Available ?? product.Available;
                 product.Active = request.Active;
@@ -251,6 +256,7 @@ public sealed class CatalogService(AppDbContext db, CurrentAccess access, PhotoS
                     removed.Active = false;
                 }
 
+                var copies = new Dictionary<Guid, Guid>();
                 foreach (var (draft, position) in request.Options.Select((option, index) => (option, index)))
                 {
                     var option = draft.Id is { } known ? current[known] : db.Add(new OptionItem { OptionGroupId = group.Id, Name = draft.Name }).Entity;
@@ -259,7 +265,13 @@ public sealed class CatalogService(AppDbContext db, CurrentAccess access, PhotoS
                     option.IsDefault = draft.IsDefault;
                     option.SortOrder = position;
                     option.Active = true;
+                    if (draft is { Id: null, CopyOf: { } original })
+                    {
+                        copies[option.Id] = original;
+                    }
                 }
+
+                await CopyRecipesAsync(copies, token);
 
                 return Answer(id, group.Id);
             },
@@ -322,6 +334,17 @@ public sealed class CatalogService(AppDbContext db, CurrentAccess access, PhotoS
 
     private async Task<int> NextPositionAsync(Guid categoryId, CancellationToken cancellationToken) =>
         await db.Set<Product>().Where(product => product.CategoryId == categoryId).MaxAsync(product => (int?)product.SortOrder, cancellationToken) + 1 ?? 0;
+
+    /// <param name="copies">Cada opción nueva con la opción de la que salió. Una que no sea de este negocio no trae nada.</param>
+    private async Task CopyRecipesAsync(Dictionary<Guid, Guid> copies, CancellationToken cancellationToken)
+    {
+        var originals = copies.Values.ToList();
+        var lines = (await db.Set<RecipeLine>().AsNoTracking()
+            .Where(line => line.OptionItemId != null && originals.Contains(line.OptionItemId.Value))
+            .ToListAsync(cancellationToken)).ToLookup(line => line.OptionItemId!.Value);
+        db.AddRange(copies.SelectMany(copy => lines[copy.Value].Select(
+            line => new RecipeLine { OptionItemId = copy.Key, SupplyId = line.SupplyId, Quantity = line.Quantity })));
+    }
 
     private async Task LinkGroupsAsync(Guid productId, List<Guid> groupIds, CancellationToken cancellationToken)
     {

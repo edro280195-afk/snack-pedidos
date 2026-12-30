@@ -11,8 +11,14 @@ async function reachResult(host: ShopHost, hundreds: number): Promise<void> {
   await host.tap('Seguir', 'Nadie pagó con tarjeta', 'Sí, $0');
 }
 
+/** Los conteos que se guardaron con el corte. */
+function countsSent(host: ShopHost): unknown {
+  const close = host.shop.received.at(-1);
+  return close?.type === 'day.close' ? close.payload.counts : null;
+}
+
 describe('Corte de caja', () => {
-  it('si no cuadra, se vuelve a contar una sola vez y desde cero', async () => {
+  it('si no cuadra, se vuelve a contar desde cero y se guardan los dos conteos', async () => {
     const host = await ShopHost.open();
     await reachResult(host, 4);
     expect(host.text).toContain('Faltan $100');
@@ -26,8 +32,7 @@ describe('Corte de caja', () => {
     await host.tap('Seguir', 'Cerrar el día');
 
     expect(host.text).toContain('Día cerrado');
-    const close = host.shop.received.at(-1);
-    expect(close?.type === 'day.close' && close.payload.counts).toEqual([
+    expect(countsSent(host)).toEqual([
       { denomination: 100, quantity: 4, attempt: 1 },
       { denomination: 100, quantity: 5, attempt: 2 },
     ]);
@@ -51,23 +56,62 @@ describe('Corte de caja', () => {
     expect(host.text).toContain('$3,400');
   });
 
-  it('un dedazo se corrige regresando, hasta antes de ver el resultado', async () => {
+  it('un dedazo que se corrige antes de ver el resultado no cuenta como otro conteo', async () => {
     const host = await ShopHost.open();
     await host.openDay(5);
     await host.tap('Caja', 'Hacer corte');
     await host.type(PIN);
     await host.count({ 100: 4 });
-    expect(host.text).not.toContain('Atrás');
     await host.tap('Seguir', 'Atrás');
     await host.count({ 100: 1 });
     await host.tap('Seguir', 'Nadie pagó con tarjeta', 'Sí, $0');
     expect(host.text).toContain('Cuadra exacto');
-    expect(host.text).not.toContain('Atrás');
     await host.tap('Seguir', 'Cerrar el día');
 
-    const close = host.shop.received.at(-1);
-    expect(close?.type === 'day.close' && close.payload.counts).toEqual([
-      { denomination: 100, quantity: 5, attempt: 1 },
+    expect(countsSent(host)).toEqual([{ denomination: 100, quantity: 5, attempt: 1 }]);
+  });
+
+  it('se puede regresar en los 5 pasos sin perder nada de lo escrito', async () => {
+    const host = await ShopHost.open();
+    await reachResult(host, 4);
+    await host.tap('Otro');
+    await host.write('Escribe el motivo', 'Se pagó el gas');
+    await host.tap('Seguir');
+    expect(host.text).toContain('Paso 5 de 5');
+    await host.type('200');
+
+    for (const step of [4, 3, 2, 1]) {
+      await host.tap('Atrás');
+      expect(host.text).toContain(`Paso ${String(step)} de 5`);
+    }
+
+    await host.tap('Atrás');
+    expect(host.text).toContain('Lo que contaste sigue aquí');
+    await host.type(PIN);
+    expect(host.text).toContain('$400');
+    await host.tap('Seguir', 'Seguir', 'Sí, $0');
+    expect(host.text).toContain('Faltan $100');
+    await host.tap('Seguir');
+    expect(host.text).toContain('Te llevas $200');
+    await host.tap('Cerrar el día');
+
+    expect(host.text).toContain('Motivo: Se pagó el gas');
+    expect(countsSent(host)).toEqual([{ denomination: 100, quantity: 4, attempt: 1 }]);
+  });
+
+  it('si el conteo cambia después de ver el resultado, el primero también se guarda', async () => {
+    const host = await ShopHost.open();
+    await reachResult(host, 4);
+    expect(host.text).toContain('Faltan $100');
+    await host.tap('Atrás', 'Atrás', 'Atrás');
+    await host.count({ 100: 1 });
+    await host.tap('Seguir', 'Seguir', 'Sí, $0');
+    expect(host.text).toContain('Cuadra exacto');
+    await host.tap('Seguir', 'Cerrar el día');
+
+    expect(countsSent(host)).toEqual([
+      { denomination: 100, quantity: 4, attempt: 1 },
+      { denomination: 100, quantity: 5, attempt: 2 },
     ]);
   });
 
@@ -78,8 +122,6 @@ describe('Corte de caja', () => {
     await host.tap('Contar otra vez');
     await host.count({ 100: 6 });
     await host.tap('Seguir', 'Seguir', 'Seguir');
-    expect(host.text).not.toContain('Contar otra vez');
-
     await host.tap('Di mal el cambio', 'Seguir', 'Cerrar el día');
 
     expect(host.shop.state.lastDay?.totals?.differenceReason).toBe('Di mal el cambio');

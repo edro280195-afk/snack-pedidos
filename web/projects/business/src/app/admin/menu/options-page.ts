@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { formatMoney, Icon, optionLabel, Sheet } from 'shared';
+import { Icon, Sheet } from 'shared';
 import { AdminOptionGroup } from '../../api/types';
 import { PageHeader } from '../../ui/page-header';
 import { MenuStore } from './menu-store';
 import { OptionGroupForm } from './option-group-form';
-import { KINDS } from './option-kinds';
+import { describeGroup, KINDS } from './option-kinds';
 
 @Component({
   selector: 'app-options-page',
@@ -85,7 +85,7 @@ export class OptionsPage {
         return {
           group,
           kind: KINDS.find((entry) => entry.kind === group.kind)?.name ?? '',
-          summary: describe(group),
+          summary: describeGroup(group),
           usage: group.active
             ? used === 1
               ? 'En 1 producto'
@@ -95,13 +95,4 @@ export class OptionsPage {
       })
       .sort((a, b) => Number(b.group.active) - Number(a.group.active));
   });
-}
-
-function describe(group: AdminOptionGroup): string {
-  return group.options
-    .map((option) => {
-      const name = optionLabel({ name: option.name, kind: group.kind });
-      return option.priceDelta > 0 ? `${name} +${formatMoney(option.priceDelta)}` : name;
-    })
-    .join(', ');
 }

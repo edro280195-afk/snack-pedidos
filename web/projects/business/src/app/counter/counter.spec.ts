@@ -417,15 +417,37 @@ describe('Mostrador', () => {
     expect(host.app.page.querySelector('.product .count')?.textContent).toBe('1');
   });
 
-  it('una categoría lleva a sus productos sin esconder los demás', async () => {
+  it('una categoría enseña solo lo suyo, y "Todo" regresa el menú completo', async () => {
+    const host = await ShopHost.open();
+    const chosen = (): string | undefined =>
+      host.app.page.querySelector('nav .pick[aria-pressed="true"]')?.textContent.trim();
+    await host.openDay(1);
+    expect(chosen()).toBe('Todo');
+    expect(host.text).toContain('Elote en vaso');
+
+    await host.tap('Bebidas');
+    expect(chosen()).toBe('Bebidas');
+    expect(host.text).toContain('Agua fresca');
+    expect(host.text).not.toContain('Elote en vaso');
+
+    await host.tap('Todo');
+    expect(host.text).toContain('Elote en vaso');
+    expect(host.text).toContain('Agua fresca');
+  });
+
+  it('si el dueño quita la categoría que se está viendo, regresa a "Todo"', async () => {
     const host = await ShopHost.open();
     await host.openDay(1);
     await host.tap('Bebidas');
+    const drinks = host.shop.state.catalog.categories.find(({ name }) => name === 'Bebidas');
+    await host.changeMenu((catalog) => ({
+      ...catalog,
+      categories: catalog.categories.filter((category) => category !== drinks),
+      products: catalog.products.filter((product) => product.categoryId !== drinks?.id),
+    }));
 
-    const current = host.app.page.querySelector('app-menu-board [aria-current]');
-    expect(current?.textContent).toContain('Bebidas');
     expect(host.text).toContain('Elote en vaso');
-    expect(host.text).toContain('Agua fresca');
+    expect(host.text).not.toContain('Agua fresca');
   });
 
   it('se puede regresar de Cobrar a agregar algo sin perder el nombre', async () => {

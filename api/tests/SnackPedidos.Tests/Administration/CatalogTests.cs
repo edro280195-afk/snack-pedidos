@@ -56,6 +56,27 @@ public sealed class CatalogTests(ApiHost api) : IClassFixture<ApiHost>
     }
 
     [Fact]
+    public async Task El_costo_se_guarda_para_el_dueno_y_no_sale_a_las_tabletas_ni_al_cliente()
+    {
+        using var store = await TestStore.CreateAsync(api);
+        var category = await CreateAsync(store.Owner, "categories", new SaveCategoryRequest("Bebidas", "chamoyada"));
+        var product = await CreateAsync(store.Owner, "products", new SaveProductRequest(category, "Chamoyada", 65, [], Cost: 22.50m));
+
+        Assert.Equal(22.50m, (await ReadAsync(store.Owner)).Products.Single(entry => entry.Id == product).Cost);
+        var catalog = (await store.Counter.StateAsync())["catalog"]!;
+        Assert.All(catalog["products"]!.AsArray(), entry => Assert.False(entry!.AsObject().ContainsKey("cost")));
+
+        await PutAsync(store.Owner, $"products/{product}", new SaveProductRequest(category, "Chamoyada", 65, []));
+        Assert.Null((await ReadAsync(store.Owner)).Products.Single(entry => entry.Id == product).Cost);
+        foreach (var cost in new[] { -1m, 10_001m, 1.005m })
+        {
+            await ApiHost.ExpectAsync(
+                HttpStatusCode.BadRequest,
+                store.Owner.PutAsJsonAsync($"{Menu}/products/{product}", new SaveProductRequest(category, "Chamoyada", 65, [], Cost: cost), ApiHost.Json, Token));
+        }
+    }
+
+    [Fact]
     public async Task Lo_que_se_guarda_en_el_menu_llega_solo_a_las_tabletas()
     {
         using var store = await TestStore.CreateAsync(api);

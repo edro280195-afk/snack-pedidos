@@ -17,6 +17,10 @@ public static class CatalogRules
     public static string? FindPriceProblem(decimal price) =>
         MoneyRules.IsValid(price) && price <= MaxPrice ? null : "El precio va de $0 a $10,000.";
 
+    /// <summary>Puede ser más que el precio: hay productos que se venden perdiendo, y la pantalla lo dice.</summary>
+    public static string? FindCostProblem(decimal? cost) =>
+        cost is not { } amount || (MoneyRules.IsValid(amount) && amount <= MaxPrice) ? null : "El costo va de $0 a $10,000.";
+
     /// <summary>
     /// "Elegir uno" siempre lleva uno ya marcado, para que cobrar no dependa de abrir la lista. "Quitar" nunca cambia
     /// el precio.

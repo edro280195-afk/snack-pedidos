@@ -43,8 +43,36 @@
 
 .pair {
   display: grid;
-  grid-template-columns: 1fr 140px;
-  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+}
+
+.gain {
+  grid-column: 1 / -1;
+  font-weight: 700;
+}
+
+.gain.loses {
+  color: var(--rojo);
+}
+
+/* Lo que se crea sin salir del producto. */
+.aside {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  margin-bottom: 18px;
+}
+
+.aside h3 {
+  font-size: 25px;
+  overflow-wrap: anywhere;
+}
+
+/* Reciben el foco solo para no perder el lugar al ir y regresar. */
+[tabindex='-1'] {
+  outline: none;
+  scroll-margin-top: 90px;
 }
 
 fieldset .option {
@@ -58,9 +86,31 @@ fieldset .option {
   gap: 10px;
 }
 
-/* Las opciones son palabras cortas: de dos en dos no hay que deslizar tanto. */
-.column .one-column {
-  grid-template-columns: 1fr 1fr;
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  gap: 10px;
+}
+
+.group .button {
+  height: 100%;
+  padding: 0;
+}
+
+.group strong,
+.group small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.group small {
+  color: var(--gris);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.sold-out .check {
+  flex: 1;
 }
 
 .drawings {
@@ -99,6 +149,14 @@ fieldset .option {
   align-items: center;
 }
 
+/* Qué va en cada columna. */
+.option-line.heads {
+  grid-template-columns: 1fr 110px 56px;
+  color: var(--gris);
+  font-size: 16px;
+  font-weight: 600;
+}
+
 .option-line.free {
   grid-template-columns: 1fr auto;
 }
@@ -134,9 +192,5 @@ fieldset .option {
   .preview {
     width: 112px;
     height: 112px;
-  }
-
-  .pair {
-    grid-template-columns: 1fr 104px;
   }
 }

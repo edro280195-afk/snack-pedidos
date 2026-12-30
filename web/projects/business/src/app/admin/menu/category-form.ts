@@ -8,7 +8,7 @@ import {
   output,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DRAWINGS } from 'shared';
+import { DRAWINGS, Help } from 'shared';
 import { AdminCategory } from '../../api/types';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
@@ -17,15 +17,22 @@ import { MenuStore } from './menu-store';
 
 @Component({
   selector: 'app-category-form',
-  imports: [FormsModule, ProblemNote],
+  imports: [FormsModule, Help, ProblemNote],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './menu-forms.css'],
   template: `
     <form (ngSubmit)="save(true)">
-      <label class="field">
-        Nombre
+      <div class="field">
+        <div class="ask">
+          <label for="category-name">Nombre</label>
+          <al-help
+            about="Nombre"
+            text="Es un botón a la izquierda en Mostrador. Al tocarlo se ven solo sus productos."
+          />
+        </div>
         <input
           class="input"
+          id="category-name"
           name="name"
           autocomplete="off"
           maxlength="40"
@@ -33,9 +40,15 @@ import { MenuStore } from './menu-store';
           required
           [(ngModel)]="name"
         />
-      </label>
-      <fieldset class="drawings">
-        <legend>Dibujo para lo que no tenga foto</legend>
+      </div>
+      <fieldset class="drawings" aria-label="Dibujo">
+        <legend class="ask">
+          Dibujo
+          <al-help
+            about="Dibujo"
+            text="Sale en el botón de la categoría, y en sus productos que todavía no tengan foto."
+          />
+        </legend>
         @for (item of drawings; track item.key) {
           <label class="drawing key">
             <input
@@ -86,7 +99,12 @@ export class CategoryForm {
 
   /** Nulo para una nueva. */
   readonly category = input.required<AdminCategory | null>();
-  readonly finished = output();
+
+  /** Se abrió desde un producto, que todavía no se guarda. */
+  readonly inProduct = input(false);
+
+  /** El id de la que se guardó. Nulo si se quitó del menú. */
+  readonly finished = output<string | null>();
 
   protected readonly drawings = Object.entries(DRAWINGS).map(([key, name]) => ({ key, name }));
   protected readonly name = linkedSignal(() => this.category()?.name ?? '');
@@ -99,16 +117,22 @@ export class CategoryForm {
   protected readonly action = new Action();
 
   protected async save(active: boolean): Promise<void> {
-    const saved = await this.action.run(() =>
-      this.menu.saveCategory(this.category(), {
+    const saved = await this.action.run(async () => {
+      const id = await this.menu.saveCategory(this.category(), {
         name: this.name().trim(),
         artKey: this.drawing(),
         active,
-      }),
-    );
+      });
+      this.finished.emit(active ? id : null);
+    });
     if (saved) {
-      this.notices.show(active ? 'Guardado' : 'Ya no está en el menú');
-      this.finished.emit();
+      this.notices.show(
+        !active
+          ? 'Ya no está en el menú'
+          : this.inProduct()
+            ? 'Categoría guardada. Falta guardar el producto'
+            : 'Guardado',
+      );
     }
   }
 }

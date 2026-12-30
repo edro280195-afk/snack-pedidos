@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, model, OnInit, signal } from '@angular/core';
 
 /** Un motivo de un toque. "Otro" siempre está y deja escribirlo. */
 @Component({
@@ -79,7 +79,7 @@ import { ChangeDetectionStrategy, Component, input, model, signal } from '@angul
     </fieldset>
   `,
 })
-export class ReasonPicker {
+export class ReasonPicker implements OnInit {
   readonly question = input.required<string>();
   readonly reasons = input.required<readonly string[]>();
 
@@ -87,6 +87,11 @@ export class ReasonPicker {
   readonly reason = model.required<string>();
 
   protected readonly other = signal(false);
+
+  /** Al regresar a esta pantalla, lo que se había escrito sigue ahí. */
+  ngOnInit(): void {
+    this.other.set(this.reason() !== '' && !this.reasons().includes(this.reason()));
+  }
 
   protected choose(option: string): void {
     this.other.set(false);

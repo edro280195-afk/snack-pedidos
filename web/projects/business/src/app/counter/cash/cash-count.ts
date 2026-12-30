@@ -10,6 +10,10 @@ export function countTotal(count: CashCount): number {
   return sumMoney(...DENOMINATIONS.map((value) => value * (count[value] ?? 0)));
 }
 
+/** Las mismas piezas de cada una, no solo el mismo total. */
+export const sameCount = (one: CashCount, other: CashCount): boolean =>
+  DENOMINATIONS.every((value) => (one[value] ?? 0) === (other[value] ?? 0));
+
 /** Solo lo que sí hay. Un cajón vacío también es un conteo, y se guarda con un cero. */
 export function countLines(count: CashCount, attempt: number): readonly CashCountLine[] {
   const lines = DENOMINATIONS.map((denomination) => ({

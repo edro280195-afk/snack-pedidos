@@ -1,22 +1,53 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   input,
   linkedSignal,
   output,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { WEEK } from 'shared';
-import { AdminSupplier } from '../../api/types';
+import { Help, WEEK } from 'shared';
+import { AdminSupplier, SupplierKind } from '../../api/types';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
 import { SuppliesStore } from './supplies-store';
 
+const KINDS: readonly {
+  readonly kind: SupplierKind;
+  readonly name: string;
+  readonly example: string;
+}[] = [
+  { kind: 'visits', name: 'Viene a mi negocio', example: 'Te trae lo que vende' },
+  { kind: 'store', name: 'Yo voy a comprar', example: 'City Club, Sam’s, mercado' },
+];
+
+/** Las de siempre se ponen de un toque. Las demás se escriben. */
+const COMMON_STORES = ['City Club', 'Sam’s Club', 'Costco', 'Central de abastos', 'Mercado'];
+
+/** Cada pregunta, dicha según si vienen o si hay que ir. */
+const TEXTS = {
+  visits: {
+    name: 'Cremería Don Beto',
+    phoneHelp: 'Si tiene WhatsApp, le mandas el pedido ya escrito desde tu lista de compras.',
+    days: '¿Qué días viene?',
+    daysHelp: 'Ese día tu lista de compras dice “Hoy viene” y lo pone primero.',
+    supplies: '¿Qué te vende?',
+  },
+  store: {
+    name: 'Dulcería El Sol',
+    phoneHelp: 'Para preguntar si hay o a cómo está antes de ir.',
+    days: '¿Qué días vas?',
+    daysHelp: 'Ese día tu lista de compras dice “Hoy te toca ir” y la pone primero.',
+    supplies: '¿Qué compras ahí?',
+  },
+} as const;
+
 @Component({
   selector: 'app-supplier-form',
-  imports: [FormsModule, ProblemNote],
+  imports: [FormsModule, Help, ProblemNote],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', '../../supplies/chips.css'],
   styles: `
@@ -30,6 +61,21 @@ import { SuppliesStore } from './supplies-store';
       padding: 0;
     }
 
+    .suggestions {
+      margin-top: 8px;
+    }
+
+    .suggestions button {
+      min-height: var(--touch-customer);
+      padding: 0 14px;
+      font-size: 16px;
+    }
+
+    textarea {
+      padding: 12px 18px;
+      resize: vertical;
+    }
+
     @media (max-width: 599px) {
       .days {
         grid-template-columns: repeat(4, 1fr);
@@ -38,33 +84,102 @@ import { SuppliesStore } from './supplies-store';
   `,
   template: `
     <form (ngSubmit)="save(true)">
-      <label class="field">
-        Nombre
+      <fieldset aria-label="Cómo le compras">
+        <legend class="ask">
+          ¿Cómo le compras?
+          <al-help
+            about="Cómo le compras"
+            text="Si te lo traen, guardas qué días viene y le pides por WhatsApp. Si tú vas, guardas dónde queda y qué compras ahí."
+          />
+        </legend>
+        @for (entry of kinds; track entry.kind) {
+          <label class="option key">
+            <input
+              type="radio"
+              name="kind"
+              [checked]="kind() === entry.kind"
+              (change)="kind.set(entry.kind)"
+            />
+            <span>
+              <strong>{{ entry.name }}</strong>
+              {{ entry.example }}
+            </span>
+          </label>
+        }
+      </fieldset>
+      <div class="field">
+        <div class="ask">
+          <label for="supplier-name">Nombre</label>
+          <al-help
+            about="Nombre"
+            text="Como tú lo conoces. Así sale en tu lista y en tus compras."
+          />
+        </div>
         <input
           class="input"
+          id="supplier-name"
           name="name"
           autocomplete="off"
           maxlength="40"
-          placeholder="Cremería Don Beto"
           required
+          [placeholder]="texts().name"
           [(ngModel)]="name"
         />
-      </label>
-      <label class="field">
-        ¿Quién te atiende?
+        @if (suggestions().length > 0) {
+          <div class="chips suggestions" role="group" aria-label="Tiendas conocidas">
+            @for (store of suggestions(); track store) {
+              <button type="button" class="key" (click)="name.set(store)">{{ store }}</button>
+            }
+          </div>
+        }
+      </div>
+      @if (kind() === 'store') {
+        <div class="field">
+          <div class="ask">
+            <label for="supplier-address">¿Dónde queda?</label>
+            <al-help
+              about="Dónde queda"
+              text="La sucursal o la dirección. Con eso la abres en el mapa desde tu lista de compras."
+            />
+          </div>
+          <input
+            class="input"
+            id="supplier-address"
+            name="address"
+            autocomplete="off"
+            maxlength="120"
+            placeholder="Opcional"
+            [(ngModel)]="address"
+          />
+        </div>
+      } @else {
+        <div class="field">
+          <div class="ask">
+            <label for="supplier-contact">¿Quién te atiende?</label>
+            <al-help
+              about="Quién te atiende"
+              text="Por quién preguntar cuando llamas o cuando llega el pedido."
+            />
+          </div>
+          <input
+            class="input"
+            id="supplier-contact"
+            name="contact"
+            autocomplete="off"
+            maxlength="40"
+            placeholder="Opcional"
+            [(ngModel)]="contact"
+          />
+        </div>
+      }
+      <div class="field">
+        <div class="ask">
+          <label for="supplier-phone">Teléfono</label>
+          <al-help about="Teléfono" [text]="texts().phoneHelp" />
+        </div>
         <input
           class="input"
-          name="contact"
-          autocomplete="off"
-          maxlength="40"
-          placeholder="Opcional"
-          [(ngModel)]="contact"
-        />
-      </label>
-      <label class="field">
-        Teléfono
-        <input
-          class="input"
+          id="supplier-phone"
           name="phone"
           type="tel"
           autocomplete="off"
@@ -72,9 +187,12 @@ import { SuppliesStore } from './supplies-store';
           placeholder="Opcional"
           [(ngModel)]="phone"
         />
-      </label>
-      <div class="field" role="group" aria-label="Días que te visita">
-        ¿Qué días te visita?
+      </div>
+      <div class="field" role="group" [attr.aria-label]="texts().days">
+        <div class="ask">
+          {{ texts().days }}
+          <al-help [about]="texts().days" [text]="texts().daysHelp" />
+        </div>
         <div class="chips days">
           @for (day of week; track day.number) {
             <button
@@ -90,8 +208,14 @@ import { SuppliesStore } from './supplies-store';
         </div>
       </div>
       @if (store.supplies().length > 0) {
-        <div class="field" role="group" aria-label="Qué te vende">
-          ¿Qué te vende?
+        <div class="field" role="group" [attr.aria-label]="texts().supplies">
+          <div class="ask">
+            {{ texts().supplies }}
+            <al-help
+              [about]="texts().supplies"
+              text="Al registrar una compra salen primero, y se guarda a cómo te lo dieron para comparar."
+            />
+          </div>
           <div class="chips">
             @for (supply of store.supplies(); track supply.id) {
               <button
@@ -106,6 +230,24 @@ import { SuppliesStore } from './supplies-store';
           </div>
         </div>
       }
+      <div class="field">
+        <div class="ask">
+          <label for="supplier-note">Nota</label>
+          <al-help
+            about="Nota"
+            text="Lo que te conviene recordar: número de socio, horario, compra mínima o cómo pagas."
+          />
+        </div>
+        <textarea
+          class="input"
+          id="supplier-note"
+          name="note"
+          rows="2"
+          maxlength="200"
+          placeholder="Opcional"
+          [(ngModel)]="note"
+        ></textarea>
+      </div>
       <app-problem-note [message]="action.problem()" />
       @if (supplier()?.active) {
         <button
@@ -139,7 +281,20 @@ export class SupplierForm {
 
   protected readonly week = WEEK;
   protected readonly action = new Action();
+  protected readonly kinds = KINDS;
+  protected readonly kind = linkedSignal<SupplierKind>(() => this.supplier()?.kind ?? 'visits');
+  protected readonly texts = computed(() => TEXTS[this.kind()]);
   protected readonly name = linkedSignal(() => this.supplier()?.name ?? '');
+  protected readonly address = linkedSignal(() => this.supplier()?.address ?? '');
+  protected readonly note = linkedSignal(() => this.supplier()?.note ?? '');
+
+  /** Solo al agregar una tienda y mientras no tenga nombre. Las que ya se guardaron no se repiten. */
+  protected readonly suggestions = computed(() => {
+    const known = this.store.content().suppliers.map((supplier) => supplier.name);
+    return this.supplier() === null && this.kind() === 'store' && !this.name().trim()
+      ? COMMON_STORES.filter((store) => !known.includes(store))
+      : [];
+  });
   protected readonly contact = linkedSignal(() => this.supplier()?.contactName ?? '');
   protected readonly phone = linkedSignal(() => this.supplier()?.phone ?? '');
   protected readonly days = linkedSignal<readonly number[]>(() => this.supplier()?.visitDays ?? []);
@@ -156,10 +311,14 @@ export class SupplierForm {
   }
 
   protected async save(active: boolean): Promise<void> {
+    const kind = this.kind();
     const saved = await this.action.run(() =>
       this.store.saveSupplier(this.supplier(), {
         name: this.name().trim(),
-        contactName: this.contact().trim() || null,
+        kind,
+        address: (kind === 'store' && this.address().trim()) || null,
+        note: this.note().trim() || null,
+        contactName: (kind === 'visits' && this.contact().trim()) || null,
         phone: this.phone().trim() || null,
         visitDays: [...this.days()].sort(),
         supplyIds: this.supplyIds(),

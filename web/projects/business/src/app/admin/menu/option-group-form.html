@@ -1,6 +1,42 @@
 <form (ngSubmit)="save(true)">
-  <fieldset class="one-column">
-    <legend>¿Qué se puede hacer?</legend>
+  @if (sharedWith(); as text) {
+    <fieldset class="one-column">
+      <legend class="ask">
+        {{ text }}
+        <al-help
+          about="Dónde cambia"
+          text="Si solo este producto cambia, por ejemplo porque su grande cuesta distinto, elige “Solo en este”: se hace una copia y los demás se quedan igual."
+        />
+      </legend>
+      <div class="chips">
+        <button
+          type="button"
+          class="key"
+          [attr.aria-pressed]="!onlyHere()"
+          (click)="onlyHere.set(false)"
+        >
+          Cambiar en todos
+        </button>
+        <button
+          type="button"
+          class="key"
+          [attr.aria-pressed]="onlyHere()"
+          (click)="onlyHere.set(true)"
+        >
+          Solo en este
+        </button>
+      </div>
+    </fieldset>
+  }
+
+  <fieldset class="one-column" aria-label="Qué se puede hacer">
+    <legend class="ask">
+      ¿Qué se puede hacer?
+      <al-help
+        about="Qué se puede hacer"
+        text="Elegir uno: siempre lleva una, como el tamaño. Extras: varias o ninguna. Quitar: lo que piden sin eso, como “Sin chile”."
+      />
+    </legend>
     @for (entry of kinds; track entry.kind) {
       <label class="option key">
         <input
@@ -17,10 +53,17 @@
     }
   </fieldset>
 
-  <label class="field">
-    Nombre
+  <div class="field">
+    <div class="ask">
+      <label for="group-name">Nombre</label>
+      <al-help
+        about="Nombre"
+        text="El título que ve quien vende y tu cliente: Tamaño, Extras o Salsas."
+      />
+    </div>
     <input
       class="input"
+      id="group-name"
       name="name"
       autocomplete="off"
       maxlength="40"
@@ -28,10 +71,19 @@
       required
       [(ngModel)]="name"
     />
-  </label>
+  </div>
 
-  <fieldset class="one-column">
-    <legend>{{ kind() === 'remove' ? '¿Qué se puede quitar?' : 'Opciones' }}</legend>
+  <fieldset class="one-column" aria-label="Opciones">
+    <legend class="ask">
+      {{ kind() === 'remove' ? '¿Qué se puede quitar?' : 'Opciones' }}
+      <al-help about="Opciones" [text]="optionsHelp()" />
+    </legend>
+    @if (kind() !== 'remove') {
+      <div class="option-line heads" aria-hidden="true">
+        <span>Nombre</span>
+        <span>Cuesta de más</span>
+      </div>
+    }
     @for (line of lines(); track line.key; let number = $index) {
       <div class="option-line" [class.free]="kind() === 'remove'">
         <input
@@ -85,7 +137,13 @@
 
   @if (kind() === 'extra' && named().length > 1) {
     <div class="field">
-      ¿Cuántos pueden elegir?
+      <div class="ask">
+        ¿Cuántos pueden elegir?
+        <al-help
+          about="Cuántos pueden elegir"
+          text="Lo más que puede llevar un solo producto. Al llegar ahí, los demás ya no se pueden tocar."
+        />
+      </div>
       <div class="stepper">
         <button
           type="button"
@@ -111,7 +169,7 @@
   }
 
   <app-problem-note [message]="action.problem()" />
-  @if (group()?.active) {
+  @if (group()?.active && !inProduct()) {
     <button type="button" class="button danger" [disabled]="action.busy()" (click)="save(false)">
       Quitar del menú
     </button>

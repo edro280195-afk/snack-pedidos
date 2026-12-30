@@ -168,6 +168,8 @@ export interface SaveProduct {
   readonly categoryId: string;
   readonly name: string;
   readonly basePrice: number;
+  /** Lo que cuesta hacerlo. Nulo si no lo han puesto. Solo se ve en Administración. */
+  readonly cost: number | null;
   readonly photoId: string | null;
   /** Solo si se tocó: así no se borra el "Agotado" que otra pantalla acaba de marcar. */
   readonly available?: boolean;
@@ -186,6 +188,8 @@ export interface SaveOption {
   readonly name: string;
   readonly priceDelta: number;
   readonly isDefault: boolean;
+  /** La opción de la que salió, al hacer una copia: así gasta los mismos insumos. */
+  readonly copyOf?: string;
 }
 
 export interface SaveOptionGroup {
@@ -385,16 +389,25 @@ export interface ProductServings {
   readonly supplyId: string;
 }
 
+/** Quien viene a dejar lo que vende, o una tienda a donde hay que ir. */
+export type SupplierKind = 'visits' | 'store';
+
 export interface AdminSupplier extends ShelfSupplier {
+  readonly kind: SupplierKind;
+  readonly address: string | null;
+  readonly note: string | null;
   readonly contactName: string | null;
   readonly phone: string | null;
-  /** 0 es domingo y 6 es sábado. */
+  /** Días que viene o, si es una tienda, días que se acostumbra ir. 0 es domingo y 6 es sábado. */
   readonly visitDays: readonly number[];
   readonly active: boolean;
 }
 
 export interface SaveSupplier {
   readonly name: string;
+  readonly kind: SupplierKind;
+  readonly address: string | null;
+  readonly note: string | null;
   readonly contactName: string | null;
   readonly phone: string | null;
   readonly visitDays: readonly number[];

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Supplies;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
@@ -12,6 +13,32 @@ namespace SnackPedidos.Tests.Supplies;
 public sealed class StockTests(ApiHost api) : IClassFixture<ApiHost>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Una_copia_de_las_opciones_gasta_los_mismos_insumos()
+    {
+        using var store = await TestStore.CreateAsync(api);
+        var pantry = new TestPantry(api, store);
+        await pantry.AddMenuAsync();
+        var corn = await pantry.AddAsync("Elote", 1_000, unit: SupplyUnit.Gram);
+        await pantry.OptionUsesAsync(pantry.LargeId, (corn, 80));
+
+        var copy = (await ApiHost.ReadAsync<CreatedResponse>(pantry.PostAsync("catalog/option-groups", new SaveOptionGroupRequest(
+            "Tamaño", OptionGroupKind.Choice, [new(null, "Chico", 0, true), new(null, "Grande", 25, CopyOf: pantry.LargeId)])))).Id;
+
+        var menu = await ApiHost.ReadAsync<AdminCatalog>(store.Owner.GetAsync("/api/admin/catalog", Token));
+        var large = menu.OptionGroups.Single(group => group.Id == copy).Options.Single(option => option.Name == "Grande");
+        var recipes = (await pantry.ReadAsync()).OptionRecipes;
+        Assert.Equal(new RecipeAmount(corn, 80), Assert.Single(recipes.Single(recipe => recipe.OwnerId == large.Id).Lines));
+        Assert.Equal(2, recipes.Count);
+
+        // Decir que se copió de la opción de otro negocio no trae sus insumos.
+        using var other = await TestStore.CreateAsync(api);
+        var otherPantry = new TestPantry(api, other);
+        await ApiHost.ReadAsync<CreatedResponse>(otherPantry.PostAsync("catalog/option-groups", new SaveOptionGroupRequest(
+            "Tamaño", OptionGroupKind.Choice, [new(null, "Chico", 0, true), new(null, "Grande", 25, CopyOf: pantry.LargeId)])));
+        Assert.Empty((await otherPantry.ReadAsync()).OptionRecipes);
+    }
 
     /// <summary>
     /// La cuenta a mano. 10 chicos, 8 grandes, 5 grandes sin crema, 4 chicos sin crema y 3 papas, de las que nadie ha dicho

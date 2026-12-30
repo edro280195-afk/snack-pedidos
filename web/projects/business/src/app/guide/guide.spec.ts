@@ -46,6 +46,7 @@ const ELOTE: AdminProduct = {
   categoryId: 'elotes',
   name: 'Elote entero',
   basePrice: 45,
+  cost: null,
   photoId: null,
   photoColor: null,
   available: true,

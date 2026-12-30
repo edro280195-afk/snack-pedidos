@@ -1,11 +1,26 @@
-<nav aria-label="Categorías">
-  <div #column class="categories" [class.many]="sections().length > 6">
+<nav
+  aria-label="Categorías"
+  [class.five]="sections().length === 5"
+  [class.many]="sections().length > 5"
+>
+  @if (sections().length > 0) {
+    <button
+      type="button"
+      class="key pick all"
+      [attr.aria-pressed]="only() === null"
+      (click)="show(null)"
+    >
+      <al-icon name="grid" size="100%" />
+      <span>Todo</span>
+    </button>
+  }
+  <div class="categories">
     @for (section of sections(); track section.category.id) {
       <button
         type="button"
-        class="key"
-        [attr.aria-current]="section.category.id === current() ? 'true' : null"
-        (click)="jump(section.category.id)"
+        class="key pick"
+        [attr.aria-pressed]="section === only()"
+        (click)="show(section.category.id)"
       >
         <img
           [src]="'arte/' + section.category.artKey + '-160.webp'"
@@ -33,9 +48,8 @@
   #products
   class="products"
   aria-label="Productos"
-  (scroll)="follow()"
-  (pointerdown)="touch()"
-  (wheel)="touch()"
+  (scroll)="stillMarking()"
+  (pointerdown)="stillMarking()"
 >
   @if (marking()) {
     <p class="marking" role="status">
@@ -45,14 +59,8 @@
   }
   @if (sections().length > 0) {
     <div class="menu">
-      @for (section of sections(); track section.category.id) {
-        <section
-          class="family"
-          [style.--count]="section.products.length"
-          [attr.data-category]="section.category.id"
-          [class.lit]="lit() === section.category.id"
-          (animationend)="lit.set(null)"
-        >
+      @for (section of shown(); track section.category.id) {
+        <section class="family" [style.--count]="section.products.length">
           <h2>{{ section.category.name }}</h2>
           <ul>
             @for (product of section.products; track product.id) {

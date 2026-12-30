@@ -4,11 +4,11 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  CashCountLine,
   cleanText,
   dayLabel,
   DayTotals,
@@ -27,7 +27,7 @@ import { needsAttention } from '../orders/open-orders';
 import { TransferReview } from '../orders/transfer-review';
 import { ReasonPicker } from '../../ui/reason-picker';
 import { DIFFERENCE_REASONS } from '../../shop/reasons';
-import { CashCount, countLines, countTotal } from './cash-count';
+import { CashCount, countLines, countTotal, sameCount } from './cash-count';
 import { CashCounter } from './cash-counter';
 import { compareClosed, compareTotals } from './closing-draft';
 import { findPendingTransfers } from './pending-transfers';
@@ -38,7 +38,10 @@ const STEPS: readonly Step[] = ['cash', 'card', 'transfer', 'result', 'leave'];
 
 const SILENT_MS = 2 * 60_000;
 
-/** El corte, paso a paso. Primero se cuenta y solo después se ve si cuadra. */
+/**
+ * El corte, paso a paso. Primero se cuenta y solo después se ve si cuadra. Siempre se puede regresar: lo que se cambie
+ * después de ver el resultado se guarda junto al primer conteo, sin borrarlo.
+ */
 @Component({
   selector: 'app-closing-page',
   imports: [
@@ -79,11 +82,10 @@ export class ClosingPage {
   protected readonly steps = STEPS;
   protected readonly stepCount = STEPS.length;
 
-  /** Un dedazo se corrige regresando. Después de ver el resultado ya no: para eso está "Contar otra vez". */
-  protected readonly previous = computed(() => {
-    const step = this.step();
-    return step === 'result' ? null : (STEPS[STEPS.indexOf(step) - 1] ?? null);
-  });
+  /** Un dedazo se corrige regresando, en cualquier paso y sin perder lo que ya se escribió. */
+  protected readonly previous = computed(
+    (): Step => STEPS[STEPS.indexOf(this.step()) - 1] ?? 'person',
+  );
 
   /** Lo que impide cerrar. Se revisa todo el tiempo: otro mostrador puede seguir vendiendo. */
   protected readonly waitingOrders = computed(
@@ -122,8 +124,9 @@ export class ClosingPage {
 
   protected readonly count = signal<CashCount>({});
   protected readonly countedCash = computed(() => countTotal(this.count()));
-  protected readonly attempt = signal<1 | 2>(1);
-  private readonly firstCount = signal<readonly CashCountLine[]>([]);
+  /** Con el que se vio por primera vez si cuadraba. Es el honesto: no se pierde aunque se vuelva a contar. */
+  private readonly firstCount = signal<CashCount | null>(null);
+  protected readonly recounting = signal(false);
   protected readonly countedCard = signal<number | null>(null);
   protected readonly countedTransfer = signal<number | null>(null);
   protected readonly correctingCard = signal(false);
@@ -145,7 +148,11 @@ export class ClosingPage {
   protected readonly results = computed(() => compareTotals(this.expected(), this.counted()));
   protected readonly reason = signal('');
 
-  protected readonly left = signal<number | null>(null);
+  /** Propone lo mismo con lo que se abrió. Si cambia lo contado, se vuelve a proponer. */
+  private readonly openingCash = computed(() => this.shop.state()?.day?.openingCash ?? 0);
+  protected readonly left = linkedSignal<number | null>(() =>
+    Math.min(this.openingCash(), this.countedCash()),
+  );
   protected readonly taken = computed(() => subtractMoney(this.countedCash(), this.left() ?? 0));
 
   constructor() {
@@ -158,14 +165,6 @@ export class ClosingPage {
     });
   }
 
-  protected finishCash(): void {
-    if (this.attempt() === 1) {
-      this.firstCount.set(countLines(this.count(), 1));
-    }
-
-    this.step.set('card');
-  }
-
   protected finishCard(amount: number): void {
     this.countedCard.set(amount);
     this.step.set('transfer');
@@ -173,23 +172,18 @@ export class ClosingPage {
 
   protected finishTransfer(amount: number): void {
     this.countedTransfer.set(amount);
+    this.firstCount.update((first) => first ?? this.count());
     this.step.set('result');
   }
 
-  /** Una sola vez, y desde cero: si se ven los números de antes, se repite el mismo error. */
+  /** Desde cero: si se ven los números de antes, se repite el mismo error. */
   protected recount(): void {
-    this.attempt.set(2);
+    this.recounting.set(true);
     this.count.set({});
     this.correctingCard.set(true);
     this.correctingTransfer.set(true);
     this.reason.set('');
     this.step.set('cash');
-  }
-
-  protected finishResult(): void {
-    const opening = this.shop.state()?.day?.openingCash ?? 0;
-    this.left.set(Math.min(opening, this.countedCash()));
-    this.step.set('leave');
   }
 
   protected async close(): Promise<void> {
@@ -198,10 +192,11 @@ export class ClosingPage {
       return;
     }
 
+    const first = this.firstCount() ?? this.count();
     const counts =
-      this.attempt() === 2
-        ? [...this.firstCount(), ...countLines(this.count(), 2)]
-        : countLines(this.count(), 1);
+      this.recounting() || !sameCount(first, this.count())
+        ? [...countLines(first, 1), ...countLines(this.count(), 2)]
+        : countLines(first, 1);
     this.closedId.set(day.id);
     const closed = await this.action.run(async () => {
       await this.shop.send({

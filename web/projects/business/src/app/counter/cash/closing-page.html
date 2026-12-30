@@ -61,17 +61,23 @@
         <span>{{ names }} sin conexión. Puede tener ventas sin enviar.</span>
       </div>
     }
+    @if (countedCash() > 0) {
+      <p class="soft">Lo que contaste sigue aquí.</p>
+    }
     <app-confirm-person (confirmed)="step.set('cash')" />
     <a class="button button-small" routerLink="/mostrador/caja">Volver a Caja</a>
   </section>
 } @else {
   <section [class.wide]="step() === 'cash'">
     <div class="progress">
-      @if (previous(); as before) {
-        <button type="button" class="button" (click)="step.set(before)">
-          <al-icon name="back" [size]="20" /> Atrás
-        </button>
-      }
+      <button
+        type="button"
+        class="button"
+        [disabled]="action.busy()"
+        (click)="step.set(previous())"
+      >
+        <al-icon name="back" [size]="20" /> Atrás
+      </button>
       <p>Paso {{ progress() }} de {{ stepCount }}</p>
       <span class="track" aria-hidden="true">
         @for (one of steps; track one) {
@@ -81,12 +87,14 @@
     </div>
     @switch (step()) {
       @case ('cash') {
-        <h1>{{ attempt() === 1 ? 'Cuenta el efectivo' : 'Cuenta otra vez' }}</h1>
+        <h1>{{ recounting() ? 'Cuenta otra vez' : 'Cuenta el efectivo' }}</h1>
         <p class="soft">Todo lo que hay en caja, con la caja chica.</p>
         <app-cash-counter [(count)]="count" />
         <div class="foot">
           <p class="big" role="status">{{ money(countedCash()) }}</p>
-          <button type="button" class="button button-primary" (click)="finishCash()">Seguir</button>
+          <button type="button" class="button button-primary" (click)="step.set('card')">
+            Seguir
+          </button>
         </div>
       }
       @case ('card') {
@@ -173,9 +181,7 @@
               }
             </ul>
           }
-          @if (attempt() === 1) {
-            <button type="button" class="button" (click)="recount()">Contar otra vez</button>
-          }
+          <button type="button" class="button" (click)="recount()">Contar otra vez</button>
           <app-reason-picker
             question="Si ya contaste bien, ¿qué pasó?"
             [reasons]="reasons"
@@ -186,7 +192,7 @@
           type="button"
           class="button button-primary"
           [disabled]="!matches() && reason().trim() === ''"
-          (click)="finishResult()"
+          (click)="step.set('leave')"
         >
           Seguir
         </button>

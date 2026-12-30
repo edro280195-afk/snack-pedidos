@@ -1,17 +1,22 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   output,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ProductPhoto } from 'shared';
-import { AdminProduct } from '../../api/types';
+import { formatMoney, Help, Icon, ProductPhoto } from 'shared';
+import { AdminOptionGroup, AdminProduct } from '../../api/types';
 import { PhotoButtons } from '../../photos/photo-buttons';
 import { PhotoDraft } from '../../photos/photo-draft';
 import { PhotoUploads } from '../../photos/photo-uploads';
@@ -20,12 +25,34 @@ import { PhotoProblem, preparePhoto } from '../../photos/prepare-photo';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
+import { CategoryForm } from './category-form';
 import { MenuStore } from './menu-store';
+import { OptionGroupForm } from './option-group-form';
+import { describeGroup } from './option-kinds';
 import { readPrice } from './read-price';
+
+/** Lo que se crea o se cambia sin salir del producto. */
+type Aside =
+  | { readonly kind: 'category' }
+  | {
+      readonly kind: 'options';
+      readonly group: AdminOptionGroup | null;
+      /** Cuántos productos más usan esas opciones. */
+      readonly others: number;
+    };
 
 @Component({
   selector: 'app-product-form',
-  imports: [FormsModule, PhotoButtons, ProblemNote, ProductPhoto],
+  imports: [
+    CategoryForm,
+    FormsModule,
+    Help,
+    Icon,
+    OptionGroupForm,
+    PhotoButtons,
+    ProblemNote,
+    ProductPhoto,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './menu-forms.css'],
   templateUrl: './product-form.html',
@@ -33,6 +60,7 @@ import { readPrice } from './read-price';
 export class ProductForm {
   private readonly uploads = inject(PhotoUploads);
   private readonly notices = inject(Notices);
+  private readonly injector = inject(Injector);
   protected readonly menu = inject(MenuStore);
 
   /** Nulo para uno nuevo. */
@@ -42,17 +70,37 @@ export class ProductForm {
 
   protected readonly name = linkedSignal(() => this.product()?.name ?? '');
   protected readonly price = linkedSignal(() => this.product()?.basePrice.toString() ?? '');
+  protected readonly cost = linkedSignal(() => this.product()?.cost?.toString() ?? '');
+
+  /** "Te quedan $35 por cada uno". Nulo mientras falte alguno de los dos. */
+  protected readonly gain = computed(() => {
+    const [price, cost] = [readPrice(this.price()), readPrice(this.cost())];
+    if (Number.isNaN(price) || Number.isNaN(cost)) {
+      return null;
+    }
+
+    return price < cost
+      ? { loses: true, text: `Pierdes ${formatMoney(cost - price)} por cada uno.` }
+      : { loses: false, text: `Te quedan ${formatMoney(price - cost)} por cada uno.` };
+  });
+
+  // El menú se vuelve a leer al crear una categoría u opciones desde aquí: eso no borra lo que ya se eligió.
   protected readonly categoryId = linkedSignal(
     () =>
       this.product()?.categoryId ??
       this.initialCategory() ??
-      this.menu.sections().at(0)?.category.id ??
+      untracked(this.menu.sections).at(0)?.category.id ??
       '',
   );
   protected readonly available = linkedSignal(() => this.product()?.available ?? true);
   protected readonly groupIds = linkedSignal<readonly string[]>(
     () => this.product()?.optionGroupIds ?? [],
   );
+
+  protected readonly aside = signal<Aside | null>(null);
+  private readonly asideTitle = viewChild<ElementRef<HTMLElement>>('asideTitle');
+  private readonly optionsTitle = viewChild<ElementRef<HTMLElement>>('optionsTitle');
+  private readonly categoryTitle = viewChild<ElementRef<HTMLElement>>('categoryTitle');
 
   protected readonly draft = signal<PhotoDraft | null>(null);
   protected readonly preparing = signal(false);
@@ -65,10 +113,18 @@ export class ProductForm {
   protected readonly groups = computed(() => {
     const used = this.product()?.optionGroupIds ?? [];
     const place = (id: string): number => (used.includes(id) ? used.indexOf(id) : used.length);
-    return this.menu
-      .catalog()
-      .optionGroups.filter((group) => group.active)
-      .sort((one, other) => place(one.id) - place(other.id));
+    const { optionGroups, products } = this.menu.catalog();
+    return optionGroups
+      .filter((group) => group.active)
+      .sort((one, other) => place(one.id) - place(other.id))
+      .map((group) => ({
+        group,
+        summary: describeGroup(group),
+        others: products.filter(
+          ({ id, active, optionGroupIds }) =>
+            active && id !== this.product()?.id && optionGroupIds.includes(group.id),
+        ).length,
+      }));
   });
   protected readonly drawing = computed(
     () =>
@@ -111,6 +167,45 @@ export class ProductForm {
     );
   }
 
+  protected openAside(aside: Aside): void {
+    this.aside.set(aside);
+    this.focusOn(() => this.asideTitle());
+  }
+
+  /** Regresa al producto como estaba, a la parte de donde se salió. */
+  protected closeAside(): void {
+    const kind = this.aside()?.kind;
+    this.aside.set(null);
+    this.focusOn(() => (kind === 'category' ? this.categoryTitle() : this.optionsTitle()));
+  }
+
+  protected useCategory(id: string | null): void {
+    this.categoryId.update((current) => id ?? current);
+    this.closeAside();
+  }
+
+  /** Quedan marcadas. Si fue una copia, toma el lugar de las originales en este producto. */
+  protected useGroup(original: AdminOptionGroup | null, id: string | null): void {
+    if (id !== null) {
+      this.groupIds.update((ids) =>
+        original !== null && ids.includes(original.id)
+          ? ids.map((other) => (other === original.id ? id : other))
+          : [...ids, id],
+      );
+    }
+
+    this.closeAside();
+  }
+
+  private focusOn(find: () => ElementRef<HTMLElement> | undefined): void {
+    afterNextRender(
+      () => {
+        find()?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   protected async save(active: boolean): Promise<void> {
     const product = this.product();
     const available = this.available();
@@ -120,6 +215,7 @@ export class ProductForm {
         categoryId: this.categoryId(),
         name: this.name().trim(),
         basePrice: readPrice(this.price()),
+        cost: this.cost().trim() ? readPrice(this.cost()) : null,
         photoId: photo?.id ?? product?.photoId ?? null,
         ...(available === (product?.available ?? true) ? {} : { available }),
         active,

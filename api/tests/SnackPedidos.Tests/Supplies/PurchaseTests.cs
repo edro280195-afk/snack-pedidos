@@ -163,6 +163,32 @@ public sealed class PurchaseTests(ApiHost api) : IClassFixture<ApiHost>
             (await pantry.ReadAsync()).Suppliers.Single(entry => entry.Id == supplier).Supplies.Single(item => item.SupplyId == corn).LastPrice;
     }
 
+    [Fact]
+    public async Task Tambien_se_guardan_las_tiendas_a_donde_hay_que_ir()
+    {
+        using var store = await TestStore.CreateAsync(api);
+        var pantry = new TestPantry(api, store);
+        var cheese = await pantry.AddAsync("Queso", 1_000, 500, SupplyUnit.Gram);
+        var visitor = await AddSupplierAsync(pantry, "Don Beto", cheese);
+        var club = (await ApiHost.ReadAsync<CreatedResponse>(pantry.PostAsync("suppliers", new SaveSupplierRequest(
+            "City Club", [6], [cheese], Kind: SupplierKind.Store, Address: " Blvd. Hidalgo 100 ", Note: "Socio 123\nCierra a las 9")))).Id;
+
+        var saved = (await pantry.ReadAsync()).Suppliers;
+        Assert.Equal((SupplierKind.Visits, null, null), Place(visitor));
+        Assert.Equal((SupplierKind.Store, "Blvd. Hidalgo 100", "Socio 123\nCierra a las 9"), Place(club));
+
+        await ApiHost.ExpectAsync(HttpStatusCode.BadRequest, pantry.PutAsync(
+            $"suppliers/{club}", new SaveSupplierRequest("City Club", [], [], Kind: SupplierKind.Store, Address: new string('a', 121))));
+        await ApiHost.ExpectAsync(HttpStatusCode.BadRequest, pantry.PutAsync(
+            $"suppliers/{club}", new SaveSupplierRequest("City Club", [], [], Kind: SupplierKind.Store, Note: new string('a', 201))));
+
+        (SupplierKind, string?, string?) Place(Guid id)
+        {
+            var supplier = saved.Single(entry => entry.Id == id);
+            return (supplier.Kind, supplier.Address, supplier.Note);
+        }
+    }
+
     private static async Task<Guid> AddSupplierAsync(TestPantry pantry, string name, params Guid[] supplies) =>
         (await ApiHost.ReadAsync<CreatedResponse>(pantry.PostAsync("suppliers", new SaveSupplierRequest(name, [1], supplies)))).Id;
 

@@ -193,7 +193,7 @@
           <article>
             <h3>
               {{ count.kind === 'opening' ? 'Al abrir' : 'Al cerrar'
-              }}{{ count.attempt > 1 ? ', segundo conteo' : '' }}
+              }}{{ count.attempt > 1 ? ', último conteo' : '' }}
             </h3>
             <ul>
               @for (line of count.lines; track line.denomination) {

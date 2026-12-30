@@ -176,7 +176,7 @@ describe('Cortes', () => {
     expect(app.text).toMatch(/Tarjeta\s*\$50\.50\s*\$50\.50\s*Cuadra exacto/);
     expect(app.text).toContain('Se nos cayó un billete');
     expect(app.text).toMatch(/12 Lupita\s*\$200\s*Pagó con \$500, cambio \$300/);
-    expect(app.text).toContain('Al cerrar, segundo conteo');
+    expect(app.text).toContain('Al cerrar, último conteo');
     expect(app.page.querySelectorAll('.tag.attention')).toHaveLength(1);
   });
 

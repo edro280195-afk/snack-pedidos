@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230000227_StaffChanges";
+    public override string LastMigrationId => "20261230154717_MenuCostAndStores";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -236,6 +236,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("CategoryId")
                     .HasColumnType("uuid")
                     .HasColumnName("category_id");
+
+                b.Property<decimal?>("Cost")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("numeric(10,2)")
+                    .HasColumnName("cost");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -2444,6 +2449,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("active");
 
+                b.Property<string>("Address")
+                    .HasColumnType("text")
+                    .HasColumnName("address");
+
                 b.Property<Guid>("BusinessId")
                     .HasColumnType("uuid")
                     .HasColumnName("business_id");
@@ -2452,10 +2461,19 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("contact_name");
 
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("name");
+
+                b.Property<string>("Note")
+                    .HasColumnType("text")
+                    .HasColumnName("note");
 
                 b.Property<string>("Phone")
                     .HasColumnType("text")
@@ -2472,7 +2490,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasAlternateKey("BusinessId", "Id")
                     .HasName("ak_supplier_business_id_id");
 
-                b.ToTable("supplier");
+                b.ToTable("supplier", t =>
+                    {
+                        t.HasCheckConstraint("ck_supplier_kind", "kind IN ('visits', 'store')");
+                    });
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Supplies.SupplierSupply", b =>

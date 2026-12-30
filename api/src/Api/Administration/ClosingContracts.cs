@@ -47,7 +47,7 @@ public sealed record ClosingResult(IReadOnlyList<ClosingMethod> Methods, string?
 
 public sealed record ClosingMethod(PaymentMethod Method, decimal Expected, decimal Counted);
 
-/// <param name="Attempt">2 si se volvió a contar.</param>
+/// <param name="Attempt">1 es el primero, hecho sin ver lo esperado. 2 es el último, si se volvió a contar.</param>
 public sealed record ClosingCount(CashCountKind Kind, int Attempt, decimal Total, IReadOnlyList<ClosingCountLine> Lines);
 
 public sealed record ClosingCountLine(decimal Denomination, int Quantity);

@@ -223,7 +223,7 @@ Es lo primero que aparece cuando no hay un día abierto. No se puede vender sin 
 
 ### 4.4 Tomar pedido (Mostrador)
 
-- **Las categorías van en una columna que crece hacia abajo**, cada una con su dibujo. No filtran: llevan a su parte del menú, y todos los productos siguen en la misma lista. Así no hay que regresar a "Todo". La columna marca en qué parte vas. Con siete o más categorías se hace más compacta, y si aun así no caben, se desliza.
+- **Las categorías van en una columna que crece hacia abajo**, cada una con su dibujo. Son las que ponga cada negocio. La primera es siempre **"Todo"**, que muestra el menú completo y no se va al deslizar; las demás **filtran**: se ven solo sus productos. La elegida queda marcada. Con seis o más categorías la columna se hace más compacta, y si aun así no caben, se desliza.
 - **Los productos** van en tarjetas con **foto grande**, nombre y precio, agrupados por categoría. El orden lo decide el dueño y **nunca cambia solo**, para que la mano aprenda dónde está cada cosa. Cada tarjeta dice cuántos lleva el pedido.
 - **En tableta, un toque agrega el producto**, con lo más común ya elegido. Si lleva opciones, se ven a la derecha, en el lugar del pedido, y cada cambio se guarda al tocarlo. Nada tapa el menú: para agregar otro producto se toca, sin cerrar nada antes. "Listo" regresa al pedido.
 - **En celular**, donde no hay lugar a un lado, las opciones salen en una hoja desde abajo con "Agregar $75" siempre a la vista. Lo que no tiene opciones obligatorias entra con un toque.
@@ -305,12 +305,12 @@ Cancelar todo el pedido también pide motivo: "Ya no lo quiso", "Tardó mucho", 
 1. Lista lo que impide cerrar: pedidos abiertos, saldos y transferencias por revisar, cada uno con su botón para resolverlo.
 2. **Cuenta el efectivo** tocando billetes y monedas. Todavía no se muestra lo esperado, para que el conteo sea honesto.
 3. Captura el total de la terminal y confirma las transferencias.
-4. Muestra el resultado: "Cuadra exacto", "Sobran $20" o "Faltan $35", por cada forma de pago. Se puede volver a contar una vez.
+4. Muestra el resultado: "Cuadra exacto", "Sobran $20" o "Faltan $35", por cada forma de pago. Se puede volver a contar las veces que haga falta.
 5. Si hay diferencia, pide un motivo de botón: "Di mal el cambio", "Faltó registrar un gasto", "No sé" u "Otro".
 6. "¿Cuánto dejas para mañana?" Será la caja chica propuesta al abrir.
 7. "Cerrar el día". Muestra el resumen y termina la jornada.
 
-Hay "Atrás" para corregir un dedazo, pero no después de ver si cuadró: así el conteo sigue siendo honesto.
+**"Atrás" está en los cinco pasos** y regresa al anterior sin borrar lo que ya se capturó, también después de ver si cuadró. Nadie se queda atorado. La transparencia no depende de impedir que se corrija: del efectivo se guardan el **primer conteo**, hecho sin ver lo esperado, y el **último**, que es el que vale. El dueño ve los dos en el corte.
 
 **No se saca más dinero del que hay.** La app dice "En la caja no hay tanto dinero", sin decir cuánto debería haber, para no arruinar el conteo del corte. Lo que se sacó sin internet se registra siempre, porque ya pasó.
 
@@ -377,7 +377,7 @@ Funciona en tableta, computadora y celular. Requiere internet.
 | Sección | Contenido |
 |---|---|
 | **Hoy** | Venta del día, pedidos abiertos, insumos por revisar y quién está trabajando. Con la caja cerrada muestra el último día |
-| **Menú** | Categorías, productos, opciones, precios, orden y fotos (sección 6) |
+| **Menú** | Categorías, productos, opciones, precios, costos, orden y fotos (sección 6) |
 | **Insumos** | Cuatro pestañas: Existencias, Cantidades, Compras y Proveedores (sección 7) |
 | **Personal** | Tres pestañas: Personas, Turnos y Asistencias (sección 8). El encargado ve las dos últimas |
 | **Horario** | Días y horas en que abre el negocio, y días especiales (sección 8) |
@@ -471,6 +471,13 @@ Tamaños y extras son lo mismo: **grupos de opciones**. Así cada negocio arma s
 
 Un grupo se comparte entre varios productos. Cambiarlo una vez lo actualiza en todos.
 
+**Todo se arma desde el producto.** Al agregarlo o cambiarlo, ahí mismo se crean o se cambian sus opciones y su categoría, sin salir ni perder lo que ya se escribió. Cada grupo muestra lo que trae: "Chico, Grande +$25". Si otros productos usan esas opciones, lo dice y deja elegir:
+
+- **"Cambiar en todos"**: el cambio se ve en todos los que las usan.
+- **"Solo en este"**: se hace una copia para ese producto, que gasta los mismos insumos, y los demás se quedan igual.
+
+**Costo.** Es opcional: lo que se gasta en hacer uno. Con el precio, la app dice "Te quedan $41.50 por cada uno" o "Pierdes $5 por cada uno". Va de $0 a $10,000 y solo se ve en Administración: no se manda a las tabletas ni a la página del cliente.
+
 ### Fotos: rápidas y automáticas
 
 La meta es **de la cámara a la tarjeta en menos de 5 segundos** con 4G. La persona solo toma la foto y confirma.
@@ -535,8 +542,17 @@ Se puede contar en la unidad de compra: "2 bolsas y media" en lugar de 12,500 g.
 
 ### Proveedores y compras
 
-- Proveedor: nombre, contacto, teléfono, días que visita, qué vende y último precio.
-- La lista de compras se agrupa por proveedor. "Compartir" abre el menú del teléfono con el texto listo, o WhatsApp del propio usuario si lo prefiere. Es un enlace común: no usa cuentas de Meta.
+Hay dos formas de surtirse, y al agregar un proveedor se elige cuál es:
+
+| | "Viene a mi negocio" | "Yo voy a comprar" |
+|---|---|---|
+| Ejemplo | La cremería que trae el queso | City Club, Sam's Club, central de abastos, mercado |
+| Qué se guarda | Quién atiende, teléfono y qué días viene | Dónde queda, teléfono y qué días se va. Las tiendas más conocidas se ponen de un toque |
+| En la lista de compras | "Hoy viene" y "Pedir por WhatsApp" | "Hoy te toca ir", "Ver en el mapa" y "Mandar a quien va" |
+
+- En las dos se guarda además qué se compra ahí, el último precio y una nota: número de socio, horario, compra mínima o forma de pago.
+- Al elegir dónde comprar algo, salen primero quienes lo venden, con su último precio, y se marca el más barato.
+- La lista de compras se agrupa por proveedor, y lo que toca hoy va primero. "Compartir" abre el menú del teléfono con el texto listo, o WhatsApp del propio usuario si lo prefiere. Es un enlace común: no usa cuentas de Meta.
 - El último precio es el de la unidad de compra; si se compra suelto, el de una pieza, un kilo o un litro.
 - Registrar una compra suma existencias, actualiza el último precio y quita de la lista lo que ya llegó.
 - **Pagada con la caja:** se registra en el Mostrador, en Caja, y crea la salida de efectivo sola, para que el corte cuadre. Pide PIN o contraseña, como cualquier salida.
@@ -589,7 +605,7 @@ Dirección `/{negocio}/p/{token}`. Se abre con el QR, sin cuenta, y muestra el n
 - **Su número de pedido siempre está arriba.** Al estar listo llena una placa blanca: basta con enseñar el teléfono en el mostrador. Si falta pagar, ahí mismo dice cuánto: "Recógelo en el mostrador. Pagas $55."
 - Pasos: Recibido, Preparando, Listo.
 - Su pedido con fotos, total y, si aplica, "Pagas $55 al recoger".
-- "¿Se te antojó algo más?" con cuatro tarjetas y "Ver todo el menú", que lo abre por categorías. Tocar una lleva a su parte, igual que en Mostrador. Al pedir queda en "Cocina lo está revisando"; después dice "Cocina lo aceptó" o "No se pudo" con el motivo.
+- "¿Se te antojó algo más?" con cuatro tarjetas y "Ver todo el menú", que lo abre por categorías. Tocar una lleva a su parte del menú. Al pedir queda en "Cocina lo está revisando"; después dice "Cocina lo aceptó" o "No se pudo" con el motivo.
 - Botón "Avísame cuando esté listo".
 - Se actualiza en vivo. Al volver a la pestaña consulta de nuevo, porque el teléfono corta la conexión con la pantalla apagada.
 - Si solo se movió la fila, se le manda su nuevo lugar en lugar de pedirle que vuelva a cargar. El menú se baja una vez y solo se repite si cambió.
@@ -754,7 +770,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | Tabla | Campos propios |
 |---|---|
 | `category` | `name`, `art_key`, `sort_order`, `active` |
-| `product` | `category_id`, `name`, `base_price`, `photo_id`, `available`, `active`, `sort_order` |
+| `product` | `category_id`, `name`, `base_price`, `cost` (nulo si no se ha puesto), `photo_id`, `available`, `active`, `sort_order` |
 | `option_group` | `name`, `min_select`, `max_select`, `kind` (`choice`, `extra`, `remove`), `active` |
 | `option_item` | `option_group_id`, `name`, `price_delta`, `is_default`, `sort_order`, `active` |
 | `product_option_group` | `product_id`, `option_group_id`, `sort_order` |
@@ -781,7 +797,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `recipe_line` | `product_id` u `option_item_id` (exactamente uno), `supply_id`, `quantity` |
 | `stock_movement` | `supply_id`, `kind` (`purchase`, `use`, `undo_use`, `waste`, `count`), `quantity`, `order_item_id`, `purchase_id`, `staff_member_id`, `created_at` |
 | `stock_alert` | `supply_id`, `level` (`low`, `out`), `estimated`, `reserved` (lo que necesitan los pedidos abiertos), `state` (`open`, `confirmed`, `counted`, `snoozed`), `resolved_by`, `resolved_at`, `cleared_at` (ya no aplica) |
-| `supplier` | `name`, `contact_name`, `phone`, `visit_days`, `active` |
+| `supplier` | `name`, `kind` (`visits`, `store`), `address`, `note`, `contact_name`, `phone`, `visit_days`, `active` |
 | `supplier_supply` | `supplier_id`, `supply_id`, `last_price` |
 | `shopping_item` | `supply_id`, `supplier_id`, `quantity`, `done_at` |
 | `purchase` | `supplier_id`, `total`, `cash_movement_id` (solo si se pagó con la caja), `staff_member_id`, `created_at` |
@@ -905,7 +921,7 @@ Reglas de aplicación:
 | `POST /api/device/connectivity` | Cortes de conexión registrados |
 | `GET /api/admin/catalog` | Todo el menú, incluido lo que ya no se ofrece |
 | `POST /api/admin/catalog/template` | Llena un menú vacío con la plantilla |
-| `POST`, `PUT /api/admin/catalog/categories`, `/products`, `/option-groups` | Guarda uno. Así dos personas pueden editar a la vez sin pisarse. "Agotado" solo viaja si se tocó: cambiar un precio no borra el que acaba de marcar Cocina. |
+| `POST`, `PUT /api/admin/catalog/categories`, `/products`, `/option-groups` | Guarda uno. Así dos personas pueden editar a la vez sin pisarse. "Agotado" solo viaja si se tocó: cambiar un precio no borra el que acaba de marcar Cocina. Cada opción nueva puede decir de cuál se copió (`copyOf`), para llevarse sus insumos. |
 | `PUT /api/admin/catalog/categories/order`, `/products/order` | Guarda el orden |
 | `PUT /api/admin/catalog/products/{id}/photo` | Asigna la foto |
 | `PUT /api/admin/catalog/products/{id}/available` | Marca o quita "Agotado" |
@@ -916,7 +932,7 @@ Reglas de aplicación:
 | `POST /api/admin/supplies/{id}/count` | Guarda lo que alguien contó |
 | `POST /api/admin/stock-alerts/{id}/resolve` | "Sí, comprar" (`buy`) o "Después" (`later`) |
 | `PUT /api/admin/recipes/products/{id}`, `/recipes/options/{id}` | Cuánto lleva un producto o una opción |
-| `POST`, `PUT /api/admin/suppliers` | Proveedores |
+| `POST`, `PUT /api/admin/suppliers` | Proveedores: quienes vienen y tiendas a donde se va |
 | `PUT`, `DELETE /api/admin/shopping-list/{insumo}` | Lista de compras |
 | `GET`, `POST /api/admin/purchases` | Compras anteriores; registra una pagada aparte |
 | `/api/admin/staff` | Personas, permisos y PIN |
@@ -1158,7 +1174,7 @@ La pregunta siempre es la misma: **¿hay lugar para enseñarlo sin tapar lo que 
 |---|---|---|---|
 | Opciones de un producto | A un lado, en el lugar del pedido | Hoja desde abajo, con el botón siempre a la vista | Una ventana en medio tapa el menú y obliga a cerrarla en cada producto |
 | Ver un pedido | A un lado de la lista | Hoja desde abajo | Se pasa de un pedido a otro sin abrir y cerrar |
-| Categorías | Columna que crece hacia abajo | La misma columna, más angosta | Una fila horizontal esconde las que no caben, y en celular casi todas |
+| Categorías | Columna que crece hacia abajo, con "Todo" siempre arriba | La misma columna, más angosta | Una fila horizontal esconde las que no caben, y en celular casi todas |
 | PIN y contar dinero | Teclado siempre a un lado | Teclado en una hoja, al tocar | Lo que se usa siempre en el mismo lugar no se busca |
 | Cobrar | Pantalla completa, con la cuenta a un lado | Pantalla completa | Es un paso con varias decisiones, no un aviso |
 | Cambiar de sección | Mostrador: arriba. Administración: a la izquierda | Celular: abajo. Tableta parada: Mostrador arriba, Administración abajo | En celular se sostiene con una mano y el pulgar llega abajo |
@@ -1183,7 +1199,7 @@ La pregunta siempre es la misma: **¿hay lugar para enseñarlo sin tapar lo que 
 | Respuesta inmediata | Menos de 100 ms al toque, con cambio visible |
 | Nada escondido | Sin gestos secretos ni toques prolongados |
 | Pantalla vacía con salida | Siempre dice qué hacer: "Aún no hay pedidos. Toca un producto." |
-| Ayuda en su lugar | La primera vez, una indicación corta junto al botón. Se cierra y no vuelve. |
+| Ayuda en su lugar | La primera vez, una indicación corta junto al botón. Se cierra y no vuelve. En los formularios de Menú y Proveedores, un "?" junto a cada dato explica qué va ahí: abre con un toque en celular y tableta, y también con el cursor o el teclado en computadora. |
 
 Además: iconos en SVG y dibujos de comida en WebP, sin emojis; sin vidrio ni desenfoques, por rendimiento en tabletas económicas; animaciones de 150 a 420 ms que se apagan si el equipo pide menos movimiento; la pantalla no se apaga en ningún equipo.
 

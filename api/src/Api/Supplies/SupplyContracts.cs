@@ -52,6 +52,9 @@ public sealed record StockAlertView(
 public sealed record AdminSupplier(
     Guid Id,
     string Name,
+    SupplierKind Kind,
+    string? Address,
+    string? Note,
     string? ContactName,
     string? Phone,
     IReadOnlyList<int> VisitDays,
@@ -109,6 +112,7 @@ public enum StockAnswer
 
 public sealed record ResolveAlertRequest(StockAnswer Answer);
 
+/// <param name="VisitDays">Días que viene o, si es una tienda, días que se acostumbra ir.</param>
 /// <param name="SupplyIds">Lo que vende.</param>
 public sealed record SaveSupplierRequest(
     string Name,
@@ -116,7 +120,10 @@ public sealed record SaveSupplierRequest(
     IReadOnlyList<Guid> SupplyIds,
     string? ContactName = null,
     string? Phone = null,
-    bool Active = true);
+    bool Active = true,
+    SupplierKind Kind = SupplierKind.Visits,
+    string? Address = null,
+    string? Note = null);
 
 public sealed record ShoppingRequest(decimal? Quantity = null, Guid? SupplierId = null);
 

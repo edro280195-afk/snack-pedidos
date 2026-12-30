@@ -61,6 +61,7 @@ export { REJECTIONS } from './lib/sales/rejections';
 export type { RejectionCode } from './lib/sales/rejections';
 export type * from './lib/sales/state';
 export { copyText } from './lib/ui/copy-text';
+export { Help } from './lib/ui/help';
 export { keepAwake } from './lib/ui/keep-awake';
 export { playMelody } from './lib/ui/melody';
 export type { Note } from './lib/ui/melody';

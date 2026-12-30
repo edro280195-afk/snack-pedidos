@@ -5,7 +5,7 @@ import { Session } from '../../session/session';
 import { pricedBy } from '../../supplies/quantity';
 import { HeaderAction } from '../../ui/header-action';
 import { SupplierForm } from './supplier-form';
-import { describeVisits, weekdayIn } from './supplier-texts';
+import { describeVisits, todayText, weekdayIn } from './supplier-texts';
 import { SuppliesStore } from './supplies-store';
 
 @Component({
@@ -13,31 +13,46 @@ import { SuppliesStore } from './supplies-store';
   imports: [HeaderAction, Icon, Sheet, SupplierForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', './supplies.css'],
+  styles: `
+    .line {
+      display: block;
+    }
+  `,
   template: `
-    <ul class="list pairs">
-      @for (row of rows(); track row.supplier.id) {
-        <li>
-          <button type="button" class="row key" (click)="open.set({ supplier: row.supplier })">
-            <span class="main">
-              <strong>{{ row.supplier.name }}</strong>
-              <span class="soft">{{ row.detail }}</span>
-              @if (row.sells) {
-                <br /><span class="soft">{{ row.sells }}</span>
-              }
-            </span>
-            @if (row.today) {
-              <span class="tag attention">Hoy viene</span>
-            }
-          </button>
-        </li>
-      } @empty {
-        <li class="start">
-          <al-icon name="truck" [size]="72" />
-          <h2>¿A quién le compras?</h2>
-          <p>Guarda su teléfono, qué días viene y a cómo te vende.</p>
-        </li>
-      }
-    </ul>
+    @for (group of groups(); track group.title) {
+      <section>
+        <div class="title">
+          <h2>{{ group.title }}</h2>
+        </div>
+        <ul class="list pairs">
+          @for (row of group.rows; track row.supplier.id) {
+            <li>
+              <button type="button" class="row key" (click)="open.set({ supplier: row.supplier })">
+                <span class="main">
+                  <strong>{{ row.supplier.name }}</strong>
+                  <span class="soft">{{ row.detail }}</span>
+                  @if (row.sells) {
+                    <span class="soft line">{{ row.sells }}</span>
+                  }
+                  @if (row.supplier.note) {
+                    <span class="soft line">{{ row.supplier.note }}</span>
+                  }
+                </span>
+                @if (row.today) {
+                  <span class="tag attention">{{ row.today }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <div class="start">
+        <al-icon name="truck" [size]="72" />
+        <h2>¿Dónde compras?</h2>
+        <p>Guarda a quien te surte y las tiendas a donde vas: sus días y a cómo te venden.</p>
+      </div>
+    }
     @if (removed().length > 0) {
       <details>
         <summary class="button">Ya no les compras <al-icon name="next" [size]="20" /></summary>
@@ -70,16 +85,25 @@ export class SuppliersPage {
   private readonly store = inject(SuppliesStore);
   private readonly today = weekdayIn(inject(Session).business()?.timezone ?? 'UTC', new Date());
   protected readonly open = signal<{ readonly supplier: AdminSupplier | null } | null>(null);
-  protected readonly rows = computed(() =>
-    this.store.suppliers().map((supplier) => ({
+  protected readonly groups = computed(() => {
+    const rows = this.store.suppliers().map((supplier) => ({
       supplier,
-      detail: [describeVisits(supplier), supplier.contactName, supplier.phone]
+      detail: [describeVisits(supplier), supplier.address, supplier.contactName, supplier.phone]
         .filter(Boolean)
         .join('. '),
       sells: this.describeSupplies(supplier),
-      today: supplier.visitDays.includes(this.today),
-    })),
-  );
+      today: supplier.visitDays.includes(this.today) ? todayText(supplier) : null,
+    }));
+    return [
+      { title: 'Vienen a tu negocio', kind: 'visits' },
+      { title: 'Tiendas a donde vas', kind: 'store' },
+    ]
+      .map(({ title, kind }) => ({
+        title,
+        rows: rows.filter(({ supplier }) => supplier.kind === kind),
+      }))
+      .filter((group) => group.rows.length > 0);
+  });
   protected readonly removed = computed(() =>
     this.store.content().suppliers.filter((supplier) => !supplier.active),
   );

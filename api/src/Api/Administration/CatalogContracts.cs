@@ -11,11 +11,13 @@ public sealed record AdminCatalog(
 
 public sealed record AdminCategory(Guid Id, string Name, string ArtKey, bool Active);
 
+/// <param name="Cost">Lo que cuesta hacerlo. No sale de Administración: ni el mostrador ni el cliente lo reciben.</param>
 public sealed record AdminProduct(
     Guid Id,
     Guid CategoryId,
     string Name,
     decimal BasePrice,
+    decimal? Cost,
     Guid? PhotoId,
     string? PhotoColor,
     bool Available,
@@ -40,14 +42,18 @@ public sealed record SaveProductRequest(
     IReadOnlyList<Guid> OptionGroupIds,
     Guid? PhotoId = null,
     bool? Available = null,
-    bool Active = true);
+    bool Active = true,
+    decimal? Cost = null);
 
 /// <param name="MaxSelect">Solo cuenta en los extras: cuántos se pueden elegir.</param>
 public sealed record SaveOptionGroupRequest(
     string Name, OptionGroupKind Kind, IReadOnlyList<SaveOptionRequest> Options, int MaxSelect = 1, bool Active = true);
 
 /// <param name="Id">Vacío si es nueva. Las que ya no vengan en la lista dejan de ofrecerse.</param>
-public sealed record SaveOptionRequest(Guid? Id, string Name, decimal PriceDelta = 0, bool IsDefault = false);
+/// <param name="CopyOf">
+/// La opción de la que salió, al hacer una copia para un solo producto. Así gasta los mismos insumos que la original.
+/// </param>
+public sealed record SaveOptionRequest(Guid? Id, string Name, decimal PriceDelta = 0, bool IsDefault = false, Guid? CopyOf = null);
 
 public sealed record SortRequest(IReadOnlyList<Guid> Ids);
 

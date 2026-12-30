@@ -17,7 +17,9 @@ public sealed class BuyingService(AppDbContext db, StockEditor editor)
             async (_, token) =>
             {
                 var (contact, phone) = (Clean(request.ContactName), Clean(request.Phone));
-                if (SupplyRules.FindSupplierProblem(request.Name, contact, phone, request.VisitDays) is { } problem)
+                var (address, note) = (Clean(request.Address), Clean(request.Note));
+                if ((SupplyRules.FindSupplierProblem(request.Name, contact, phone, request.VisitDays)
+                        ?? SupplyRules.FindPlaceProblem(address, note)) is { } problem)
                 {
                     return Problems.Invalid(problem);
                 }
@@ -37,6 +39,9 @@ public sealed class BuyingService(AppDbContext db, StockEditor editor)
                 }
 
                 supplier.Name = request.Name.Trim();
+                supplier.Kind = request.Kind;
+                supplier.Address = address;
+                supplier.Note = note;
                 supplier.ContactName = contact;
                 supplier.Phone = phone;
                 supplier.VisitDays = [.. request.VisitDays.Distinct().Order()];

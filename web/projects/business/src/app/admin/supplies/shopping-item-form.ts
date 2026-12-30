@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { formatMoney } from 'shared';
 import { AdminSupply, ShoppingItem } from '../../api/types';
 import { measuresOf } from '../../supplies/quantity';
 import { Action } from '../../ui/action';
@@ -16,12 +17,18 @@ import { ProblemNote } from '../../ui/problem-note';
 import { entryOf, QuantityEntry, QuantityField, readEntry } from './quantity-field';
 import { SuppliesStore } from './supplies-store';
 
-/** Cuánto hay que comprar y a quién. Las dos cosas pueden quedar pendientes. */
+/** Cuánto hay que comprar y dónde. Las dos cosas pueden quedar pendientes. */
 @Component({
   selector: 'app-shopping-item-form',
   imports: [ProblemNote, QuantityField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', '../../supplies/chips.css'],
+  styles: `
+    .price {
+      margin: 0 4px;
+      font-weight: 500;
+    }
+  `,
   template: `
     <div class="stack">
       <div class="field">
@@ -33,17 +40,23 @@ import { SuppliesStore } from './supplies-store';
         />
       </div>
       @if (store.suppliers().length > 0) {
-        <div class="field" role="group" aria-label="A quién">
-          ¿A quién?
+        <div class="field" role="group" aria-label="Dónde lo compras">
+          ¿Dónde lo compras?
           <div class="chips">
-            @for (supplier of store.suppliers(); track supplier.id) {
+            @for (option of places(); track option.id) {
               <button
                 type="button"
                 class="key"
-                [attr.aria-pressed]="supplierId() === supplier.id"
-                (click)="supplierId.set(supplier.id)"
+                [attr.aria-pressed]="supplierId() === option.id"
+                (click)="supplierId.set(option.id)"
               >
-                {{ supplier.name }}
+                {{ option.name }}
+                @if (option.price) {
+                  <span class="price">{{ option.price }}</span>
+                }
+                @if (option.isCheapest) {
+                  &ngsp;<span class="tag attention">Más barato</span>
+                }
               </button>
             }
             <button
@@ -91,6 +104,24 @@ export class ShoppingItemForm {
   protected readonly entry = linkedSignal<QuantityEntry>(() =>
     entryOf(this.item()?.quantity ?? null, this.measures()),
   );
+
+  /** Primero quien lo vende, con su último precio. Con dos precios o más, se dice cuál es el mejor. */
+  protected readonly places = computed(() => {
+    const places = this.store.suppliers().map(({ id, name, supplies }) => {
+      const sold = supplies.find((item) => item.supplyId === this.supply().id);
+      return { id, name, sells: sold !== undefined, last: sold?.lastPrice ?? null };
+    });
+    const prices = places.flatMap(({ last }) => (last === null ? [] : [last]));
+    const lowest = Math.min(...prices);
+    const differ = prices.some((price) => price > lowest);
+    return places
+      .sort((one, other) => Number(other.sells) - Number(one.sells))
+      .map((place) => ({
+        ...place,
+        price: place.last === null ? null : formatMoney(place.last),
+        isCheapest: differ && place.last === lowest,
+      }));
+  });
 
   /** Si solo una persona lo vende, es a ella. */
   protected readonly supplierId = linkedSignal<string | null>(() => {

@@ -18,7 +18,7 @@ export interface PurchaseLine {
 export interface CashCountLine {
   readonly denomination: number;
   readonly quantity: number;
-  /** Primer o segundo conteo del corte. Vale el último. */
+  /** 1 es el primer conteo del corte, el que se hizo sin ver lo esperado; 2, el último, que es el que vale. */
   readonly attempt?: number;
 }
 

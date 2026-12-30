@@ -1,6 +1,8 @@
-import { AdminCatalog, AdminProduct } from '../../api/types';
+import { TestBed } from '@angular/core/testing';
+import { AdminCatalog, AdminOptionGroup, AdminProduct } from '../../api/types';
 import { AppHost, cashier, me, person } from '../../testing/app-host';
 import { fakeCamera, photoFile } from '../../testing/fake-camera';
+import { Notices } from '../../ui/notices';
 
 const OWNER = me({ person: person() });
 const MENU = '/api/admin/catalog';
@@ -11,6 +13,7 @@ const product = (id: string, name: string, changes: Partial<AdminProduct> = {}):
   categoryId: 'elotes',
   name,
   basePrice: 55,
+  cost: null,
   photoId: null,
   photoColor: null,
   available: true,
@@ -127,6 +130,7 @@ describe('Menú', () => {
       categoryId: 'elotes',
       name: 'Elote loco',
       basePrice: 65.5,
+      cost: null,
       photoId: 'foto-nueva',
       active: true,
       optionGroupIds: [],
@@ -159,6 +163,125 @@ describe('Menú', () => {
     expect(await app.answer('PUT', `${MENU}/products/vaso`)).toMatchObject({
       photoId: 'foto-nueva',
       optionGroupIds: ['tamano'],
+    });
+    await app.answer('GET', MENU, CATALOG);
+  });
+
+  it('con el costo dice cuánto queda por cada uno', async () => {
+    const app = await openMenu();
+    await app.click('Elote en vaso');
+    expect(app.text).not.toContain('Te quedan');
+    await app.write('Costo', '$20.50');
+    expect(app.text).toContain('Te quedan $34.50 por cada uno.');
+    await app.write('Precio', '18');
+    expect(app.text).toContain('Pierdes $2.50 por cada uno.');
+    await app.write('Precio', '55');
+    await app.click('Guardar');
+
+    expect(await app.answer('PUT', `${MENU}/products/vaso`)).toMatchObject({
+      basePrice: 55,
+      cost: 20.5,
+    });
+    await app.answer('GET', MENU, CATALOG);
+  });
+
+  it('las opciones se crean desde el producto, sin perder lo que ya se escribió', async () => {
+    const app = await openMenu();
+    await app.click('Agregar producto');
+    await app.write('Nombre', 'Elote loco');
+    await app.write('Precio', '70');
+    app.page.querySelectorAll<HTMLInputElement>('input[name="category"]')[1].click();
+
+    await app.click('Nuevas opciones');
+    await app.write('Nombre', 'Salsas');
+    app.page.querySelectorAll<HTMLInputElement>('input[name="kind"]')[1].click();
+    await app.settle();
+    const [name, price] = app.page.querySelectorAll<HTMLInputElement>('.option-line .input');
+    name.value = 'Valentina';
+    name.dispatchEvent(new Event('input'));
+    price.value = '5';
+    price.dispatchEvent(new Event('input'));
+    await app.settle();
+    await app.click('Guardar');
+    expect(await app.answer('POST', `${MENU}/option-groups`, { id: 'salsas' })).toMatchObject({
+      name: 'Salsas',
+      kind: 'extra',
+      options: [{ id: null, name: 'Valentina', priceDelta: 5 }],
+    });
+    expect(TestBed.inject(Notices).notice()?.message).toContain('Falta guardar el producto');
+    const salsas: AdminOptionGroup = {
+      id: 'salsas',
+      name: 'Salsas',
+      kind: 'extra',
+      maxSelect: 1,
+      active: true,
+      options: [{ id: 'valentina', name: 'Valentina', priceDelta: 5, isDefault: false }],
+    };
+    await app.answer('GET', MENU, {
+      ...CATALOG,
+      optionGroups: [...CATALOG.optionGroups, salsas],
+    });
+    expect(app.text).toContain('Valentina +$5');
+
+    await app.click('Guardar');
+    expect(await app.answer('POST', `${MENU}/products`, { id: 'loco' })).toMatchObject({
+      name: 'Elote loco',
+      basePrice: 70,
+      categoryId: 'bebidas',
+      optionGroupIds: ['salsas'],
+    });
+    await app.answer('GET', MENU, CATALOG);
+  });
+
+  it('unas opciones que usan varios se pueden cambiar en uno solo', async () => {
+    const app = await openMenu('', {
+      ...CATALOG,
+      products: [
+        ...CATALOG.products,
+        product('loco', 'Elote loco', { optionGroupIds: ['tamano'] }),
+      ],
+    });
+    await app.click('Elote en vaso');
+    app.page.querySelector<HTMLButtonElement>('[aria-label="Cambiar Tamaño"]')?.click();
+    await app.settle();
+    expect(app.text).toContain('También las usa 1 producto más.');
+    expect(app.text).not.toContain('Quitar del menú');
+
+    await app.click('Solo en este');
+    await app.click('Guardar');
+    expect(await app.answer('POST', `${MENU}/option-groups`, { id: 'copia' })).toMatchObject({
+      name: 'Tamaño',
+      options: [
+        { id: null, name: 'Chico', copyOf: 'chico' },
+        { id: null, name: 'Grande', copyOf: 'grande' },
+      ],
+    });
+    await app.answer('GET', MENU, CATALOG);
+
+    await app.click('Guardar');
+    expect(await app.answer('PUT', `${MENU}/products/vaso`)).toMatchObject({
+      optionGroupIds: ['copia'],
+    });
+    await app.answer('GET', MENU, CATALOG);
+  });
+
+  it('una categoría nueva se crea desde el producto y queda elegida', async () => {
+    const app = await openMenu();
+    await app.click('Agua fresca');
+    await app.click('Nueva categoría');
+    await app.write('Nombre', 'Postres');
+    await app.click('Regresar al producto');
+    expect(app.text).toContain('Opciones que lleva');
+
+    await app.click('Nueva categoría');
+    await app.write('Nombre', 'Postres');
+    await app.click('Guardar');
+    await app.answer('POST', `${MENU}/categories`, { id: 'postres' });
+    await app.answer('GET', MENU, CATALOG);
+    await app.click('Guardar');
+
+    expect(await app.answer('PUT', `${MENU}/products/agua`)).toMatchObject({
+      categoryId: 'postres',
     });
     await app.answer('GET', MENU, CATALOG);
   });
