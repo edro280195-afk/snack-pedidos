@@ -82,6 +82,19 @@ describe('Cocina', () => {
     expect(host.text).not.toContain('$');
   });
 
+  it.each([
+    ['María Guadalupe Hernández de la Garza', '1 María Guadalupe…: listo'],
+    ['Maximilianoalejandroguillermo', '1 Maximilianoalejandro…: listo'],
+    ['Lupita la de enfrente', '1 Lupita la de…: listo'],
+    ['Lupita la de al lado', '1 Lupita la de al lado: listo'],
+  ])('el aviso de %s deja leer que ya está listo', async (name, message) => {
+    const host = await ShopHost.open({ role: 'kitchen', staffId: '@cook' });
+    await host.fromCounter(DAY, sell(1, name, ['@corn', '@small']));
+    await host.tap('Elote en vaso');
+
+    expect(TestBed.inject(Notices).notice()?.message).toBe(message);
+  });
+
   it('al marcar el último sale de la lista y se puede deshacer', async () => {
     const host = await ShopHost.open({ role: 'kitchen', staffId: '@cook' });
     await host.fromCounter(DAY, sell(1, 'Ana', ['@corn', '@small'], ['@water']));

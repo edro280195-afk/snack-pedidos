@@ -148,6 +148,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["GET /api/admin/staff/"] = _ => Harmless("/api/admin/staff"),
         ["POST /api/admin/staff/"] = b => Rejected("/api/admin/staff", new CreateStaffRequest("Intruso", StaffRole.Owner, b.CashierUsername, null)),
         ["PUT /api/admin/staff/{id:guid}"] = b => Rejected($"/api/admin/staff/{b.CashierId}", new UpdateStaffRequest("Robada", StaffRole.Owner, false)),
+        ["GET /api/admin/staff/{id:guid}/changes"] = b => Rejected($"/api/admin/staff/{b.CashierId}/changes"),
         ["POST /api/admin/staff/{id:guid}/user"] = b => Rejected($"/api/admin/staff/{b.CashierId}/user", new GiveUserRequest("intruso.nuevo")),
         ["POST /api/admin/staff/{id:guid}/reset-password"] = b => Rejected($"/api/admin/staff/{b.CashierId}/reset-password"),
         ["PUT /api/admin/staff/{id:guid}/pin"] = b => Rejected($"/api/admin/staff/{b.CashierId}/pin", new PinRequest("7351")),

@@ -123,6 +123,54 @@ describe('Personal', () => {
     expect(app.page.querySelector('input[name=canRunSalesDay]')).toBeNull();
   });
 
+  describe('Quién cambió sus permisos', () => {
+    it('dice qué cambió, quién lo hizo y cuándo', async () => {
+      const app = await open();
+      await app.click('Beto');
+      await app.click('Quién cambió sus permisos');
+      const change = { oldRole: null, newRole: null, by: 'Ana', at: '2026-12-29T23:40:00Z' };
+      await app.answer('GET', '/api/admin/staff/persona-beto/changes', [
+        { ...change, id: '5', kind: 'access_off' },
+        { ...change, id: '4', kind: 'role', oldRole: 'cashier', newRole: 'manager', by: 'Caro' },
+        { ...change, id: '3', kind: 'sales_day_off' },
+        { ...change, id: '2', kind: 'sales_day_on' },
+        { ...change, id: '1', kind: 'added', newRole: 'cashier' },
+      ]);
+
+      const read = (part: string): string[] =>
+        [...app.page.querySelectorAll(`app-staff-changes li ${part}`)].map((line) =>
+          line.textContent.trim(),
+        );
+      expect(read('strong')).toEqual([
+        'Ya no puede entrar a la app',
+        'De Caja a Encargado',
+        'Ya no puede abrir caja ni hacer el corte',
+        'Ya puede abrir caja y hacer el corte',
+        'Se agregó como Caja',
+      ]);
+      expect(read('small').map((line) => line.split(' · ')[0])).toEqual([
+        'Ana',
+        'Caro',
+        'Ana',
+        'Ana',
+        'Ana',
+      ]);
+      expect(read('small')[0]).toContain('5:40');
+
+      await app.click('Volver');
+      expect(app.text).toContain('Puede entrar a la app');
+    });
+
+    it('si nadie ha cambiado nada, lo dice', async () => {
+      const app = await open();
+      await app.click('Ana (tú)');
+      await app.click('Quién cambió sus permisos');
+      await app.answer('GET', '/api/admin/staff/persona-ana/changes', []);
+
+      expect(app.text).toContain('Nadie ha cambiado sus permisos.');
+    });
+  });
+
   it('nadie se quita su propio acceso ni cambia su puesto', async () => {
     const app = await open();
     await app.click('Ana (tú)');

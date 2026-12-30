@@ -337,7 +337,7 @@ Si el día lleva más de 20 horas abierto, pregunta una vez: "¿Sigue siendo el 
 - Lo agregado dice "Agregado"; lo editado dice "Cambió" con el antes y el después; lo cancelado aparece tachado con "Cancelado" hasta que se toca "Enterado".
 - Arriba de todo, las solicitudes de clientes: "45 Mariana quiere agregar: Elote en vaso, Chico", con "Aceptar" y "No se puede". Rechazar pide motivo de botón: "Ya está empacado", "Se acabó", "Ya vamos a cerrar" u "Otro".
 - Un pedido cancelado completo se quita con un solo "Enterado". Si cocina ya había terminado todo, no aparece.
-- **"Ver: Todo"** abre las categorías, con cuántos pedidos esperan en cada una, para que cada quien vea su parte. Es un botón y no una fila de filtros porque se elige una vez y se queda. El filtro se recuerda en ese equipo. Al terminar lo suyo dice "tu parte está lista"; el pedido pasa a listo cuando todos terminan.
+- **"Ver: Todo"** abre las categorías, con cuántos pedidos esperan en cada una, para que cada quien vea su parte. Es un botón y no una fila de filtros porque se elige una vez y se queda. El filtro se recuerda en ese equipo. Al terminar lo suyo dice "tu parte está lista"; el pedido pasa a listo cuando todos terminan. En ese aviso un nombre larguísimo se acorta, para que siempre se lea qué pasó.
 - "Agotado" marca desde cocina lo que se acabó, ordenado por categoría.
 - A partir de `late_minutes` (15 por omisión) el tiempo se pone rojo y dice "Tarde".
 - Sonidos distintos para pedido nuevo, cambio y solicitud. El volumen se ajusta con botones, se recuerda en ese equipo y cada sonido se puede probar. No suena por lo que hace la misma cocina ni, con un filtro puesto, por lo de otros.
@@ -547,6 +547,7 @@ Se puede contar en la unidad de compra: "2 bolsas y media" en lugar de 12,500 g.
 ## 8. Personal y horarios
 
 - **Persona:** nombre, foto o color, permiso, usuario opcional, PIN opcional y activa o no. No se borra; se desactiva, para conservar su historial.
+- **Quién cambió sus permisos:** cada vez que alguien se agrega, cambia de puesto, recibe o pierde el permiso de abrir y cortar, o entra o deja de entrar a la app, se guarda qué cambió, quién lo hizo y cuándo. Se ve en la hoja de cada persona. No se cambia ni se borra.
 
 ### Horario del negocio
 
@@ -741,6 +742,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `platform_session` | `user_id`, `token_hash`, `created_at`, `expires_at`, `revoked_at`. Sin `business_id`. No sirve para entrar a un negocio. |
 | `platform_action` | `kind` (`created`, `paid`, `suspended`, `resumed`, `owner_reset`), `actor`, `detail`, `amount`, `covered_until`, `created_at`. No se cambia ni se borra. |
 | `staff_member` | `user_id` opcional, `name`, `photo_key`, `color`, `role`, `pin_hash`, `can_run_sales_day`, `active` |
+| `staff_change` | `staff_member_id`, `changed_by_id`, `kind` (`added`, `role`, `sales_day_on`, `sales_day_off`, `access_on`, `access_off`), `old_role`, `new_role`, `created_at`. No se cambia ni se borra. |
 | `user_session` | `user_id`, `staff_member_id`, `device_id`, `method` (contraseña o PIN), `token_hash`, `expires_at`, `revoked_at` |
 | `pin_attempt` | `staff_member_id`, `device_id`, `failed_attempts`, `locked_until` |
 | `password_reset` | `user_id`, `token_hash`, `expires_at`, `used_at`. Sin `business_id`. |
@@ -856,7 +858,7 @@ Todo cambio de pedido o de caja viaja así:
 | `item.undoCancel` | `orderId`, `itemId` | Pasaron más de 60 segundos, ya se devolvió el dinero o el pedido se entregó sin él |
 | `item.ackCancel` | `orderId`, `itemId` | No está cancelado |
 | `request.resolve` | `orderId`, `itemId`, `accepted`, `reason` | Ya se resolvió |
-| `payment.add` | `orderId`, `paymentId`, `kind`, `method`, `amount`, `tendered`, `verified` | El monto no es mayor que cero, pasa de lo que falta cobrar o devolver, o lo recibido no alcanza |
+| `payment.add` | `orderId`, `paymentId`, `kind`, `method`, `amount`, `tendered`, `verified` | El monto no es mayor que cero, pasa de lo que falta cobrar o devolver, lo recibido no alcanza, o es un cobro y el pedido está cancelado |
 | `payment.verify` | `paymentId`, `received` | No es transferencia pendiente |
 | `product.setAvailable` | `productId`, `available` | El producto está inactivo |
 | `attendance.mark` | `attendanceId`, `kind`, `offline` | Ya hay una entrada abierta, o no hay entrada que cerrar. Con `offline` se acepta sin sesión y queda sin confirmar |
@@ -918,6 +920,7 @@ Reglas de aplicación:
 | `PUT`, `DELETE /api/admin/shopping-list/{insumo}` | Lista de compras |
 | `GET`, `POST /api/admin/purchases` | Compras anteriores; registra una pagada aparte |
 | `/api/admin/staff` | Personas, permisos y PIN |
+| `GET /api/admin/staff/{id}/changes` | Quién le dio o le quitó permisos a esa persona |
 | `GET /api/admin/attendance?week=`; `POST`, `PUT`, `DELETE /api/admin/attendance` | Horas de una semana; el dueño agrega, corrige o quita |
 | `GET /api/admin/shifts?week=`; `POST`, `PUT`, `DELETE /api/admin/shifts`; `POST /api/admin/shifts/copy` | Turnos de una semana; copia los de la anterior |
 | `GET /api/admin/hours`; `PUT /api/admin/hours/week`; `PUT`, `DELETE /api/admin/hours/special-days/{fecha}` | Horario del negocio y días especiales |
@@ -962,7 +965,7 @@ Si un equipo pide `changes` desde una revisión que no existe, por ejemplo tras 
 - `/hubs/public`: un grupo por pedido, que decide el enlace. Evento `orderChanged`: dice si hay que volver a cargar o solo el nuevo lugar en la fila. Hasta 20 conexiones por pedido.
 - Si a un equipo le llega una revisión que no es la siguiente, pide `changes`. Si lleva más de 24 horas desconectado, pide `snapshot`.
 - Al reconectar siempre se pide `changes` antes de confiar en los eventos.
-- La página del cliente consulta cada 15 segundos si no logra conectarse en vivo.
+- La página del cliente consulta cada 15 segundos si no logra conectarse en vivo. Si el celular pierde la señal o se corta esa conexión, consulta en ese momento: así dice "Sin internet" de una vez, y lo quita solo al volver.
 
 ---
 
@@ -1019,7 +1022,7 @@ Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "
 - La página del cliente nunca recibe datos de otros pedidos, solo la cantidad que va antes.
 - CORS cerrado a los dominios propios y al origen de Capacitor. La página del cliente solo alcanza `/api/public` y `/hubs/public`: aunque ahí hubiera una sesión del negocio, no puede usarla. Además, la API rechaza cualquier cambio que venga de otra página.
 - Una ruta nueva que no diga quién puede usarla queda cerrada.
-- Render pone delante de la API un filtro contra ataques y no se le da la vuelta. Si un nombre o un motivo se parece a un ataque, ese envío no llega y la app lo ve como falta de internet. Para que no detenga a los demás, tras dos fallas con internet la app busca cuál es y lo manda sin signos, con su mismo `commandId`.
+- Render pone delante de la API un filtro contra ataques y no se le da la vuelta. Si un nombre o un motivo se parece a un ataque, ese envío no llega y la app lo ve como falta de internet. Para que no detenga a los demás, tras dos fallas con internet la app busca cuál es y lo manda sin signos, con su mismo `commandId`. En Administración y en el panel de plataforma, si el servidor sí contesta, la app no dice "Sin internet": pide quitar los signos raros.
 - Los enlaces de subida de fotos valen para un solo archivo, con tipo y tamaño fijos.
 - Las llaves de avisos de cada negocio se guardan cifradas.
 - Los nombres de clientes se borran a los 90 días, y los visitantes y suscripciones sin uso también. Una tarea diaria lo hace.

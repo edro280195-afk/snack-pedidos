@@ -9,6 +9,11 @@
   <button type="button" class="button" (click)="show('data')">
     <al-icon name="back" [size]="20" /> Volver
   </button>
+} @else if (view() === 'changes') {
+  <app-staff-changes [person]="person()" />
+  <button type="button" class="button" (click)="show('data')">
+    <al-icon name="back" [size]="20" /> Volver
+  </button>
 } @else if (view() === 'user') {
   <form (ngSubmit)="giveUser()">
     <label class="field">
@@ -83,6 +88,9 @@
       }
       <button type="button" class="button" [disabled]="action.busy()" (click)="closeSessions()">
         {{ person().isMe ? 'Cerrar mis otras sesiones' : 'Cerrar sesiones' }}
+      </button>
+      <button type="button" class="button" (click)="show('changes')">
+        Quién cambió sus permisos
       </button>
     </div>
   </section>

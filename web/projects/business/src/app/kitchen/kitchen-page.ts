@@ -30,6 +30,9 @@ import { Station } from './station';
 import { TicketCard } from './ticket-card';
 import { soundFor, Ticket, ticketsFor } from './tickets';
 
+/** Letras que caben en un aviso sin tapar lo que pasó. */
+const LONGEST_NAME = 20;
+
 /** Un cancelado se queda a la vista hasta que alguien diga "Enterado", pero ya no espera a nadie. */
 const waitingIn = (tickets: readonly Ticket[]): number =>
   tickets.filter((ticket) => ticket.order.status !== 'cancelled').length;
@@ -147,7 +150,7 @@ export class KitchenPage {
     if (!this.tickets().some((left) => left.order.id === ticket.order.id)) {
       const isReady = this.orders()?.find((order) => order.id === ticket.order.id)?.status;
       this.notices.showUndoable(
-        `${nameOf(ticket.order)}: ${isReady === 'ready' ? 'listo' : 'tu parte está lista'}`,
+        `${shortNameOf(ticket.order)}: ${isReady === 'ready' ? 'listo' : 'tu parte está lista'}`,
         () => void this.send(this.setDone(ticket.order, item, false)),
       );
     }
@@ -177,8 +180,16 @@ export class KitchenPage {
   }
 }
 
-function nameOf(order: Order): string {
-  return order.customerName === null
-    ? orderNumber(order)
-    : `${orderNumber(order)} ${order.customerName}`;
+/** El aviso dice de quién es y qué pasó. Un nombre larguísimo no dejaría leer lo segundo. */
+function shortNameOf(order: Order): string {
+  const name = order.customerName;
+  if (name === null) {
+    return orderNumber(order);
+  }
+
+  const start = name.slice(0, LONGEST_NAME + 1);
+  const end = start.lastIndexOf(' ');
+  const short =
+    name.length <= LONGEST_NAME ? name : `${start.slice(0, end > 0 ? end : LONGEST_NAME)}…`;
+  return `${orderNumber(order)} ${short}`;
 }

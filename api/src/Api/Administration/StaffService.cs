@@ -36,6 +36,7 @@ public sealed class StaffService(
 {
     private const int MaxNameLength = 40;
     private const int MaxPeople = 100;
+    private const int MaxChanges = 50;
 
     public Task<List<StaffListItem>> ListAsync(CancellationToken cancellationToken)
     {
@@ -73,6 +74,7 @@ public sealed class StaffService(
             return StaffResult.Invalid(problem);
         }
 
+        var me = access.RequiredPerson.StaffMemberId;
         var staffId = Guid.CreateVersion7();
         var temporary = username is null ? null : TemporaryPassword.Create();
         var passwordHash = temporary is null ? null : hasher.HashPassword(temporary);
@@ -110,6 +112,14 @@ public sealed class StaffService(
                         Role = request.Role,
                         PinHash = pinHash,
                         CanRunSalesDay = request.CanRunSalesDay && request.Role == StaffRole.Cashier,
+                        CreatedAt = now,
+                    });
+                    db.Add(new StaffChange
+                    {
+                        StaffMemberId = staffId,
+                        ChangedById = me,
+                        Kind = StaffChangeKind.Added,
+                        NewRole = request.Role,
                         CreatedAt = now,
                     });
                     await db.SaveChangesAsync(token);
@@ -158,10 +168,25 @@ public sealed class StaffService(
                     return StaffResult.NotAllowed("No puedes quitarte tu propio permiso. Pídeselo a otro dueño.");
                 }
 
+                var canRunSalesDay = request.CanRunSalesDay && request.Role == StaffRole.Cashier;
+                foreach (var kind in FindChanges(person, request.Role, request.Active, canRunSalesDay))
+                {
+                    var isRole = kind == StaffChangeKind.Role;
+                    db.Add(new StaffChange
+                    {
+                        StaffMemberId = id,
+                        ChangedById = me,
+                        Kind = kind,
+                        OldRole = isRole ? person.Role : null,
+                        NewRole = isRole ? request.Role : null,
+                        CreatedAt = now,
+                    });
+                }
+
                 person.Name = request.Name.Trim();
                 person.Role = request.Role;
                 person.Active = request.Active;
-                person.CanRunSalesDay = request.CanRunSalesDay && request.Role == StaffRole.Cashier;
+                person.CanRunSalesDay = canRunSalesDay;
                 await db.SaveChangesAsync(token);
                 if (!request.Active)
                 {
@@ -172,6 +197,28 @@ public sealed class StaffService(
             },
             cancellationToken);
     }
+
+    /// <summary>Quién le dio o le quitó permisos a esa persona, de lo más nuevo a lo más viejo.</summary>
+    public Task<StaffResult> ListChangesAsync(Guid id, CancellationToken cancellationToken) =>
+        db.InTransactionAsync(
+            async token =>
+            {
+                if (!await db.Set<StaffMember>().AnyAsync(staff => staff.Id == id, token))
+                {
+                    return StaffResult.NotFound;
+                }
+
+                var changes = await (
+                    from change in db.Set<StaffChange>()
+                    join author in db.Set<StaffMember>() on change.ChangedById equals author.Id
+                    where change.StaffMemberId == id
+                    orderby change.CreatedAt descending, change.Id
+                    select new StaffChangeItem(change.Id, change.Kind, change.OldRole, change.NewRole, author.Name, change.CreatedAt))
+                    .Take(MaxChanges)
+                    .ToListAsync(token);
+                return StaffResult.With(changes);
+            },
+            cancellationToken);
 
     public async Task<StaffResult> GiveUserAsync(Guid id, string requestedUsername, CancellationToken cancellationToken)
     {
@@ -287,6 +334,25 @@ public sealed class StaffService(
                 return StaffResult.Done;
             },
             cancellationToken);
+    }
+
+    /// <summary>Al dejar la caja se pierde el permiso de abrir y cortar: eso ya lo dice el cambio de puesto.</summary>
+    private static IEnumerable<StaffChangeKind> FindChanges(StaffMember person, StaffRole role, bool active, bool canRunSalesDay)
+    {
+        if (role != person.Role)
+        {
+            yield return StaffChangeKind.Role;
+        }
+
+        if (canRunSalesDay != person.CanRunSalesDay && role == StaffRole.Cashier)
+        {
+            yield return canRunSalesDay ? StaffChangeKind.SalesDayOn : StaffChangeKind.SalesDayOff;
+        }
+
+        if (active != person.Active)
+        {
+            yield return active ? StaffChangeKind.AccessOn : StaffChangeKind.AccessOff;
+        }
     }
 
     private Task<bool> ExistsAsync(string username, CancellationToken cancellationToken) =>

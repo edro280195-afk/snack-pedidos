@@ -2,14 +2,16 @@ import {
   HttpErrorResponse,
   HttpHeaders,
   HttpInterceptorFn,
+  HttpRequest,
   HttpResponse,
 } from '@angular/common/http';
 import { inject, Injector } from '@angular/core';
 import { Router } from '@angular/router';
-import { tap } from 'rxjs';
+import { catchError, last, map, tap, throwError } from 'rxjs';
 import { API_URL } from '../api-base-url';
 import { SafeStore } from '../session/safe-store';
 import { Session } from '../session/session';
+import { BLOCKED_TEXT, mayBeBlocked } from './blocked-text';
 import { readProblem } from './problem';
 
 /** Respuestas que significan que lo que la app cree de la sesión ya no es cierto. */
@@ -29,6 +31,8 @@ const TOKEN_HEADERS = ['X-Session-Token', 'X-Device-Token', 'X-Choice-Token'] as
 /** Lo que manda la API para que se olvide una credencial. */
 const FORGOTTEN = '-';
 
+const HEALTH_TIMEOUT_MS = 4_000;
+
 /**
  * Manda las rutas /api a nuestro servidor con sus credenciales, y vuelve a leer la sesión si dejó de valer. En el
  * navegador las credenciales son cookies; en la app instalada salen del almacén seguro de la tableta.
@@ -40,12 +44,29 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
 
   const injector = inject(Injector);
   const safe = inject(SafeStore, { optional: true });
-  const url = inject(API_URL) + request.url;
+  const apiUrl = inject(API_URL);
+  const url = apiUrl + request.url;
   const sent =
     safe === null
       ? request.clone({ url, withCredentials: true })
       : request.clone({ url, setHeaders: readTokens(safe) });
   return next(sent).pipe(
+    catchError((error: unknown) => {
+      const isUnanswered = error instanceof HttpErrorResponse && error.status === 0;
+      if (!isUnanswered || !mayBeBlocked(request.url, request.body)) {
+        return throwError(() => error);
+      }
+
+      // Si el servidor contesta, no faltó internet: lo que no pasó fue el texto.
+      const health = new HttpRequest('GET', `${apiUrl}/health`, { timeout: HEALTH_TIMEOUT_MS });
+      return next(health).pipe(
+        last(),
+        catchError(() => throwError(() => error)),
+        map(() => {
+          throw BLOCKED_TEXT;
+        }),
+      );
+    }),
     tap({
       next: (event) => {
         if (safe !== null && event instanceof HttpResponse) {

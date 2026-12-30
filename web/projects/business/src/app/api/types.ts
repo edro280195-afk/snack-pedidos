@@ -83,6 +83,18 @@ export interface StaffListItem {
   readonly isMe: boolean;
 }
 
+/** Un permiso que alguien dio o quitó. */
+export interface StaffChange {
+  readonly id: string;
+  readonly kind: 'added' | 'role' | 'sales_day_on' | 'sales_day_off' | 'access_on' | 'access_off';
+  /** Solo cuando cambió de puesto. */
+  readonly oldRole: StaffRole | null;
+  /** El puesto con el que empezó o al que pasó. */
+  readonly newRole: StaffRole | null;
+  readonly by: string;
+  readonly at: string;
+}
+
 export interface DeviceListItem {
   readonly id: string;
   readonly name: string;

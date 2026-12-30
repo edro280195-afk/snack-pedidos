@@ -5,6 +5,9 @@ import { API_URL } from '../api-base-url';
 import type { StoreHoursData } from '../hours/store-hours';
 import { OrderPageData } from './order-page.types';
 
+/** Con mala señal una consulta puede quedarse esperando sin fin. */
+const READ_TIMEOUT_MS = 10_000;
+
 /** Tienda y pedido, tal como vienen en el enlace. La API los revisa juntos. */
 export interface OrderLink {
   readonly business: string;
@@ -29,6 +32,7 @@ export class OrderApi {
     return firstValueFrom(
       this.http.get<OrderPageData>(this.orderUrl(link), {
         withCredentials: true,
+        timeout: READ_TIMEOUT_MS,
         params: knownMenu === null ? {} : { menu: knownMenu },
       }),
     );

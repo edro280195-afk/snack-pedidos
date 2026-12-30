@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228154654_MenuPrice";
+    public override string LastMigrationId => "20261230000227_StaffChanges";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -988,6 +988,61 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_platform_session_user_id");
 
                 b.ToTable("platform_session");
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Platform.StaffChange", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("BusinessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("business_id");
+
+                b.Property<Guid>("ChangedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("changed_by_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<string>("NewRole")
+                    .HasColumnType("text")
+                    .HasColumnName("new_role");
+
+                b.Property<string>("OldRole")
+                    .HasColumnType("text")
+                    .HasColumnName("old_role");
+
+                b.Property<Guid>("StaffMemberId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("staff_member_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_staff_change");
+
+                b.HasIndex("BusinessId", "ChangedById")
+                    .HasDatabaseName("ix_staff_change_business_id_changed_by_id");
+
+                b.HasIndex("BusinessId", "StaffMemberId", "CreatedAt")
+                    .HasDatabaseName("ix_staff_change_business_id_staff_member_id_created_at");
+
+                b.ToTable("staff_change", t =>
+                    {
+                        t.HasCheckConstraint("ck_staff_change_kind", "kind IN ('added', 'role', 'sales_day_on', 'sales_day_off', 'access_on', 'access_off')");
+
+                        t.HasCheckConstraint("ck_staff_change_new_role", "new_role IN ('owner', 'manager', 'cashier', 'kitchen')");
+
+                        t.HasCheckConstraint("ck_staff_change_old_role", "old_role IN ('owner', 'manager', 'cashier', 'kitchen')");
+                    });
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Platform.StaffMember", b =>
@@ -2897,6 +2952,32 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_platform_session_app_user_user_id");
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Platform.StaffChange", b =>
+            {
+                b.HasOne("SnackPedidos.Domain.Platform.Business", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_staff_change_business_business_id");
+
+                b.HasOne("SnackPedidos.Domain.Platform.StaffMember", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "ChangedById")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_staff_change_staff_member_business_id_changed_by_id");
+
+                b.HasOne("SnackPedidos.Domain.Platform.StaffMember", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "StaffMemberId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_staff_change_staff_member_business_id_staff_member_id");
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Platform.StaffMember", b =>

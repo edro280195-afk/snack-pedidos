@@ -337,6 +337,10 @@ export function addPayment(
   openDayId: string,
   actor: Actor,
 ): Checked<Order> {
+  // Devolver sí se puede: es lo que sigue de cancelar un pedido pagado.
+  if (kind === 'payment' && order.status === 'cancelled') {
+    return 'order_cancelled';
+  }
   const balance = order.balance ?? 0;
   const problem =
     kind === 'payment'

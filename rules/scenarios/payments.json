@@ -235,6 +235,32 @@
   },
 
   {
+    "name": "Un pedido cancelado ya no se cobra",
+    "setup": ["day", "order"],
+    "steps": [
+      {
+        "at": "20:02:00",
+        "type": "order.cancel",
+        "payload": { "orderId": "@o1", "reason": "Se fue" }
+      },
+      {
+        "at": "20:02:05",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@o1",
+          "paymentId": "@p1",
+          "kind": "payment",
+          "method": "cash",
+          "amount": 95,
+          "tendered": 100
+        },
+        "expect": "order_cancelled"
+      }
+    ],
+    "then": { "orders": [{ "status": "cancelled", "payments": [] }] }
+  },
+
+  {
     "name": "Una transferencia por revisar se confirma después",
     "setup": ["day", "order"],
     "steps": [

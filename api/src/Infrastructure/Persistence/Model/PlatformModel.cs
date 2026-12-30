@@ -37,6 +37,13 @@ internal static class PlatformModel
             staff.HasIndex(entity => new { entity.BusinessId, entity.UserId }).IsUnique();
         });
 
+        modelBuilder.Entity<StaffChange>(change =>
+        {
+            change.BelongsTo<StaffMember>(nameof(StaffChange.StaffMemberId));
+            change.BelongsTo<StaffMember>(nameof(StaffChange.ChangedById));
+            change.HasIndex(entity => new { entity.BusinessId, entity.StaffMemberId, entity.CreatedAt });
+        });
+
         modelBuilder.Entity<UserSession>(session =>
         {
             session.HasOne<AppUser>().WithMany().HasForeignKey(entity => entity.UserId).OnDelete(DeleteBehavior.Restrict);

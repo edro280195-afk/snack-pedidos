@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { vi } from 'vitest';
 import { Phone } from '../notices/phone';
 import { CustomerHost, EXAMPLE_MENU, examplePage, pageItem } from '../testing/customer-host';
@@ -108,6 +109,46 @@ describe('Página del pedido', () => {
 
     expect(host.text).toContain('4 van antes que tú');
     expect(host.text).toContain('Sin internet. Esto es lo último que supimos.');
+  });
+
+  it('si el celular se queda sin señal lo dice al momento, y al volver se quita solo', async () => {
+    const host = await CustomerHost.open(URL);
+    host.network = 'down';
+    window.dispatchEvent(new Event('offline'));
+    await host.settle();
+    expect(host.text).toContain('Sin internet. Esto es lo último que supimos.');
+
+    host.network = 'ok';
+    window.dispatchEvent(new Event('online'));
+    await host.settle();
+    expect(host.text).not.toContain('Sin internet');
+  });
+
+  it('si se corta la conexión en vivo revisa de una vez si hay internet', async () => {
+    const host = await CustomerHost.open(URL);
+    host.live.listener?.connected(true);
+    await host.settle();
+    host.network = 'down';
+    host.live.listener?.connected(false);
+    await host.settle();
+
+    expect(host.text).toContain('Sin internet. Esto es lo último que supimos.');
+  });
+
+  it('al cambiar de pedido ya no escucha la conexión del anterior', async () => {
+    const host = await CustomerHost.open(URL);
+    const previous = host.live.listener;
+    previous?.connected(true);
+    await host.settle();
+    await TestBed.inject(Router).navigateByUrl('/elotes-luna/p/enlace-13');
+    await host.settle();
+    const before = host.calls.length;
+    previous?.connected(false);
+    window.dispatchEvent(new Event('offline'));
+    await host.settle();
+
+    expect(host.calls).toHaveLength(before + 1);
+    expect(host.calls.at(-1)?.path).toContain('enlace-13');
   });
 
   it('si no conecta en vivo consulta cada 15 segundos, y si conecta ya no', async () => {

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Npgsql;
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Administration;
 using SnackPedidos.Domain.Access;
@@ -9,7 +10,7 @@ using SnackPedidos.Tests.Support;
 
 namespace SnackPedidos.Tests.Access;
 
-public sealed class StaffTests(ApiHost api) : IClassFixture<ApiHost>
+public sealed class StaffTests(DatabaseFixture database, ApiHost api) : IClassFixture<ApiHost>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -50,6 +51,65 @@ public sealed class StaffTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Equal(
             "no_business",
             await ApiHost.ExpectAsync(HttpStatusCode.Forbidden, api.OpenBrowser().PostAsJsonAsync("/api/auth/login", new LoginRequest(username, password), Token)));
+    }
+
+    [Fact]
+    public async Task Cada_cambio_de_permisos_dice_quien_lo_hizo()
+    {
+        var shop = await api.CreateShopAsync();
+        using var owner = await api.SignInAsync(shop);
+        var (secondId, username, password) = await api.HireAsync(owner, StaffRole.Owner, name: "Caro");
+        using var second = await api.SignInAsync(username, password);
+        var (id, _, _) = await api.HireAsync(owner, StaffRole.Cashier);
+
+        await ApiHost.ExpectAsync(HttpStatusCode.NoContent, UpdateAsync(owner, id, "Beto", StaffRole.Cashier, canRunSalesDay: true));
+        await ApiHost.ExpectAsync(HttpStatusCode.NoContent, UpdateAsync(second, id, "Beto", StaffRole.Manager));
+        await ApiHost.ExpectAsync(HttpStatusCode.NoContent, UpdateAsync(owner, id, "Beto", StaffRole.Manager, active: false));
+
+        // Cambiar solo el nombre, o guardar igual, no es un cambio de permisos.
+        await ApiHost.ExpectAsync(HttpStatusCode.NoContent, UpdateAsync(owner, id, "Alberto", StaffRole.Manager, active: false));
+
+        var ownerName = (await ApiHost.MeAsync(owner)).Person!.Name;
+        (StaffChangeKind, StaffRole?, StaffRole?, string)[] expected =
+        [
+            (StaffChangeKind.AccessOff, null, null, ownerName),
+            (StaffChangeKind.Role, StaffRole.Cashier, StaffRole.Manager, "Caro"),
+            (StaffChangeKind.SalesDayOn, null, null, ownerName),
+            (StaffChangeKind.Added, null, StaffRole.Cashier, ownerName),
+        ];
+        Assert.Equal(expected, (await ChangesAsync(owner, id)).Select(change => (change.Kind, change.OldRole, change.NewRole, change.By)));
+        Assert.Single(await ChangesAsync(owner, secondId));
+    }
+
+    [Fact]
+    public async Task Si_un_cambio_no_se_permite_no_queda_escrito()
+    {
+        var shop = await api.CreateShopAsync();
+        using var owner = await api.SignInAsync(shop);
+        var me = (await ApiHost.MeAsync(owner)).Person!.Id;
+
+        await ApiHost.ExpectAsync(HttpStatusCode.Conflict, UpdateAsync(owner, me, "Ana", StaffRole.Manager));
+
+        Assert.Empty(await ChangesAsync(owner, me));
+    }
+
+    [Theory]
+    [InlineData("DELETE FROM staff_change")]
+    [InlineData("UPDATE staff_change SET kind = 'added'")]
+    public async Task La_base_no_deja_cambiar_ni_borrar_lo_escrito(string sql)
+    {
+        var shop = await api.CreateShopAsync();
+        await using var connection = await database.OpenConnectionAsync(database.AppConnection);
+        await using var transaction = await connection.BeginTransactionAsync(Token);
+        await using (var select = new NpgsqlCommand("SELECT set_config('app.business_id', @id, true)", connection, transaction))
+        {
+            select.Parameters.AddWithValue("id", shop.BusinessId.ToString());
+            await select.ExecuteNonQueryAsync(Token);
+        }
+
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        Assert.Equal(
+            PostgresErrorCodes.InsufficientPrivilege, (await Assert.ThrowsAsync<PostgresException>(() => command.ExecuteNonQueryAsync(Token))).SqlState);
     }
 
     [Fact]
@@ -175,6 +235,10 @@ public sealed class StaffTests(ApiHost api) : IClassFixture<ApiHost>
 
     private static Task<List<StaffListItem>> PeopleAsync(HttpClient owner) => ApiHost.ReadAsync<List<StaffListItem>>(owner.GetAsync("/api/admin/staff", Token));
 
-    private static Task<HttpResponseMessage> UpdateAsync(HttpClient browser, Guid id, string name, StaffRole role, bool active = true) =>
-        browser.PutAsJsonAsync($"/api/admin/staff/{id}", new UpdateStaffRequest(name, role, active), ApiHost.Json, Token);
+    private static Task<List<StaffChangeItem>> ChangesAsync(HttpClient owner, Guid id) =>
+        ApiHost.ReadAsync<List<StaffChangeItem>>(owner.GetAsync($"/api/admin/staff/{id}/changes", Token));
+
+    private static Task<HttpResponseMessage> UpdateAsync(
+        HttpClient browser, Guid id, string name, StaffRole role, bool active = true, bool canRunSalesDay = false) =>
+        browser.PutAsJsonAsync($"/api/admin/staff/{id}", new UpdateStaffRequest(name, role, active, canRunSalesDay), ApiHost.Json, Token);
 }

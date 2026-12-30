@@ -27,6 +27,9 @@ public sealed record GiveUserRequest(string Username);
 
 public sealed record StaffCreated(Guid Id, string? TemporaryPassword);
 
+/// <param name="By">El dueño que lo hizo.</param>
+public sealed record StaffChangeItem(Guid Id, StaffChangeKind Kind, StaffRole? OldRole, StaffRole? NewRole, string By, DateTimeOffset At);
+
 /// <summary>Se muestra una sola vez. Después ya nadie puede consultarla.</summary>
 public sealed record TemporaryPasswordResponse(string TemporaryPassword);
 
@@ -44,6 +47,9 @@ public static class StaffEndpoints
 
         staff.MapPut("/{id:guid}", async (Guid id, UpdateStaffRequest request, StaffService people, CancellationToken cancellationToken) =>
             Answer(await people.UpdateAsync(id, request, cancellationToken)));
+
+        staff.MapGet("/{id:guid}/changes", async (Guid id, StaffService people, CancellationToken cancellationToken) =>
+            Answer(await people.ListChangesAsync(id, cancellationToken)));
 
         staff.MapPost("/{id:guid}/user", async (Guid id, GiveUserRequest request, StaffService people, CancellationToken cancellationToken) =>
             Answer(await people.GiveUserAsync(id, request.Username, cancellationToken)));

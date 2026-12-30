@@ -68,6 +68,7 @@ export class OrderStore {
 
     void this.reload();
 
+    let isOpen = true;
     const disconnect = this.live.connect(link, {
       changed: ({ reload, ahead }) => {
         if (reload) {
@@ -77,12 +78,11 @@ export class OrderStore {
         }
       },
       connected: (connected) => {
-        // Lo que haya cambiado mientras no había conexión no se vuelve a avisar.
-        if (connected && !this.isLive) {
+        // Al volver, lo que cambió mientras tanto no se vuelve a avisar. Al perderse, se sabe de una vez si hay internet.
+        if (isOpen && connected !== this.isLive) {
+          this.isLive = connected;
           void this.reload();
         }
-
-        this.isLive = connected;
       },
     });
     const timer = setInterval(() => {
@@ -90,6 +90,11 @@ export class OrderStore {
         void this.reload();
       }
     }, POLL_MS);
+
+    // El celular sabe antes que nadie que se quedó sin señal, o que ya volvió.
+    const onNetwork = (): void => void this.reload();
+    window.addEventListener('offline', onNetwork);
+    window.addEventListener('online', onNetwork);
 
     // Con la pantalla apagada el teléfono corta la conexión sin decirlo.
     const onVisible = (): void => {
@@ -99,8 +104,11 @@ export class OrderStore {
     };
     document.addEventListener('visibilitychange', onVisible);
     this.stop = () => {
+      isOpen = false;
       disconnect();
       clearInterval(timer);
+      window.removeEventListener('offline', onNetwork);
+      window.removeEventListener('online', onNetwork);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }

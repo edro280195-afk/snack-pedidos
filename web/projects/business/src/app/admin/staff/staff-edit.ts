@@ -19,10 +19,11 @@ import { ProblemNote } from '../../ui/problem-note';
 import { suggestUsername } from '../suggest-username';
 import { TemporaryPassword } from '../temporary-password';
 import { RolePicker } from './role-picker';
+import { StaffChanges } from './staff-changes';
 
 @Component({
   selector: 'app-staff-edit',
-  imports: [FormsModule, Icon, PinSetup, ProblemNote, RolePicker, TemporaryPassword],
+  imports: [FormsModule, Icon, PinSetup, ProblemNote, RolePicker, StaffChanges, TemporaryPassword],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   templateUrl: './staff-edit.html',
@@ -36,7 +37,7 @@ export class StaffEdit {
   private readonly http = inject(HttpClient);
   private readonly notices = inject(Notices);
   protected readonly action = new Action();
-  protected readonly view = signal<'data' | 'pin' | 'user'>('data');
+  protected readonly view = signal<'data' | 'pin' | 'user' | 'changes'>('data');
   protected readonly name = linkedSignal(() => this.person().name);
   protected readonly role = linkedSignal(() => this.person().role);
   protected readonly active = linkedSignal(() => this.person().active);
@@ -46,7 +47,7 @@ export class StaffEdit {
   );
   protected readonly temporary = signal<string | null>(null);
 
-  protected show(view: 'data' | 'pin' | 'user'): void {
+  protected show(view: 'data' | 'pin' | 'user' | 'changes'): void {
     this.action.problem.set(null);
     this.view.set(view);
   }

@@ -442,6 +442,12 @@ public sealed class OrderTicket(CustomerOrder order, IEnumerable<TicketItem> ite
 
     public Rejection? AddPayment(PaymentKind kind, NewPayment payment, Guid openDayId, Actor actor)
     {
+        // Devolver sí se puede: es lo que sigue de cancelar un pedido pagado.
+        if (kind == PaymentKind.Payment && Order.Status == OrderStatus.Cancelled)
+        {
+            return Rejections.OrderCancelled;
+        }
+
         var problem = kind == PaymentKind.Payment ? FindPaymentProblem(payment, Balance) : FindRefundProblem(payment);
         if (problem is not null)
         {
