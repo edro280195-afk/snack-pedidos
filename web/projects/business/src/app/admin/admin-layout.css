@@ -13,7 +13,7 @@ nav {
   height: 100dvh;
   padding: 24px 16px 104px;
   overflow-y: auto;
-  background: var(--agua);
+  background: var(--fondo-agua);
 }
 
 nav p,

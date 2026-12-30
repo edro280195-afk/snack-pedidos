@@ -248,7 +248,12 @@ Ocupa toda la pantalla, porque es un paso y no un aviso. "Pedido" regresa sin pe
 5. **Transferencia:** "Revisa que ya cayó" con "Ya cayó" o "Revisar después". Lo segundo queda en una lista que se resuelve antes del corte.
 6. **"Enviar a cocina"**. Alternativa secundaria: "Paga al recoger".
 
-Al enviar aparece el número en grande con su QR y el cambio, para que nadie lo olvide. Se cierra con "Siguiente pedido" o solo, a los 20 segundos. Recién abierta no se cierra: en pantallas chicas, el segundo toque de "Enviar a cocina" cae donde sale "Siguiente pedido".
+Al enviar salen dos pantallas, porque son para dos personas:
+
+1. **Para quien cobra, solo si hay cambio:** "Dale $70 de cambio" en grande, con "Mostrar QR" y "Siguiente pedido" por si el cliente no lo quiere.
+2. **Para el cliente, a pantalla completa:** su QR, su nombre y su número de pedido. Nada más: ni dinero ni datos de la tienda. Un visor de cámara enfoca el código, una luz lo recorre y un celular dibujado se acerca y abre el pedido; así se entiende que hay que escanearlo sin leer nada.
+
+Se cierran con "Siguiente pedido" o solas, a los 20 segundos. Recién abiertas no se cierran, para que un doble toque no se lleve el cambio ni el QR. La luz va detrás de los cuadros: el código se puede leer en cualquier momento de la animación.
 
 ### 4.6 Abiertos
 
@@ -256,7 +261,7 @@ Al enviar aparece el número en grande con su QR y el cambio, para que nadie lo 
 - Cada tarjeta: número, nombre, **miniaturas de sus productos**, minutos, avance ("2 de 3 listos"), total y, si aplica, "Debe $55", "Devuelve $20" o "Revisa la transferencia".
 - **Se toca toda la tarjeta para ver el pedido.** Aparte lleva un solo botón, el de lo que sigue: "Entregar" si está listo, "Cobrar y entregar" si además debe, "Cobrar" o "Devolver".
 - **En tableta el pedido se ve a un lado de la lista** y se pasa de uno a otro sin cerrar nada. En celular sale en una hoja desde abajo, con el botón principal siempre a la vista.
-- El pedido abierto muestra sus productos y trae "Editar", "Ver QR", "Cancelar pedido" y su **"Historial"**: qué se hizo, a qué hora, quién y desde qué pantalla. Una transferencia pendiente se contesta ahí mismo. Un producto o un pedido cancelado se recupera durante 60 segundos.
+- El pedido abierto muestra sus productos y trae "Editar", "Ver QR" (la misma pantalla para el cliente), "Cancelar pedido" y su **"Historial"**: qué se hizo, a qué hora, quién y desde qué pantalla. Una transferencia pendiente se contesta ahí mismo. Un producto o un pedido cancelado se recupera durante 60 segundos.
 - Si el negocio no tiene pantalla de cocina, el mostrador marca los pedidos con "Ya está listo". Con cocina, ese botón no aparece.
 - Un pedido cancelado que ya estaba pagado **sigue aquí** hasta registrar la devolución.
 - **"Terminados"** guarda los entregados y cancelados del día, con el último primero. Desde ahí se deshace una entrega o se devuelve un producto.
@@ -655,7 +660,18 @@ El icono lleva el nombre de la tienda y abre el pedido más reciente que esa per
 
 **Por qué puede tardar en Android:** con la pantalla apagada y sin cargar, a los 4 minutos el teléfono entra en ahorro. El aviso llega en 1 o 2 segundos, pero Chrome lo deja pendiente hasta que se prende la pantalla o el ahorro hace una pausa. Medido en un Pixel el 28 de diciembre de 2026. Les pasa a todas las páginas, instaladas o no, aunque el aviso vaya marcado como urgente; Firebase para páginas usa el mismo camino. Solo una app instalada de la tienda de Google lo evita.
 
-**Mientras la página está abierta:** al estar listo cambia toda la pantalla de color, suena y cambia el título de la pestaña. Con "Mantener pantalla encendida" el teléfono no se bloquea mientras espera en el carro, si el navegador lo permite. El sonido se habilita con el primer toque, porque los navegadores no dejan sonar antes.
+### Guardar la tienda en el celular
+
+Debajo del pedido se ofrece "Guarda Elotes Luna en tu celular": queda como una app, con su icono, y abre el pedido más reciente. Es para tenerla a la mano; **no hace que el aviso llegue más rápido** y no se promete.
+
+- **Android:** sale solo cuando Chrome confirma que se puede, y "Guardar" abre la ventana del propio teléfono.
+- **iPhone:** enseña los pasos 1 y 2 de arriba.
+- "Ahora no" se respeta en esa tienda. No sale si ya está guardada ni dentro de Facebook o Instagram.
+- Quien no pidió avisos también abre su último pedido: se recuerda en ese celular, por tienda, y no se manda a ningún lado.
+
+### Con la página abierta
+
+Al estar listo cambia toda la pantalla de color, suena y cambia el título de la pestaña. Con "Mantener pantalla encendida" el teléfono no se bloquea mientras espera en el carro, si el navegador lo permite. El sonido se habilita con el primer toque, porque los navegadores no dejan sonar antes.
 
 ### Envío
 
@@ -980,7 +996,7 @@ Reglas de aplicación:
 | `POST`, `DELETE /api/public/{negocio}/orders/{token}/push` | Activa los avisos, o los quita y borra lo de ese teléfono |
 | `POST /api/public/{negocio}/orders/{token}/install` | Código de un solo uso para unir Safari con el icono |
 | `GET /api/public/{negocio}/hours` | Qué falta por abrir y los siete días que siguen. Vacío si no hay horario |
-| `GET /api/public/{negocio}/manifest` | Datos para agregar a inicio en iPhone |
+| `GET /api/public/{negocio}/manifest` | Datos para guardar la tienda en el celular, en iPhone y Android |
 | `POST /api/public/{negocio}/visitor` | El icono canjea su código |
 | `GET /api/public/{negocio}/latest` | El último pedido que siguió ese teléfono en esa tienda |
 | `POST /api/platform/login`, `/logout`, `/password`; `GET /api/platform/me` | Sesión de plataforma, aparte de la de los negocios. Dura 8 horas |
@@ -1181,6 +1197,8 @@ Entre dos teclas van 10 px o más, para que se vea el canto. **Nada que se toque
 | Tinta | `#16213D` | Texto y elementos oscuros | Blanco | 15.9:1 |
 | Noche | `#101A33` | Fondo de Cocina y Tele | Blanco | 17.3:1 |
 | Gris | `#4F5B73` | Texto secundario | Sobre blanco | 6.8:1 |
+
+**El fondo es papel de envoltura, no un color liso.** Lleva antojos dibujados en el mismo tono (elote, vaso, limón, chile, fresa, totopo) y una luz suave que cae desde arriba. Es más marcado en el marco agua y muy tenue donde se trabaja, para que la comida siga mandando. No se mueve ni usa filtros, así que no gasta batería. Vive en un solo archivo, `background.css`; lo que se queda fijo al desplazar usa el color liso. Cocina y Tele siguen lisas, para leerse de lejos.
 
 Cada color que se toca tiene su canto, el mismo tono más oscuro (`--canto-naranja`, por ejemplo). Los billetes usan su color real. Los dibujos de comida van sobre cinco fondos suaves: durazno, elote, cielo, fresa y menta.
 
@@ -1447,6 +1465,7 @@ Ninguno detiene las Fases 0 a 3. Cada uno ya tiene un valor inicial.
 | ¿Quien cobra ve la diferencia del corte? | Sí, configurable |
 | ¿Se muestran nombres en la tele? | Nombre y número, configurable |
 | ¿Quién compra las tabletas y el Google TV? | El negocio |
+| ¿Se construye "pide y recoge" y el directorio? | No todavía. La propuesta está en la sección 22 |
 
 ---
 
@@ -1459,7 +1478,39 @@ Reglas desde hoy:
 - **El dinero va directo del cliente al negocio.** Nunca pasa por nuestra cuenta.
 - **Jamás se pide ni se guarda la contraseña del banco de nadie.**
 
-Dos caminos por comparar:
+### Propuesta: un lugar para encontrar antojos
+
+Idea de Eduardo del 30 de diciembre de 2026, **por confirmar**: que la gente entre, vea qué tienda está abierta, ordene y pase a recoger, con entrega a domicilio solo si la tienda la ofrece.
+
+**Qué seríamos:** un directorio con "pide y recoge". La tienda vende, cobra y entrega; nosotros ponemos la herramienta. No tendríamos repartidores, ni comisión por venta, ni el dinero en nuestras manos.
+
+| Etapa | Qué hace el cliente | Qué necesita la tienda |
+|---|---|---|
+| 1. Pide y recoge | Abre el enlace de su tienda, ve el menú, ordena y paga al recoger. "Cómo llegar" abre su app de mapas. | Dirección en el mapa y encender "Recibir pedidos por el enlace" |
+| 2. Antojos cerca | Entra a `antojolisto.com` y ve las tiendas abiertas de su zona | Encender "Aparecer en Antojo Listo" |
+| 3. A domicilio | Pide que se lo lleven | Encenderlo, y poner su zona, costo y pedido mínimo. Reparte con su propia gente. |
+| 4. Pago en línea | Paga antes de llegar | Conectar su cuenta |
+
+El directorio va en segundo lugar a propósito: con dos o tres tiendas se ve vacío. La etapa 1 le sirve a cada tienda desde el primer día, aunque sea la única de su ciudad.
+
+**Reglas:**
+
+- **"Abierto" significa que hay alguien:** está en horario, la caja está abierta y la tienda recibe pedidos. Un horario escrito no basta.
+- **El pedido llega como solicitud.** Entra a la fila cuando la tienda lo acepta y dice en cuántos minutos. Si nadie contesta, se cancela solo y se le avisa al cliente.
+- **Contra pedidos falsos:** uno abierto a la vez por celular y tienda, y la tienda puede bloquear a quien no llegue.
+- **Los clientes no se mezclan.** El directorio solo lee lo que cada tienda decidió hacer público: nombre, foto, dirección, horario y menú. Lo que alguien pidió en una tienda, otra nunca lo ve.
+
+**Cómo nos protegemos en la entrega y con los datos:**
+
+- **No asignamos, rastreamos ni calificamos repartidores.** La Ley Federal del Trabajo trata como plataforma digital a quien asigna tareas a trabajadores y los supervisa por medio de un sistema (artículos 291-A y 291-B). Quien reparte es de la tienda y la tienda responde por él.
+- **Antes de confirmar, el cliente ve** quién vende, quién entrega, el costo total y a quién reclamarle: nombre, dirección y teléfono de la tienda. La Ley Federal de Protección al Consumidor pide esa información antes de comprar (artículo 76 Bis).
+- **Se piden los datos mínimos.** Para recoger, solo el nombre. Para domicilio, dirección y teléfono, que ve únicamente esa tienda, mientras el pedido está abierto. **Al entregar se borran**; en los reportes queda el pedido sin ellos.
+- **La tienda es la responsable de los datos y nosotros los tratamos por su encargo.** Se firma en los términos al contratar, y el aviso de privacidad corto sale antes de pedir la dirección.
+- Nunca se guarda la ubicación en vivo del cliente. Para ver tiendas cerca, se usa en su celular y no se manda.
+
+**Falta antes de construirla:** que un abogado revise términos, aviso de privacidad y entrega; que un contador confirme si por anunciar ventas sin cobrarlas nos toca retener impuestos; y decidir si el directorio va incluido en la mensualidad.
+
+### Pago: dos caminos por comparar
 
 | | Transferencia a su CLABE | Cobro en línea conectado a su cuenta |
 |---|---|---|
@@ -1468,7 +1519,7 @@ Dos caminos por comparar:
 | Comisión | Ninguna de nuestra parte | La del proveedor |
 | Riesgo principal | Comprobantes falsos y pedidos sin pagar | Aclaraciones y contracargos |
 
-Por definir: si el pedido entra a cocina antes o después de pagar, qué pasa si se acabó algo ya pagado, devoluciones, horario para recibir pedidos, límite de pedidos por hora y cómo se evitan los pedidos falsos.
+Por definir: si el pedido entra a cocina antes o después de pagar, qué pasa si se acabó algo ya pagado, devoluciones y límite de pedidos por hora.
 
 La versión 1 ya deja listo lo necesario: enlace por negocio, precios calculados en el servidor, horario, origen de cada producto y pagos separados del pedido.
 
@@ -1488,4 +1539,5 @@ Revisadas el 26 de diciembre de 2026. Los precios y requisitos cambian; se confi
 - Uso comercial y precio de Vercel: [uso justo](https://vercel.com/docs/limits/fair-use-guidelines) y [plan Pro](https://vercel.com/docs/plans/pro-plan)
 - Cloudflare R2: [precios](https://developers.cloudflare.com/r2/pricing)
 - Conteo sin ver lo esperado y retiros: [Qamarero](https://qamarero.com/arqueo-caja-restaurantes/) y [Mercado Pago](https://www.mercadopago.com.mx/blog/cierre-de-caja-restaurante-sin-errores)
+- Leyes de la sección 22, consultadas el 30 de diciembre de 2026: [Federal del Trabajo](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf), [Protección al Consumidor](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf) y [Datos Personales](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf)
 - Precio de referencia: [Mercado Pago para restaurantes](https://www.mercadopago.com.mx/herramientas-para-vender/sistemas-de-gestion/restaurante)

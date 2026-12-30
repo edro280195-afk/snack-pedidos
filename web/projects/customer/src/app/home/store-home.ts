@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } fro
 import { Router } from '@angular/router';
 import { StoreHours } from '../hours/store-hours';
 import { NoticePage } from '../notice-page/notice-page';
+import { lastOrder } from '../order/last-order';
 import { OrderApi } from '../order/order-api';
 
 /** Los códigos del icono sirven una vez, pero el icono siempre abre la misma dirección. */
@@ -49,7 +50,10 @@ export class StoreHome implements OnInit {
 
   private async enter(): Promise<void> {
     await this.join();
-    const token = (await this.api.latestOrder(this.business()).catch(() => null)) ?? this.pedido();
+    const token =
+      (await this.api.latestOrder(this.business()).catch(() => null)) ??
+      lastOrder(this.business()) ??
+      this.pedido();
     if (token === undefined) {
       this.empty.set(true);
     } else {

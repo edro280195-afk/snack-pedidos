@@ -106,7 +106,7 @@ nav .mark {
   overflow: auto;
   overscroll-behavior: contain;
   border-radius: 26px 26px 0 0;
-  background: var(--piso);
+  background: var(--fondo-piso);
 }
 
 /* Las categorías chicas comparten renglón, en el orden del dueño: así un menú corto se ve completo. */

@@ -1,0 +1,75 @@
+/* Se asoma por la orilla del boleto, sin tapar el código ni estorbar a los botones. */
+:host {
+  position: absolute;
+  right: -122px;
+  bottom: 34px;
+  width: 136px;
+  pointer-events: none;
+  transform: rotate(-8deg);
+  animation: approach var(--lap) cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+svg {
+  display: block;
+  overflow: visible;
+}
+
+.shadow {
+  fill: rgb(16 38 59 / 26%);
+}
+
+@keyframes approach {
+  0%,
+  100% {
+    transform: translate(34px, 44px) rotate(9deg);
+  }
+
+  20%,
+  86% {
+    transform: rotate(-8deg);
+  }
+}
+
+text {
+  font: 400 34px var(--font-display);
+  text-anchor: middle;
+}
+
+/* Al leerlo, en el celular aparece su pedido. */
+.opened {
+  animation: open var(--lap) ease-out infinite;
+}
+
+@keyframes open {
+  0%,
+  55% {
+    opacity: 0;
+  }
+
+  57%,
+  90% {
+    opacity: 1;
+  }
+
+  97%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Sin lugar a los lados, se asoma abajo, junto al número. */
+@media (max-width: 700px) {
+  :host {
+    right: -14px;
+    bottom: -44px;
+    width: clamp(56px, 17vw, 68px);
+  }
+}
+
+/* Quieto, enseña el final: el pedido ya abierto en el celular. */
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  .opened {
+    animation: none;
+  }
+}

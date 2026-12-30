@@ -6,7 +6,7 @@ import { ShopStore } from '../shop/shop-store';
 /** Zona blanca que piden los lectores alrededor del código. */
 const BORDER = 3;
 
-/** El QR con el que el cliente sigue su pedido. */
+/** El QR con el que el cliente sigue su pedido. Va sobre blanco. */
 @Component({
   selector: 'app-order-qr',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -14,8 +14,6 @@ const BORDER = 3;
     svg {
       display: block;
       width: 100%;
-      border-radius: var(--radius-l);
-      background: var(--blanco);
     }
   `,
   template: `

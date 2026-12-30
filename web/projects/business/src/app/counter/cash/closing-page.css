@@ -1,7 +1,10 @@
 :host {
   display: grid;
   justify-items: center;
+  align-content: start;
+  min-height: 100%;
   padding: 24px 16px 40px;
+  background: var(--fondo-piso);
 }
 
 section {

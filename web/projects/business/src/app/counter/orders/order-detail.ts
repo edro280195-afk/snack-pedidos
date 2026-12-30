@@ -24,7 +24,7 @@ import {
 import { ItemPhoto } from '../../shop/item-photo';
 import { ShopStore } from '../../shop/shop-store';
 import { findPendingTransfers } from '../cash/pending-transfers';
-import { OrderQr } from '../order-qr';
+import { CustomerPass } from '../customer-pass';
 import { OrderActions } from './order-actions';
 import { TransferReview } from './transfer-review';
 
@@ -35,11 +35,11 @@ export type DetailStep = 'charge' | 'refund' | 'cancel' | 'history';
 @Component({
   selector: 'app-order-detail',
   imports: [
+    CustomerPass,
     Icon,
     ItemPhoto,
     NgTemplateOutlet,
     OrderNumberPipe,
-    OrderQr,
     RouterLink,
     Sheet,
     TransferReview,

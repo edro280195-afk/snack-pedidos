@@ -12,6 +12,7 @@ const PATIENCE_MS = 10_000;
 export class ShopHost {
   /** Cuántas veces se tocó la pantalla. */
   taps = 0;
+  private waited = 0;
 
   private constructor(
     readonly app: AppHost,
@@ -104,11 +105,25 @@ export class ShopHost {
     }
   }
 
-  /** Lee el cambio en la hoja del pedido enviado y la cierra: antes de un instante no se deja cerrar. */
+  /** Da el cambio y le enseña el QR al cliente. */
+  async showPass(): Promise<void> {
+    await this.later(() => this.tap('Mostrar QR'));
+  }
+
+  /** Sigue con otro pedido, desde el cambio o desde el QR. */
   async nextOrder(): Promise<void> {
-    const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000);
-    await this.tap('Siguiente pedido');
-    clock.mockRestore();
+    await this.later(() => this.tap('Siguiente pedido'));
+  }
+
+  /** Lo que recién se abre no se deja cerrar: así un doble toque no se lleva el cambio ni el QR. */
+  private async later(act: () => Promise<void>): Promise<void> {
+    this.waited += 1000;
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + this.waited);
+    try {
+      await act();
+    } finally {
+      clock.mockRestore();
+    }
   }
 
   /** Algo que se hizo en un mostrador que no es esta pantalla. */

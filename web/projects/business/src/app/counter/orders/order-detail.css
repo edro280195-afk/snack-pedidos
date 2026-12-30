@@ -165,16 +165,3 @@ li .button {
   background: var(--elote);
   font-size: 18px;
 }
-
-app-order-qr {
-  display: block;
-  max-width: 340px;
-  margin: 0 auto;
-}
-
-.scan {
-  margin-top: 8px;
-  font-size: 19px;
-  font-weight: 700;
-  text-align: center;
-}

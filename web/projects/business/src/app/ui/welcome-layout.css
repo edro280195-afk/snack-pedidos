@@ -10,7 +10,7 @@ aside {
   justify-content: center;
   gap: 14px;
   padding: 56px;
-  background: var(--agua);
+  background: var(--fondo-agua);
 }
 
 .sign {

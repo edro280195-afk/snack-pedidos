@@ -159,6 +159,11 @@ export class CustomerHost {
     await this.settle();
   }
 
+  async visit(url: string): Promise<void> {
+    await this.harness.navigateByUrl(url);
+    await this.settle();
+  }
+
   /** Lo que manda la API en vivo. */
   async announce(reload: boolean, ahead: number | null = null): Promise<void> {
     this.live.listener?.changed({ reload, ahead });

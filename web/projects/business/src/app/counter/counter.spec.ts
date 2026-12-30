@@ -14,13 +14,59 @@ describe('Mostrador', () => {
   it('el segundo toque de "Enviar a cocina" no se lleva la hoja del cambio', async () => {
     const host = await ShopHost.open();
     await host.openDay(5);
-    await host.tap('Papas preparadas', 'Cobrar $40', '$50', 'Enviar a cocina', 'Siguiente pedido');
+    await host.tap('Papas preparadas', 'Cobrar $40', '$50', 'Enviar a cocina', 'Mostrar QR');
     expect(host.text).toContain('Dale $10 de cambio');
     await host.tap('Cerrar');
     expect(host.text).toContain('Dale $10 de cambio');
 
     await host.nextOrder();
     expect(host.text).not.toContain('Dale $10 de cambio');
+  });
+
+  it('al cliente solo se le enseña su QR, su nombre y su número', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(5);
+    await host.tap('Papas preparadas', 'Cobrar $40', '$50');
+    await host.write('Nombre del cliente', 'María');
+    await host.tap('Enviar a cocina');
+    expect(host.text).toContain('Dale $10 de cambio');
+    expect(document.querySelector('app-order-qr')).toBeNull();
+
+    await host.showPass();
+    const pass = document.querySelector('app-customer-pass');
+    expect(pass?.querySelector('app-order-qr')).not.toBeNull();
+    expect(pass?.querySelector('.stub')?.textContent).toMatch(/^\s*María\s*Pedido \d+\s*$/);
+    expect(host.text).not.toContain('de cambio');
+
+    // El segundo toque de "Mostrar QR" tampoco se lo lleva.
+    await host.tap('Siguiente pedido');
+    expect(document.querySelector('app-customer-pass')).not.toBeNull();
+    await host.nextOrder();
+    expect(document.querySelector('app-customer-pass')).toBeNull();
+  });
+
+  it('"Ver QR" enseña lo mismo al cliente y quita el aviso que era del cajero', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(5);
+    await host.tap('Papas preparadas', 'Cobrar $40', 'Exacto');
+    await host.write('Nombre del cliente', 'María');
+    await host.tap('Enviar a cocina');
+    await host.nextOrder();
+    await host.tap('Abiertos', 'Ver pedido');
+    TestBed.inject(Notices).show('Cobrado. Dale $20 de cambio');
+    await host.tap('Ver QR');
+
+    const pass = document.querySelector('app-customer-pass');
+    expect(pass?.querySelector('.stub')?.textContent).toMatch(/^\s*María\s*Pedido \d+\s*$/);
+    expect(host.text).not.toContain('de cambio');
+  });
+
+  it('sin cambio que dar, el QR sale luego luego', async () => {
+    const host = await ShopHost.open();
+    await host.openDay(5);
+    await host.tap('Papas preparadas', 'Cobrar $40', 'Exacto', 'Enviar a cocina');
+    expect(document.querySelector('app-customer-pass')).not.toBeNull();
+    expect(host.text).not.toContain('Mostrar QR');
   });
 
   it('un día completo cuadra al centavo', async () => {
@@ -34,8 +80,7 @@ describe('Mostrador', () => {
     expect(host.text).toContain('Dale $84.50 de cambio');
     await host.write('Nombre del cliente', 'María');
     await host.tap('Enviar a cocina');
-    expect(host.text).toContain('Pedido enviado');
-    expect(host.text).toContain('María');
+    expect(host.text).toMatch(/Pedido \d+ enviado/);
     expect(host.text).toContain('Dale $84.50 de cambio');
     await host.nextOrder();
 

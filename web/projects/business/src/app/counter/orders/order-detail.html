@@ -130,18 +130,11 @@
 </ng-template>
 
 @if (showsQr() && order().publicToken; as token) {
-  <al-sheet
-    [heading]="'QR del pedido ' + (order() | orderNumber)"
-    [light]="true"
+  <app-customer-pass
+    [number]="order() | orderNumber"
+    [name]="order().customerName ?? ''"
+    [token]="token"
+    closeLabel="Listo"
     (closed)="showsQr.set(false)"
-  >
-    <app-order-qr [token]="token" />
-    <p class="scan">
-      {{
-        shop.online()
-          ? 'Que lo escanee para ver su pedido'
-          : 'Que lo escanee. Abre al volver el internet'
-      }}
-    </p>
-  </al-sheet>
+  />
 }

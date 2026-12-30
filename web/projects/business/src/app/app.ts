@@ -20,7 +20,7 @@ import { ScreenLoader } from './ui/screen-loader';
       justify-content: center;
       gap: 20px;
       padding: 24px;
-      background: var(--agua);
+      background: var(--fondo-agua);
       text-align: center;
     }
 

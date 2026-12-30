@@ -2,7 +2,7 @@
   display: grid;
   grid-template-rows: 1fr auto;
   min-height: 100dvh;
-  background: var(--agua);
+  background: var(--fondo-agua);
 }
 
 main {

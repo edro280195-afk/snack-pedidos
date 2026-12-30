@@ -1,17 +1,35 @@
-import { ChangeDetectionStrategy, Component, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Icon, IconName, Sheet } from 'shared';
 
-const STEPS: readonly {
+interface Step {
   readonly icon: IconName;
   readonly before: string;
   readonly strong: string;
-}[] = [
+}
+
+const ADD: readonly Step[] = [
   { icon: 'share', before: 'Toca', strong: 'Compartir' },
   { icon: 'add-to-home', before: 'Elige', strong: 'Agregar a inicio' },
-  { icon: 'bell', before: 'Abre el icono nuevo y toca', strong: 'Avísame' },
 ];
 
-/** En iPhone los avisos son opcionales y piden guardar la página en inicio. Nadie queda atorado aquí. */
+/** Para qué se guarda la página en inicio: en iPhone es requisito de los avisos, o solo para tenerla a la mano. */
+const PURPOSES = {
+  notice: {
+    heading: 'Recibe el aviso',
+    intro: 'Son 3 pasos y es opcional.',
+    steps: [...ADD, { icon: 'bell', before: 'Abre el icono nuevo y toca', strong: 'Avísame' }],
+  },
+  keep: {
+    heading: 'Guárdala en tu celular',
+    intro: 'Son 2 pasos.',
+    steps: ADD,
+  },
+} as const satisfies Record<
+  string,
+  { readonly heading: string; readonly intro: string; readonly steps: readonly Step[] }
+>;
+
+/** Cómo agregar la página a inicio en iPhone. Nadie queda atorado aquí. */
 @Component({
   selector: 'app-home-steps',
   imports: [Icon, Sheet],
@@ -49,10 +67,10 @@ const STEPS: readonly {
     }
   `,
   template: `
-    <al-sheet heading="Recibe el aviso" (closed)="closed.emit()">
-      <p>Son 3 pasos y es opcional.</p>
+    <al-sheet [heading]="guide().heading" (closed)="closed.emit()">
+      <p>{{ guide().intro }}</p>
       <ol>
-        @for (step of steps; track step.icon; let index = $index) {
+        @for (step of guide().steps; track step.icon; let index = $index) {
           <li>
             <span class="drawing"><al-icon [name]="step.icon" [size]="34" /></span>
             <span
@@ -68,6 +86,7 @@ const STEPS: readonly {
   `,
 })
 export class HomeSteps {
+  readonly purpose = input<keyof typeof PURPOSES>('notice');
   readonly closed = output();
-  protected readonly steps = STEPS;
+  protected readonly guide = computed(() => PURPOSES[this.purpose()]);
 }

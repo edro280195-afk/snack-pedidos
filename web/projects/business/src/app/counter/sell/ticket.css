@@ -4,7 +4,6 @@
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: 132px minmax(0, 1fr) 376px;
   height: 100%;
-  background: var(--agua);
 }
 
 .hidden {
@@ -184,7 +183,6 @@
     grid-column: 1 / -1;
     gap: 10px;
     padding: 10px 12px calc(16px + env(safe-area-inset-bottom));
-    background: var(--agua);
   }
 
   .start {

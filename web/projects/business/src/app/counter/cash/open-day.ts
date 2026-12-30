@@ -18,6 +18,7 @@ import { CashCounter } from './cash-counter';
       place-items: center;
       min-height: 100%;
       padding: 24px 16px;
+      background: var(--fondo-piso);
     }
 
     section {

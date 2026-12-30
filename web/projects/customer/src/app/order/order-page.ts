@@ -23,9 +23,11 @@ import {
 } from 'shared';
 import { AddMore } from '../add-more/add-more';
 import { StoreHours } from '../hours/store-hours';
+import { InstallCard } from '../install/install-card';
 import { NoticeCard } from '../notices/notice-card';
 import { READ_PHONE } from '../notices/phone';
 import { NoticePage } from '../notice-page/notice-page';
+import { rememberOrder } from './last-order';
 import { headlineOf, hintOf, paymentOf, stepsOf } from './headline';
 import { PageItem } from './order-page.types';
 import { OrderStore } from './order-store';
@@ -38,6 +40,7 @@ import { ReadyAlert } from './ready-alert';
     AddMore,
     Brand,
     Icon,
+    InstallCard,
     NoticeCard,
     NoticePage,
     OrderNumberPipe,
@@ -113,6 +116,7 @@ export class OrderPage {
       }
 
       last = { token, status: order.status };
+      rememberOrder(untracked(this.business), token);
     });
 
     effect((onCleanup) => {

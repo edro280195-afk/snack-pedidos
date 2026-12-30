@@ -10,7 +10,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--piso);
+  background: var(--fondo-piso);
   color: var(--tinta);
   font: 400 17px/1.45 var(--font-text);
   font-variant-numeric: tabular-nums;

@@ -44,11 +44,12 @@ describe('Mostrador sin internet, con la app instalada', () => {
 
     await host.openDay(3);
     await host.tap('Papas', 'Cobrar', '$50', 'Enviar a cocina');
-    expect(host.text).toContain('Pedido guardado');
+    expect(host.text).toMatch(/Pedido \S+ guardado/);
     expect(host.text).toContain('Dale $10 de cambio');
-    expect(host.text).toContain('Abre al volver el internet');
     expect(host.shop.received).toHaveLength(0);
 
+    await host.showPass();
+    expect(host.text).toContain('Se abre cuando vuelva el internet');
     await host.nextOrder();
     await host.tap('Ver cocina aquí');
     expect(host.app.path).toBe('/mostrador/cocina');

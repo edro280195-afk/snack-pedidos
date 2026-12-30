@@ -4,32 +4,41 @@ import {
   DestroyRef,
   inject,
   input,
+  linkedSignal,
   output,
 } from '@angular/core';
-import { formatMoney, Sheet } from 'shared';
+import { formatMoney, Icon, Sheet } from 'shared';
 import { ShopStore } from '../../shop/shop-store';
-import { OrderQr } from '../order-qr';
+import { CustomerPass } from '../customer-pass';
 
 const CLOSES_AFTER_MS = 20_000;
 
-/** Menos de esto nadie alcanza a leer el cambio: es el segundo toque de "Enviar a cocina", que cae donde sale "Siguiente pedido". */
+/** Menos de esto nadie alcanza a leer el cambio: es el segundo toque de "Enviar a cocina", que cae en esta hoja. */
 const UNREAD_MS = 800;
 
-/** El pedido ya está en cocina: su número, el cambio y el QR para el cliente. */
+/**
+ * El pedido ya está en cocina. Primero el cambio, que es para el cajero; luego el QR, que es para el cliente. Nunca los
+ * dos a la vez: la pantalla se voltea hacia el cliente.
+ */
 @Component({
   selector: 'app-order-sent',
-  imports: [OrderQr, Sheet],
+  imports: [CustomerPass, Icon, Sheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .body {
-      display: grid;
-      grid-template-columns: 1fr minmax(220px, 340px);
-      gap: 28px;
-      align-items: center;
+    .change {
+      margin-top: 6px;
+      padding: 22px 20px 26px;
+      border-radius: var(--radius-l);
+      background: var(--limon);
+      font: 400 30px/1.2 var(--font-display);
+      text-align: center;
     }
 
-    .number {
-      font: 400 clamp(104px, 18vw, 190px) / 0.86 var(--font-display);
+    strong {
+      display: block;
+      font-size: clamp(76px, 17vw, 124px);
+      font-weight: 400;
+      line-height: 0.98;
       animation: arrive 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
     }
 
@@ -39,77 +48,31 @@ const UNREAD_MS = 800;
         transform: scale(0.7);
       }
     }
-
-    .name {
-      margin-top: 8px;
-      font-size: 26px;
-      font-weight: 700;
-      overflow-wrap: anywhere;
-    }
-
-    .change {
-      margin-top: 20px;
-      padding: 14px 20px;
-      border-radius: var(--radius-l);
-      background: var(--limon);
-      font: 400 34px/1.15 var(--font-display);
-    }
-
-    .qr p {
-      margin-top: 10px;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    .button-primary {
-      width: 100%;
-      min-height: 72px;
-      margin-top: 24px;
-      border-radius: 20px;
-      font: 400 26px/1 var(--font-display);
-    }
-
-    @media (max-width: 699px) {
-      .body {
-        grid-template-columns: 1fr;
-        text-align: center;
-      }
-
-      .qr {
-        max-width: 240px;
-        margin: auto;
-      }
-    }
   `,
   template: `
-    <al-sheet
-      [wide]="true"
-      [heading]="shop.online() ? 'Pedido enviado' : 'Pedido guardado'"
-      (closed)="close()"
-    >
-      <div class="body">
-        <div>
-          <p class="number">{{ number() }}</p>
-          <p class="name">{{ name() || 'Sin nombre' }}</p>
-          @if (change() > 0) {
-            <p class="change">Dale {{ money(change()) }} de cambio</p>
-          }
+    @if (owesChange()) {
+      <al-sheet
+        [heading]="'Pedido ' + number() + (shop.online() ? ' enviado' : ' guardado')"
+        (closed)="skip()"
+      >
+        <p class="change">
+          Dale <strong>{{ money(change()) }}</strong> de cambio
+        </p>
+        <div class="sheet-foot">
+          <button type="button" class="button" (click)="skip()">Siguiente pedido</button>
+          <button type="button" class="button button-primary" (click)="showPass()">
+            <al-icon name="qr" [size]="26" /> Mostrar QR
+          </button>
         </div>
-        <div class="qr">
-          <app-order-qr [token]="token()" />
-          <p>
-            {{
-              shop.online()
-                ? 'Que lo escanee para ver su pedido'
-                : 'Que lo escanee. Abre al volver el internet'
-            }}
-          </p>
-        </div>
-      </div>
-      <button type="button" class="button button-primary" (click)="close()">
-        Siguiente pedido
-      </button>
-    </al-sheet>
+      </al-sheet>
+    } @else {
+      <app-customer-pass
+        [number]="number()"
+        [name]="name()"
+        [token]="token()"
+        (closed)="closed.emit()"
+      />
+    }
   `,
 })
 export class OrderSent {
@@ -121,20 +84,39 @@ export class OrderSent {
 
   protected readonly shop = inject(ShopStore);
   protected readonly money = formatMoney;
+  protected readonly owesChange = linkedSignal(() => this.change() > 0);
   private readonly shownAt = performance.now();
+  private timer = this.closeLater();
 
   constructor() {
-    const timer = setTimeout(() => {
-      this.closed.emit();
-    }, CLOSES_AFTER_MS);
     inject(DestroyRef).onDestroy(() => {
-      clearTimeout(timer);
+      clearTimeout(this.timer);
     });
   }
 
-  protected close(): void {
-    if (performance.now() - this.shownAt >= UNREAD_MS) {
+  protected showPass(): void {
+    if (this.wasRead()) {
+      this.owesChange.set(false);
+      clearTimeout(this.timer);
+      this.timer = this.closeLater();
+    }
+  }
+
+  /** El cliente no quiso el QR. */
+  protected skip(): void {
+    if (this.wasRead()) {
       this.closed.emit();
     }
+  }
+
+  private wasRead(): boolean {
+    return performance.now() - this.shownAt >= UNREAD_MS;
+  }
+
+  /** Si nadie toca nada, el mostrador queda libre para el siguiente pedido. */
+  private closeLater(): ReturnType<typeof setTimeout> {
+    return setTimeout(() => {
+      this.closed.emit();
+    }, CLOSES_AFTER_MS);
   }
 }

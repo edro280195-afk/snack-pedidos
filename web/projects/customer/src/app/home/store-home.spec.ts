@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { CustomerHost } from '../testing/customer-host';
 
 /** El navegador ya le quitó la diagonal que va antes de los datos. */
@@ -33,6 +34,25 @@ describe('Icono en la pantalla de inicio', () => {
       it.answers.set('GET /elotes-luna/latest', { status: 404, body: null });
     });
     expect(host.url).toBe('/elotes-luna/p/enlace-12');
+  });
+
+  it('si no pidió avisos, abre el último que vio en este celular', async () => {
+    await CustomerHost.open('/elotes-luna/p/enlace-31');
+    TestBed.resetTestingModule();
+    const host = await CustomerHost.open(ICON, (it) => {
+      it.answers.set('GET /elotes-luna/latest', { status: 404, body: null });
+    });
+    expect(host.url).toBe('/elotes-luna/p/enlace-31');
+  });
+
+  it('lo que vio en una tienda no se abre en otra', async () => {
+    await CustomerHost.open('/elotes-luna/p/enlace-31');
+    TestBed.resetTestingModule();
+    const host = await CustomerHost.open('/papas-sol', (it) => {
+      it.answers.set('GET /papas-sol/latest', { status: 404, body: null });
+    });
+    expect(host.url).toBe('/papas-sol');
+    expect(host.text).toContain('Escanea el QR de tu pedido');
   });
 
   it('sin ningún pedido pide escanear el QR', async () => {

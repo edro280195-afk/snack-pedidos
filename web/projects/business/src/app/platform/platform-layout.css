@@ -10,7 +10,7 @@ header {
   align-items: center;
   gap: 10px 16px;
   padding: 12px 24px;
-  background: var(--agua);
+  background: var(--fondo-agua);
 }
 
 header > a:first-child {
