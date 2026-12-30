@@ -292,7 +292,7 @@ Cancelar todo el pedido también pide motivo: "Ya no lo quiso", "Tardó mucho", 
 
 ### 4.8 Dinero y corte
 
-**Durante el día:** "Sacar dinero" y "Meter dinero", con motivo de botón: "Pago a proveedor", "Hielo o insumos", "Retiro del dueño", "Cambio" u "Otro". Al meter dinero los motivos son "Cambio", "Lo puso el dueño" u "Otro". "Registrar compra" anota qué llegó y saca de la caja lo que costó, en un solo paso (sección 7).
+**Durante el día:** "Sacar dinero" y "Meter dinero", con motivo de botón: "Pago a proveedor", "Hielo o insumos", "Para ir a comprar", "Retiro del dueño", "Cambio" u "Otro". Los tres primeros preguntan a quién y qué llegó, para que el proveedor y los insumos queden al día (sección 7). Al meter dinero los motivos son "Cambio", "Lo puso el dueño" u "Otro". "Registrar compra" anota qué llegó y saca de la caja lo que costó, en un solo paso (sección 7).
 
 **"Otro" está en todas las listas de motivos.** Al tocarlo se abre un campo para escribirlo con sus palabras, hasta 200 letras. Se guarda con sus palabras y así aparece en el corte. Los saltos de línea, tabuladores y espacios de sobra se quitan solos, igual que en el nombre del cliente: un texto pegado nunca detiene una venta.
 
@@ -556,6 +556,28 @@ Hay dos formas de surtirse, y al agregar un proveedor se elige cuál es:
 - El último precio es el de la unidad de compra; si se compra suelto, el de una pieza, un kilo o un litro.
 - Registrar una compra suma existencias, actualiza el último precio y quita de la lista lo que ya llegó.
 - **Pagada con la caja:** se registra en el Mostrador, en Caja, y crea la salida de efectivo sola, para que el corte cuadre. Pide PIN o contraseña, como cualquier salida.
+
+### Dinero que sale antes de saber qué se compró
+
+Con prisa primero se paga y después se anota. "Sacar dinero" lo permite sin que la caja, los insumos y el proveedor se desfasen:
+
+- Con "Pago a proveedor" o "Hielo o insumos" se toca a quién y se elige: **"Anotar qué llegó"** (ahí mismo; necesita internet), **"Sí, después lo anoto"** o **"Solo fue un pago"**, por ejemplo un adeudo.
+- Con "Para ir a comprar" se toca a dónde van y siempre queda pendiente: al regresar se anota qué se compró y cuánto sobró.
+- Lo pendiente sale en Caja y arriba de Insumos como **"Falta anotar"**, con quién sacó el dinero y cuándo, aunque sea de otro día. El corte lo recuerda antes de contar, pero nunca se detiene por eso.
+- Al anotarlo se suman los insumos y se guarda el último precio, sin volver a sacar el dinero:
+
+| Lo que costó | Qué se elige |
+|---|---|
+| Lo mismo que salió | Nada: queda listo |
+| Menos | "Ya están en la caja" y entra lo que sobró, o "No regresan" |
+| Más | "Salieron de la caja", con PIN, o "Se pagaron aparte" |
+| No se compró nada | Todo regresa a la caja |
+
+- El sobrante entra al día de venta que esté abierto cuando se recibe. Los cortes ya hechos no cambian.
+- **Desde Administración** también se anota qué se compró, pero ahí no se mueve dinero: si sobró, queda "Faltan $13 por regresar" y se recibe en Mostrador, Caja, con el botón "Recibir".
+- El historial de compras dice si algo no regresó o si se completó con otro dinero.
+- Lo que se sacó en modo práctica deja de estar pendiente al tocar "Empezar prueba", y tampoco cuenta en los pagos.
+- Cada proveedor enseña sus pagos: cuánto en los últimos 30 días, cuándo, quién sacó el dinero y si falta anotar algo.
 - **Pagada aparte:** se registra en Administración y no toca la caja.
 
 ---
@@ -782,7 +804,8 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 |---|---|
 | `sales_day` | `label_date`, `sequence`, `opened_at`, `opened_by`, `opened_device_id`, `opened_signed_in`, `opening_cash`, `closed_at`, `closed_by`, `closed_device_id`, `closed_signed_in`, `expected_cash`, `counted_cash`, `expected_card`, `counted_card`, `expected_transfer`, `counted_transfer`, `difference_reason`, `left_for_next`, `is_practice` |
 | `cash_count` | `sales_day_id`, `kind` (`opening`, `closing`), `attempt`, `denomination`, `quantity` |
-| `cash_movement` | `sales_day_id`, `kind` (`in`, `out`), `reason`, `amount`, `staff_member_id`, `device_id`, `signed_in`, `created_at` |
+| `cash_movement` | `sales_day_id`, `kind` (`in`, `out`), `reason`, `amount`, `supplier_id`, `needs_purchase` (salió para comprar y hay que rendir cuentas), `staff_member_id`, `device_id`, `signed_in`, `created_at` |
+| `cash_settlement` | `cash_movement_id`, `purchase_id` (vacío si solo fue un pago), `adjustment_id` (lo que regresó o lo que faltó), `awaits_return` (se anotó en Administración y falta recibir el sobrante), `staff_member_id`, `device_id`, `signed_in`, `created_at`. No se cambia ni se borra |
 | `customer_order` | `sales_day_id`, `folio int`, `folio_letter`, `customer_name`, `status`, `public_token`, `balance`, `revision bigint`, `created_by`, `cancel_reason`, `created_at`, `first_done_at`, `ready_at`, `delivered_at`, `cancelled_at`, `is_practice` |
 | `order_item` | `order_id`, `sort_order`, `product_id`, `category_id`, `product_name`, `photo_id`, `unit_price`, `menu_price`, `source` (`counter`, `customer`), `added_later`, `changed_at`, `previous_summary`, `request_state` (`none`, `pending`, `accepted`, `rejected`), `reject_reason`, `created_at`, `done_at`, `done_changed_at`, `cancelled_at`, `cancel_reason`, `cancel_seen_at` |
 | `order_item_option` | `order_item_id`, `option_item_id`, `sort_order`, `name`, `kind`, `price_delta` |
@@ -861,7 +884,8 @@ Todo cambio de pedido o de caja viaja así:
 |---|---|---|
 | `day.open` | `salesDayId`, `openingCash`, `counts[]`, `offline` | Ya hay un día abierto, la persona no entró en esa tableta, o el plan está suspendido. Lo segundo y lo tercero, solo con internet |
 | `day.close` | `salesDayId`, `countedCash`, `countedCard`, `countedTransfer`, `leftForNext`, `differenceReason`, `counts[]`, `offline` | Hay pedidos sin cerrar, saldos o transferencias por revisar, hay diferencia sin motivo, o la persona no entró en esa tableta y hay internet |
-| `cash.move` | `movementId`, `kind`, `reason`, `amount`, `offline` y, si se pagó una compra, `purchase` | No hay día abierto, el monto no es mayor que cero, se saca más efectivo del que hay (solo con internet), o los precios de la compra no suman el monto |
+| `cash.move` | `movementId`, `kind`, `reason`, `amount`, `offline`, `supplierId` y, si se pagó una compra, `purchase`; si falta anotarla, `needsPurchase` | No hay día abierto, el monto no es mayor que cero, se saca más efectivo del que hay (solo con internet), o los precios de la compra no suman el monto |
+| `cash.settle` | `movementId` de la salida, `purchase` si se compró algo, `adjustment` (`movementId`, `reason`, `amount`) si regresó o faltó dinero, `offline` | Esa salida ya se anotó o no era para comprar, no hay día abierto y hay ajuste, el ajuste no es justo la diferencia, o se saca más efectivo del que hay (solo con internet) |
 | `order.create` | `orderId`, `salesDayId`, `folio`, `folioLetter`, `publicToken`, `customerName`, `items[]`, `payments[]` | No hay productos o no hay día abierto |
 | `order.addItems` | `orderId`, `items[]`, `payments[]` | Está entregado o cancelado |
 | `order.deliver` | `orderId` | No está listo, o hay saldo pendiente o a favor |
@@ -933,8 +957,10 @@ Reglas de aplicación:
 | `POST /api/admin/stock-alerts/{id}/resolve` | "Sí, comprar" (`buy`) o "Después" (`later`) |
 | `PUT /api/admin/recipes/products/{id}`, `/recipes/options/{id}` | Cuánto lleva un producto o una opción |
 | `POST`, `PUT /api/admin/suppliers` | Proveedores: quienes vienen y tiendas a donde se va |
+| `GET /api/admin/suppliers/{id}/payments` | Lo que se le ha pagado a un proveedor, de lo más nuevo a lo más viejo |
 | `PUT`, `DELETE /api/admin/shopping-list/{insumo}` | Lista de compras |
 | `GET`, `POST /api/admin/purchases` | Compras anteriores; registra una pagada aparte |
+| `POST /api/admin/pending-purchases/{movementId}` | Qué se compró con dinero que ya había salido de la caja. No mueve la caja |
 | `/api/admin/staff` | Personas, permisos y PIN |
 | `GET /api/admin/staff/{id}/changes` | Quién le dio o le quitó permisos a esa persona |
 | `GET /api/admin/attendance?week=`; `POST`, `PUT`, `DELETE /api/admin/attendance` | Horas de una semana; el dueño agrega, corrige o quita |
@@ -1255,7 +1281,7 @@ Secciones 3, 4.1, 14 y 16.
 
 ### Fase 2. Reglas y comandos
 Secciones 5 y 12.
-- Dominio completo, los 19 comandos, `snapshot`, `changes`, `ping` y el aviso en vivo a las pantallas del negocio.
+- Dominio completo, los 20 comandos, `snapshot`, `changes`, `ping` y el aviso en vivo a las pantallas del negocio.
 - Casos de prueba en JSON compartidos entre C# y TypeScript.
 
 **Listo cuando:** repetir un lote no cambia nada; dos comandos simultáneos no duplican números; y la fórmula de caja coincide con 20 casos hechos a mano.

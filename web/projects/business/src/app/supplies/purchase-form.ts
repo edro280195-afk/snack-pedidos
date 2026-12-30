@@ -235,6 +235,8 @@ interface Editing {
 })
 export class PurchaseForm {
   readonly shelf = input.required<SupplyShelf>();
+  /** A quién ya se sabe que se le compró. Se puede cambiar. */
+  readonly supplierId = input<string | null>(null);
   readonly button = input.required<string>();
   readonly saving = input(false);
   readonly completed = output<PurchaseDraft>();
@@ -248,7 +250,10 @@ export class PurchaseForm {
 
   /** Si todo lo de la lista se le compra a la misma persona, lo más seguro es que sea ella. */
   protected readonly supplier = linkedSignal<ShelfSupplier | null>(() => {
-    const ids = new Set(this.shelf().shoppingList.map((item) => item.supplierId));
+    const known = this.supplierId();
+    const ids = new Set(
+      known === null ? this.shelf().shoppingList.map((item) => item.supplierId) : [known],
+    );
     return ids.size === 1
       ? (this.shelf().suppliers.find((supplier) => ids.has(supplier.id)) ?? null)
       : null;

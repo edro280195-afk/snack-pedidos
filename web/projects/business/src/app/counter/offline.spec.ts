@@ -126,6 +126,36 @@ describe('Mostrador sin internet, con la app instalada', () => {
     expect(host.shop.state.day).toBeNull();
   });
 
+  it('saca dinero para comprar sin internet y lo anota al volver, sin sacarlo dos veces', async () => {
+    const host = await ShopHost.open({ tablet, state: { day: DAY } });
+    // Usa su PIN una vez con internet, para que la tableta lo conozca.
+    await host.tap('Caja', 'Hacer corte');
+    await host.type(PIN);
+    await host.waitFor(() => host.text.includes('Paso 1'));
+    await host.tap('Atrás', 'Volver a Caja');
+
+    await host.setNetwork('down');
+    await host.tap('Sacar dinero');
+    await host.type('200');
+    await host.tap('Pago a proveedor', 'Seguir con $200', 'Otro');
+    expect(host.isDisabled('Anotar qué llegó')).toBe(true);
+    await host.tap('Sí, después lo anoto');
+    await host.type(PIN);
+    await host.waitFor(() => host.text.includes('Falta anotar'));
+    await host.tap('Anotar');
+    expect(host.isDisabled('Anotar qué compraste')).toBe(true);
+    await host.tap('No se compró nada');
+    expect(host.text).not.toContain('Falta anotar');
+    expect(host.shop.received).toHaveLength(0);
+
+    await host.setNetwork('ok');
+    expect(host.shop.received.map((command) => command.type)).toEqual(['cash.move', 'cash.settle']);
+    expect(host.shop.state.day?.movements?.map(({ kind, amount }) => [kind, amount])).toEqual([
+      ['out', 200],
+      ['in', 200],
+    ]);
+  });
+
   it('avisa antes del corte si otro mostrador lleva rato sin señal', async () => {
     const host = await ShopHost.open({ tablet, state: { day: DAY } });
     host.shop.otherCounters = [

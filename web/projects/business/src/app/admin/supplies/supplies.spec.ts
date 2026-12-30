@@ -2,10 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import {
   AdminCatalog,
+  AdminPendingPurchase,
   AdminSupplier,
   AdminSupplies,
   AdminSupply,
   PurchasePage,
+  SupplierPayments,
 } from '../../api/types';
 import { AppHost, cashier, me, person } from '../../testing/app-host';
 import { measuresOf } from '../../supplies/quantity';
@@ -93,6 +95,7 @@ const CONTENT: AdminSupplies = {
     { supplyId: 'vasos', supplierId: null, quantity: null },
     { supplyId: 'queso', supplierId: 'beto', quantity: 10_000 },
   ],
+  pendingPurchases: [],
 };
 
 const EMPTY: AdminSupplies = {
@@ -103,6 +106,7 @@ const EMPTY: AdminSupplies = {
   alerts: [],
   suppliers: [],
   shoppingList: [],
+  pendingPurchases: [],
 };
 
 const product = (id: string, name: string, optionGroupIds: readonly string[] = []) => ({
@@ -143,6 +147,8 @@ const HISTORY: PurchasePage = {
       person: 'Ana',
       total: 840,
       paidFromDrawer: true,
+      difference: 0,
+      awaitsReturn: false,
       lines: [{ supplyId: 'queso', quantity: 10_000, price: 840 }],
     },
   ],
@@ -497,7 +503,116 @@ describe('Compras', () => {
   });
 });
 
+describe('Dinero que salió de la caja para comprar', () => {
+  const PENDING: AdminPendingPurchase = {
+    movementId: 'salida',
+    supplierId: 'beto',
+    reason: 'Compra a Don Beto',
+    left: 900,
+    isBought: false,
+    person: 'Caro',
+    createdAt: '2026-12-26T18:30:00Z',
+  };
+  const SETTLE = '/api/admin/pending-purchases/salida';
+
+  it('se ve en cualquier parte de Insumos y se anota sin mover la caja', async () => {
+    const app = await open('/proveedores', { ...CONTENT, pendingPurchases: [PENDING] });
+    expect(app.text).toContain('Salieron $900 de la caja');
+    expect(app.text).toContain('Caro, 26 dic, 12:30 p.m.');
+
+    await app.click('Anotar');
+    expect(app.text).not.toContain('No se compró nada');
+    for (const label of ['Anotar qué compraste', 'Queso', 'Siguiente', 'Agregar']) {
+      await app.click(label);
+    }
+
+    await app.click('Compraste $840');
+    expect(app.text).toContain('Sobraron $60');
+    expect(app.text).toContain('Lo que sobró se recibe en Mostrador, Caja');
+    await app.click('Guardar');
+
+    expect(await app.answer('POST', SETTLE)).toMatchObject({
+      purchase: {
+        supplierId: 'beto',
+        lines: [{ supplyId: 'queso', quantity: 10_000, price: 840 }],
+      },
+    });
+    await app.answer('GET', SUPPLIES, {
+      ...CONTENT,
+      pendingPurchases: [{ ...PENDING, left: 60, isBought: true }],
+    });
+    expect(app.text).toContain('Faltan $60 por regresar. Se reciben en Mostrador, Caja.');
+  });
+
+  it('o se dice que solo fue un pago', async () => {
+    const app = await open('/proveedores', { ...CONTENT, pendingPurchases: [PENDING] });
+
+    await app.click('Anotar');
+    await app.click('Solo fue un pago');
+
+    expect(await app.answer('POST', SETTLE)).toEqual({ purchase: null });
+    await app.answer('GET', SUPPLIES, CONTENT);
+    expect(app.text).not.toContain('Falta anotar');
+  });
+
+  it('el historial dice si no regresó lo que sobró o si se puso de otro dinero', async () => {
+    const app = await AppHost.open('/administrar/insumos/compras', OWNER);
+    await app.answer('GET', SUPPLIES, CONTENT);
+    const [bought] = HISTORY.purchases;
+    await app.answer('GET', PURCHASES, {
+      purchases: [
+        { ...bought, id: 'a', difference: 30 },
+        { ...bought, id: 'b', difference: 25, awaitsReturn: true },
+        { ...bought, id: 'c', difference: -20 },
+      ],
+      hasMore: false,
+    });
+
+    expect(app.text).toContain('pagada con la caja, no regresaron $30');
+    expect(app.text).toContain('pagada con la caja, faltan $25 por regresar');
+    expect(app.text).toContain('pagada con la caja, $20 con otro dinero');
+  });
+
+  it('una API sin publicar todavía no rompe la pantalla', async () => {
+    const { pendingPurchases, ...before } = CONTENT;
+    expect(pendingPurchases).toEqual([]);
+    const app = await AppHost.open('/administrar/insumos/proveedores', OWNER);
+    await app.answer('GET', SUPPLIES, before);
+
+    expect(app.text).toContain('Don Beto');
+  });
+});
+
 describe('Proveedores', () => {
+  it('cada uno dice cuánto se le ha pagado, cuándo y quién sacó el dinero', async () => {
+    const app = await open('/proveedores');
+    await app.click('Don Beto');
+    const PAYMENTS = '/api/admin/suppliers/beto/payments';
+    await app.answer('GET', PAYMENTS, {
+      lastMonth: 1350,
+      payments: [
+        { id: 'a', at: '2026-12-26T18:30:00Z', person: 'Ana', amount: 840, kind: 'purchase' },
+        { id: 'b', at: '2026-12-20T18:30:00Z', person: 'Caro', amount: 510, kind: 'pending' },
+      ],
+      hasMore: true,
+    } satisfies SupplierPayments);
+
+    expect(app.text).toContain('Pagos: $1,350 en 30 días');
+    expect(app.text).toContain('Compra, con la caja Ana, 26 dic, 12:30 p.m.');
+    expect(app.text).toContain('$840');
+    expect(app.text).toContain('Falta anotar qué llegó Caro');
+    await app.click('Ver más');
+    await app.answer('GET', `${PAYMENTS}?before=2026-12-20T18:30:00Z`, {
+      lastMonth: 1350,
+      payments: [
+        { id: 'c', at: '2026-10-01T18:30:00Z', person: 'Ana', amount: 75, kind: 'purchase_aside' },
+      ],
+      hasMore: false,
+    } satisfies SupplierPayments);
+    expect(app.text).toContain('Compra, pagada aparte');
+    expect(app.text).not.toContain('Ver más');
+  });
+
   it('guarda a quién se le compra, qué días viene y qué vende', async () => {
     const app = await open('/proveedores');
     expect(app.text).toContain('Viene todos los días. 899 123 4567');

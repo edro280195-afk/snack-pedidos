@@ -98,6 +98,11 @@ export class ClosingPage {
     () => this.waitingOrders() > 0 || this.transfers().length > 0,
   );
 
+  /** Solo se recuerda: una compra sin anotar no detiene el corte. */
+  protected readonly pendingPurchases = computed(
+    () => this.shop.state()?.pendingPurchases.length ?? 0,
+  );
+
   /** Sin internet no se sabe qué vendieron los demás: el corte saldría incompleto. */
   protected readonly waitsForInternet = computed(
     () => !this.shop.online() && this.shop.otherCounters().length > 0,

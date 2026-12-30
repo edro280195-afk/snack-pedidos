@@ -210,7 +210,9 @@
     "day": null,
     "lastDay": null,
     "orders": [],
-    "stockAlerts": []
+    "stockAlerts": [],
+    "suppliers": [{ "id": "@beto", "name": "Don Beto", "kind": "visits" }],
+    "pendingPurchases": []
   },
   "setups": {
     "day": [

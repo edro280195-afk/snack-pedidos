@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { formatMoney, Icon, Sheet } from 'shared';
 import { AdminSupplier, AdminSupply, ShoppingItem } from '../../api/types';
 import { Session } from '../../session/session';
@@ -176,7 +169,6 @@ type Open =
 export class BuyingPage {
   private readonly notices = inject(Notices);
   private readonly business = inject(Session).business();
-  private readonly history = viewChild(PurchaseHistory);
   protected readonly store = inject(SuppliesStore);
   protected readonly action = new Action();
   protected readonly open = signal<Open | null>(null);
@@ -242,7 +234,6 @@ export class BuyingPage {
     if (await this.action.run(() => this.store.savePurchase(lines, supplier?.id ?? null))) {
       this.open.set(null);
       this.notices.show(`Compra guardada: ${formatMoney(total)}`);
-      void this.history()?.reload();
     }
   }
 

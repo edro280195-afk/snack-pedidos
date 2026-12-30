@@ -1,13 +1,15 @@
 using Microsoft.EntityFrameworkCore;
+using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Configuration;
+using SnackPedidos.Domain.Sales;
 using SnackPedidos.Domain.Supplies;
 using SnackPedidos.Infrastructure.Persistence;
 
 namespace SnackPedidos.Api.Supplies;
 
 /// <summary>Proveedores, lista de compras y compras que no salieron de la caja.</summary>
-public sealed class BuyingService(AppDbContext db, StockEditor editor)
+public sealed class BuyingService(AppDbContext db, StockEditor editor, CurrentAccess access)
 {
     private const string SupplierMissing = "No encontramos a ese proveedor";
     private const string SupplyMissing = "No encontramos ese insumo";
@@ -114,6 +116,51 @@ public sealed class BuyingService(AppDbContext db, StockEditor editor)
                 }
 
                 edit.Restocked.UnionWith(request.Lines.Select(line => line.SupplyId));
+                return Results.NoContent();
+            },
+            cancellationToken);
+
+    /// <summary>
+    /// Qué se compró con dinero que ya había salido de la caja. Aquí no se mueve dinero: lo que sobró se recibe en el
+    /// mostrador, y si costó más, el resto se pagó aparte.
+    /// </summary>
+    public Task<IResult> SettleAsync(Guid movementId, PurchaseRequest? request, CancellationToken cancellationToken) =>
+        editor.SaveAsync(
+            async (edit, token) =>
+            {
+                if (request is not null && await db.Set<Purchase>().AnyAsync(
+                    purchase => purchase.Id == request.PurchaseId && purchase.CashMovementId == movementId, token))
+                {
+                    return Results.NoContent();
+                }
+
+                if (await PendingCash.FindAsync(db, movementId, token) is not { IsBought: false } pending)
+                {
+                    return Problems.Conflict(Rejections.PurchaseNotPending.Code, Rejections.PurchaseNotPending.Reason);
+                }
+
+                if (request is not null)
+                {
+                    var problem = await PurchaseBook.AddAsync(db, request, movementId, edit.StaffMemberId, edit.At, token)
+                        ?? (MoneyRules.IsPositive(request.Total) ? null : Rejections.AmountInvalid);
+                    if (problem is not null)
+                    {
+                        return Problems.Invalid(problem.Reason, problem.Code);
+                    }
+
+                    edit.Restocked.UnionWith(request.Lines.Select(line => line.SupplyId));
+                }
+
+                db.Add(new CashSettlement
+                {
+                    CashMovementId = movementId,
+                    PurchaseId = request?.PurchaseId,
+                    AwaitsReturn = request is not null && request.Total < pending.Left,
+                    StaffMemberId = edit.StaffMemberId,
+                    DeviceId = access.Device?.Id,
+                    SignedIn = true,
+                    CreatedAt = edit.At,
+                });
                 return Results.NoContent();
             },
             cancellationToken);

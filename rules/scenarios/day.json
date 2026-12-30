@@ -692,6 +692,276 @@
   },
 
   {
+    "name": "El dinero que salió para comprar queda pendiente hasta que se anota",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:10:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m1",
+          "kind": "out",
+          "reason": "Pago a Don Beto",
+          "amount": 100,
+          "supplierId": "@beto",
+          "needsPurchase": true
+        }
+      },
+      {
+        "at": "20:11:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m2",
+          "kind": "out",
+          "reason": "Hielo o insumos",
+          "amount": 50,
+          "needsPurchase": true
+        }
+      },
+      {
+        "at": "20:12:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m3",
+          "kind": "out",
+          "reason": "Pago a Don Beto",
+          "amount": 30,
+          "supplierId": "@beto"
+        }
+      },
+      {
+        "at": "20:13:00",
+        "type": "cash.settle",
+        "payload": {
+          "movementId": "@m3"
+        },
+        "expect": "purchase_not_pending"
+      },
+      {
+        "at": "20:14:00",
+        "type": "cash.settle",
+        "payload": {
+          "movementId": "@m2"
+        }
+      },
+      {
+        "at": "20:15:00",
+        "type": "cash.settle",
+        "payload": {
+          "movementId": "@m2"
+        },
+        "expect": "purchase_not_pending"
+      }
+    ],
+    "then": {
+      "day": {
+        "movements": [
+          {
+            "id": "@m1"
+          },
+          {
+            "id": "@m2"
+          },
+          {
+            "id": "@m3"
+          }
+        ]
+      },
+      "pendingPurchases": [
+        {
+          "movementId": "@m1",
+          "supplierId": "@beto",
+          "reason": "Pago a Don Beto",
+          "left": 100,
+          "isBought": false,
+          "staffMemberId": "@cashier",
+          "createdAt": "20:10:00"
+        }
+      ]
+    }
+  },
+
+  {
+    "name": "Si no se compró nada, todo regresa a la caja",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:10:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m1",
+          "kind": "out",
+          "reason": "Compra en City Club",
+          "amount": 300.5,
+          "needsPurchase": true
+        }
+      },
+      {
+        "at": "20:11:00",
+        "type": "cash.settle",
+        "payload": {
+          "movementId": "@m1",
+          "adjustment": {
+            "movementId": "@m2",
+            "reason": "Sobrante",
+            "amount": 300
+          }
+        },
+        "expect": "amount_invalid"
+      },
+      {
+        "at": "20:12:00",
+        "type": "cash.settle",
+        "payload": {
+          "movementId": "@m1",
+          "adjustment": {
+            "movementId": "@m2",
+            "reason": " ",
+            "amount": 300.5
+          }
+        },
+        "expect": "reason_missing"
+      },
+      {
+        "at": "20:13:00",
+        "type": "cash.settle",
+        "from": "kitchen",
+        "payload": {
+          "movementId": "@m1",
+          "adjustment": {
+            "movementId": "@m2",
+            "reason": "Sobrante",
+            "amount": 300.5
+          }
+        },
+        "expect": "wrong_device"
+      },
+      {
+        "at": "20:14:00",
+        "type": "cash.settle",
+        "payload": {
+          "movementId": "@m1",
+          "adjustment": {
+            "movementId": "@m2",
+            "reason": "Sobrante",
+            "amount": 300.5
+          }
+        }
+      },
+      {
+        "at": "20:15:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m3",
+          "kind": "out",
+          "reason": "Retiro del dueño",
+          "amount": 500
+        }
+      }
+    ],
+    "then": {
+      "day": {
+        "movements": [
+          {
+            "id": "@m1",
+            "kind": "out",
+            "amount": 300.5
+          },
+          {
+            "id": "@m2",
+            "kind": "in",
+            "reason": "Sobrante",
+            "amount": 300.5,
+            "staffMemberId": "@cashier",
+            "createdAt": "20:14:00"
+          },
+          {
+            "id": "@m3",
+            "kind": "out",
+            "amount": 500
+          }
+        ]
+      },
+      "pendingPurchases": []
+    }
+  },
+
+  {
+    "name": "Lo que falta anotar no detiene el corte, y lo que sobró entra al día siguiente",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:10:00",
+        "type": "cash.move",
+        "payload": {
+          "movementId": "@m1",
+          "kind": "out",
+          "reason": "Compra en City Club",
+          "amount": 200,
+          "needsPurchase": true
+        }
+      },
+      {
+        "at": "21:00:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 300,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 300
+        }
+      },
+      {
+        "at": "21:01:00",
+        "type": "cash.settle",
+        "payload": {
+          "movementId": "@m1",
+          "adjustment": {
+            "movementId": "@m2",
+            "reason": "Sobrante",
+            "amount": 200
+          }
+        },
+        "expect": "day_not_open"
+      },
+      {
+        "at": "21:02:00",
+        "type": "day.open",
+        "payload": {
+          "salesDayId": "@day2",
+          "openingCash": 300
+        }
+      },
+      {
+        "at": "21:03:00",
+        "type": "cash.settle",
+        "payload": {
+          "movementId": "@m1",
+          "adjustment": {
+            "movementId": "@m2",
+            "reason": "Sobrante",
+            "amount": 200
+          }
+        }
+      }
+    ],
+    "then": {
+      "day": {
+        "id": "@day2",
+        "movements": [
+          {
+            "id": "@m2",
+            "kind": "in",
+            "amount": 200
+          }
+        ]
+      },
+      "pendingPurchases": []
+    }
+  },
+
+  {
     "name": "No se saca más dinero del que hay en la caja",
     "setup": ["day", "order"],
     "steps": [

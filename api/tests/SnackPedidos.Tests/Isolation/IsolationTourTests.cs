@@ -49,6 +49,10 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
 
         public required Guid SupplyId { get; init; }
         public required Guid SupplierId { get; init; }
+
+        /// <summary>Dinero que salió de la caja de B y del que faltan cuentas.</summary>
+        public required Guid PendingId { get; init; }
+
         public required Guid AlertId { get; init; }
         public required Guid AttendanceId { get; init; }
         public required Guid ShiftId { get; init; }
@@ -244,6 +248,9 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["POST /api/admin/suppliers"] = b => Rejected("/api/admin/suppliers", new SaveSupplierRequest("Intruso", [1], [b.SupplyId])),
         ["PUT /api/admin/suppliers/{id:guid}"] = b =>
             Rejected($"/api/admin/suppliers/{b.SupplierId}", new SaveSupplierRequest("Robado", [], [])),
+        ["GET /api/admin/suppliers/{id:guid}/payments"] = b => Rejected($"/api/admin/suppliers/{b.SupplierId}/payments"),
+        ["POST /api/admin/pending-purchases/{movementId:guid}"] = b =>
+            Rejected($"/api/admin/pending-purchases/{b.PendingId}", new SettlePurchaseRequest()),
         ["PUT /api/admin/shopping-list/{supplyId:guid}"] = b =>
             Rejected($"/api/admin/shopping-list/{b.SupplyId}", new ShoppingRequest(1, b.SupplierId)),
         ["DELETE /api/admin/shopping-list/{supplyId:guid}"] = b => Rejected($"/api/admin/shopping-list/{b.SupplyId}"),
@@ -319,6 +326,9 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         var add = TestTablet.Command(theirs.CashierId, "payment.add", new { orderId, paymentId, kind = "payment", method = "transfer", amount = 20 });
         await theirs.Counter.SendAsync(add);
         await theirs.Counter.ApplyAsync(theirs.CashierId, "cash.move", new { movementId, kind = "out", reason = "Hielo", amount = 10 });
+        var pendingId = Guid.CreateVersion7();
+        await theirs.Counter.ApplyAsync(
+            theirs.CashierId, "cash.move", new { movementId = pendingId, kind = "out", reason = "Compra", amount = 5, needsPurchase = true });
         await theirs.Counter.ApplyAsync(theirs.CashierId, "attendance.mark", new { attendanceId, kind = "in" });
 
         using var mine = await TestStore.CreateAsync(api, open: false, name: "Tienda A");
@@ -328,6 +338,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             ["day.open"] = new { salesDayId = theirs.DayId, openingCash = 0 },
             ["day.close"] = new { salesDayId = theirs.DayId, countedCash = 0, countedCard = 0, countedTransfer = 0, leftForNext = 0, differenceReason = "Robo" },
             ["cash.move"] = new { movementId, kind = "out", reason = "Robo", amount = 100 },
+            ["cash.settle"] = new { movementId = pendingId },
             ["order.create"] = theirs.NewOrder(orderId, 9, itemId),
             ["order.addItems"] = new { orderId, items },
             ["order.deliver"] = new { orderId },
@@ -370,6 +381,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         before = await DumpAsync(theirs.Shop.BusinessId);
         Assert.Equal("supply_not_found", await BuyAsync(supplyId, null));
         Assert.Equal("supplier_not_found", await BuyAsync(cups.Id, supplierId));
+        Assert.Equal("supplier_not_found", await mine.Counter.TryAsync(
+            mine.CashierId, "cash.move", new { movementId = Guid.CreateVersion7(), kind = "out", reason = "Pago", amount = 1, supplierId, needsPurchase = true }));
 
         // Ni siquiera el identificador de un comando ajeno regresa lo que se guardó para el otro negocio.
         var reused = Assert.Single((await mine.Counter.SendAsync(add with { StaffMemberId = mine.CashierId })).Results);
@@ -446,6 +459,16 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         var photo = new Photo { Status = PhotoStatus.Ready, DominantColor = Mark, CreatedAt = DateTimeOffset.UtcNow };
         await store.EditAsync(db => Task.FromResult(db.Add(photo)));
         var (supplyId, supplierId, alertId) = await AddSuppliesAsync(store);
+        var pendingId = Guid.CreateVersion7();
+        await store.Counter.ApplyAsync(store.CashierId, "cash.move", new
+        {
+            movementId = pendingId,
+            kind = "out",
+            reason = $"{Mark} compra",
+            amount = 5,
+            supplierId,
+            needsPurchase = true,
+        });
         var (attendanceId, shiftId) = await AddSchedulesAsync(store);
         var (shop, owner) = (store.Shop, store.Owner);
         var (cashierId, username, _) = await api.HireAsync(owner, StaffRole.Cashier, ApiHost.Pin, $"{Mark} caja");
@@ -469,6 +492,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             Subscription = phone.Push.Request,
             SupplyId = supplyId,
             SupplierId = supplierId,
+            PendingId = pendingId,
             AlertId = alertId,
             AttendanceId = attendanceId,
             ShiftId = shiftId,

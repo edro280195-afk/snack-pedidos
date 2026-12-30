@@ -13,7 +13,7 @@ public sealed record CommandDefinition(
     IReadOnlyList<DeviceRole> Devices,
     Func<CommandScope, JsonElement, CancellationToken, Task<Rejection?>> ApplyAsync);
 
-/// <summary>Los 19 cambios que existen. No hay otra forma de modificar un pedido o la caja.</summary>
+/// <summary>Los 20 cambios que existen. No hay otra forma de modificar un pedido o la caja.</summary>
 public static class CommandCatalog
 {
     private static readonly DeviceRole[] Counter = [DeviceRole.Counter];
@@ -25,6 +25,7 @@ public static class CommandCatalog
         Define<DayOpenPayload>("day.open", Permission.RunSalesDay, Counter, DayCommands.OpenAsync),
         Define<DayClosePayload>("day.close", Permission.RunSalesDay, Counter, DayCommands.CloseAsync),
         Define<CashMovePayload>("cash.move", Permission.MoveCash, Counter, DayCommands.MoveCashAsync),
+        Define<CashSettlePayload>("cash.settle", Permission.MoveCash, Counter, DayCommands.SettleCashAsync),
         Define<OrderCreatePayload>("order.create", Permission.Sell, Counter, OrderCommands.CreateAsync),
         Define<OrderAddItemsPayload>("order.addItems", Permission.EditOrders, Counter, OrderCommands.AddItemsAsync),
         Define<OrderPayload>("order.deliver", Permission.Sell, Counter, OrderCommands.DeliverAsync),

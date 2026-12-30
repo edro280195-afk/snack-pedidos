@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
+using SnackPedidos.Domain.Supplies;
 
 namespace SnackPedidos.Infrastructure.Persistence.Model;
 
@@ -37,7 +38,31 @@ internal static class SalesModel
             movement.BelongsTo<SalesDay>(nameof(CashMovement.SalesDayId));
             movement.BelongsTo<StaffMember>(nameof(CashMovement.StaffMemberId));
             movement.BelongsTo<Device>(nameof(CashMovement.DeviceId));
-            movement.ToTable(table => table.HasCheckConstraint("ck_cash_movement_amount_positive", "amount > 0"));
+            movement.BelongsTo<Supplier>(nameof(CashMovement.SupplierId));
+
+            // Las que salieron para comprar son pocas, y se buscan cada vez que un mostrador pide el estado.
+            movement.HasIndex(entity => entity.BusinessId, "ix_cash_movement_needs_purchase")
+                .HasDatabaseName("ix_cash_movement_needs_purchase")
+                .HasFilter("needs_purchase");
+            movement.ToTable(table =>
+            {
+                table.HasCheckConstraint("ck_cash_movement_amount_positive", "amount > 0");
+                table.HasCheckConstraint("ck_cash_movement_only_out_buys", "kind = 'out' OR (supplier_id IS NULL AND NOT needs_purchase)");
+            });
+        });
+
+        modelBuilder.Entity<CashSettlement>(settlement =>
+        {
+            settlement.BelongsTo<CashMovement>(nameof(CashSettlement.CashMovementId));
+            settlement.BelongsTo<CashMovement>(nameof(CashSettlement.AdjustmentId));
+            settlement.BelongsTo<Purchase>(nameof(CashSettlement.PurchaseId));
+            settlement.BelongsTo<StaffMember>(nameof(CashSettlement.StaffMemberId));
+            settlement.BelongsTo<Device>(nameof(CashSettlement.DeviceId));
+
+            // Cada salida se anota una sola vez, y su sobrante se recibe una sola vez.
+            settlement.HasIndex(entity => new { entity.BusinessId, entity.CashMovementId, entity.AwaitsReturn }).IsUnique();
+            settlement.ToTable(table => table.HasCheckConstraint(
+                "ck_cash_settlement_only_purchases_wait", "NOT awaits_return OR (purchase_id IS NOT NULL AND adjustment_id IS NULL)"));
         });
 
         modelBuilder.Entity<CustomerOrder>(order =>

@@ -61,6 +61,16 @@
         <span>{{ names }} sin conexión. Puede tener ventas sin enviar.</span>
       </div>
     }
+    @if (pendingPurchases(); as count) {
+      <div class="blocker">
+        <al-icon name="box" [size]="28" />
+        <span
+          >{{ count === 1 ? 'Falta anotar 1 compra' : 'Faltan ' + count + ' compras por anotar' }}.
+          Si ya regresó el cambio, anótalo antes de contar.</span
+        >
+        <a class="button" routerLink="/mostrador/caja">Ver en Caja</a>
+      </div>
+    }
     @if (countedCash() > 0) {
       <p class="soft">Lo que contaste sigue aquí.</p>
     }

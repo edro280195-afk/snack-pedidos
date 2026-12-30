@@ -8,7 +8,7 @@ archivos comprueban que los dos lleguen al mismo resultado: cada caso corre en a
 | `shop.json`        | La tienda de ejemplo: personas, menú y los puntos de partida (`setups`) |
 | `scenarios/*.json` | Cambios paso a paso y cómo debe quedar todo                             |
 | `cash.json`        | La fórmula del corte, con la cuenta hecha a mano                        |
-| `commands.json`    | Los 19 comandos: qué permiso piden y desde qué pantallas                |
+| `commands.json`    | Los 20 comandos: qué permiso piden y desde qué pantallas                |
 | `rejections.json`  | El texto de cada motivo de rechazo                                      |
 | `offline.json`     | Lo que cada pantalla permite a quien puso su PIN sin internet           |
 | `options.json`     | Cómo se lee cada opción: "Chile" en Quitar es "Sin chile"               |

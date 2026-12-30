@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230154717_MenuCostAndStores";
+    public override string LastMigrationId => "20261230165715_SupplierPayments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1262,6 +1262,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("kind");
 
+                b.Property<bool>("NeedsPurchase")
+                    .HasColumnType("boolean")
+                    .HasColumnName("needs_purchase");
+
                 b.Property<string>("Reason")
                     .IsRequired()
                     .HasColumnType("text")
@@ -1279,6 +1283,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("staff_member_id");
 
+                b.Property<Guid?>("SupplierId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("supplier_id");
+
                 b.HasKey("Id")
                     .HasName("pk_cash_movement");
 
@@ -1294,11 +1302,88 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("BusinessId", "StaffMemberId")
                     .HasDatabaseName("ix_cash_movement_business_id_staff_member_id");
 
+                b.HasIndex("BusinessId", "SupplierId")
+                    .HasDatabaseName("ix_cash_movement_business_id_supplier_id");
+
+                b.HasIndex(new[] { "BusinessId" }, "ix_cash_movement_needs_purchase")
+                    .HasDatabaseName("ix_cash_movement_needs_purchase")
+                    .HasFilter("needs_purchase");
+
                 b.ToTable("cash_movement", t =>
                     {
                         t.HasCheckConstraint("ck_cash_movement_amount_positive", "amount > 0");
 
                         t.HasCheckConstraint("ck_cash_movement_kind", "kind IN ('in', 'out')");
+
+                        t.HasCheckConstraint("ck_cash_movement_only_out_buys", "kind = 'out' OR (supplier_id IS NULL AND NOT needs_purchase)");
+                    });
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Sales.CashSettlement", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid?>("AdjustmentId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("adjustment_id");
+
+                b.Property<bool>("AwaitsReturn")
+                    .HasColumnType("boolean")
+                    .HasColumnName("awaits_return");
+
+                b.Property<Guid>("BusinessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("business_id");
+
+                b.Property<Guid>("CashMovementId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("cash_movement_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("DeviceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("device_id");
+
+                b.Property<Guid?>("PurchaseId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("purchase_id");
+
+                b.Property<bool>("SignedIn")
+                    .HasColumnType("boolean")
+                    .HasColumnName("signed_in");
+
+                b.Property<Guid>("StaffMemberId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("staff_member_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_cash_settlement");
+
+                b.HasIndex("BusinessId", "AdjustmentId")
+                    .HasDatabaseName("ix_cash_settlement_business_id_adjustment_id");
+
+                b.HasIndex("BusinessId", "DeviceId")
+                    .HasDatabaseName("ix_cash_settlement_business_id_device_id");
+
+                b.HasIndex("BusinessId", "PurchaseId")
+                    .HasDatabaseName("ix_cash_settlement_business_id_purchase_id");
+
+                b.HasIndex("BusinessId", "StaffMemberId")
+                    .HasDatabaseName("ix_cash_settlement_business_id_staff_member_id");
+
+                b.HasIndex("BusinessId", "CashMovementId", "AwaitsReturn")
+                    .IsUnique()
+                    .HasDatabaseName("ix_cash_settlement_business_id_cash_movement_id_awaits_return");
+
+                b.ToTable("cash_settlement", t =>
+                    {
+                        t.HasCheckConstraint("ck_cash_settlement_only_purchases_wait", "NOT awaits_return OR (purchase_id IS NOT NULL AND adjustment_id IS NULL)");
                     });
             });
 
@@ -3098,6 +3183,60 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_cash_movement_staff_member_business_id_staff_member_id");
+
+                b.HasOne("SnackPedidos.Domain.Supplies.Supplier", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "SupplierId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_cash_movement_supplier_business_id_supplier_id");
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Sales.CashSettlement", b =>
+            {
+                b.HasOne("SnackPedidos.Domain.Platform.Business", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_cash_settlement_business_business_id");
+
+                b.HasOne("SnackPedidos.Domain.Sales.CashMovement", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "AdjustmentId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_cash_settlement_cash_movement_business_id_adjustment_id");
+
+                b.HasOne("SnackPedidos.Domain.Sales.CashMovement", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "CashMovementId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_cash_settlement_cash_movement_business_id_cash_movement_id");
+
+                b.HasOne("SnackPedidos.Domain.Platform.Device", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "DeviceId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_cash_settlement_device_business_id_device_id");
+
+                b.HasOne("SnackPedidos.Domain.Supplies.Purchase", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "PurchaseId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_cash_settlement_purchase_business_id_purchase_id");
+
+                b.HasOne("SnackPedidos.Domain.Platform.StaffMember", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "StaffMemberId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_cash_settlement_staff_member_business_id_staff_member_id");
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Sales.CustomerOrder", b =>

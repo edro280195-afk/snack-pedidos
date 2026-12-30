@@ -6,6 +6,7 @@
     "devices": ["counter"]
   },
   { "type": "cash.move", "permission": "move_cash", "devices": ["counter"] },
+  { "type": "cash.settle", "permission": "move_cash", "devices": ["counter"] },
   { "type": "order.create", "permission": "sell", "devices": ["counter"] },
   {
     "type": "order.addItems",

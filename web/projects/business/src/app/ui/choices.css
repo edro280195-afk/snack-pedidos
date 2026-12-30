@@ -1,0 +1,25 @@
+/* Botones grandes con una explicación corta debajo: cada uno termina el paso. */
+.choices {
+  display: grid;
+  gap: 14px;
+}
+
+.choices button {
+  display: grid;
+  gap: 2px;
+  min-height: 76px;
+  padding: 12px 20px;
+  border-radius: var(--radius-m);
+  font-size: 17px;
+  text-align: left;
+}
+
+.choices strong {
+  font-size: 20px;
+}
+
+@media (min-width: 700px) {
+  .choices.across {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+}

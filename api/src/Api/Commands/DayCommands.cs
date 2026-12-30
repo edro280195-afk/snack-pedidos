@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Supplies;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
+using SnackPedidos.Domain.Supplies;
 
 namespace SnackPedidos.Api.Commands;
 
@@ -174,7 +175,9 @@ internal static class DayCommands
 
     public static async Task<Rejection?> MoveCashAsync(CommandScope scope, CashMovePayload payload, CancellationToken cancellationToken)
     {
-        if (payload.MovementId == Guid.Empty || !CommandText.TryClean(payload.Reason, CommandText.MaxReason, out var reason))
+        if (payload.MovementId == Guid.Empty || !CommandText.TryClean(payload.Reason, CommandText.MaxReason, out var reason)
+            || (payload.Kind != CashMovementKind.Out && (payload.SupplierId is not null || payload.NeedsPurchase))
+            || payload is { NeedsPurchase: true, Purchase: not null })
         {
             return Rejections.InvalidPayload;
         }
@@ -201,19 +204,66 @@ internal static class DayCommands
             return Rejections.NotEnoughCash;
         }
 
+        // Los proveedores no se borran: aunque ya no le compren, el pago fue a él.
+        var supplierId = payload.SupplierId ?? payload.Purchase?.SupplierId;
+        if (payload.SupplierId is { } paid && !await scope.Db.Set<Supplier>().AnyAsync(supplier => supplier.Id == paid, cancellationToken))
+        {
+            return Rejections.SupplierNotFound;
+        }
+
         if (payload.Purchase is { } purchase && await AddPurchaseAsync(scope, payload, purchase, cancellationToken) is { } problem)
         {
             return problem;
         }
 
         var actor = await scope.GetActorAsync(cancellationToken);
-        scope.Db.Add(new CashMovement
+        AddMovement(scope, actor, day.Id, payload.MovementId, payload.Kind, reason, payload.Amount, supplierId, payload.NeedsPurchase);
+        return null;
+    }
+
+    /// <summary>
+    /// Se anota qué se compró con dinero que ya había salido. La salida no se toca: si sobró o faltó, es otro movimiento del
+    /// día que esté abierto ahora.
+    /// </summary>
+    public static async Task<Rejection?> SettleCashAsync(CommandScope scope, CashSettlePayload payload, CancellationToken cancellationToken)
+    {
+        var (movementId, purchase, adjustment, offline) = payload;
+        if (movementId == Guid.Empty || adjustment?.MovementId == Guid.Empty || (purchase is not null && purchase.Lines.Any(line => line is null)))
         {
-            Id = payload.MovementId,
-            SalesDayId = day.Id,
-            Kind = payload.Kind,
-            Reason = reason,
-            Amount = payload.Amount,
+            return Rejections.InvalidPayload;
+        }
+
+        if (await PendingCash.FindAsync(scope.Db, movementId, cancellationToken) is not { } pending)
+        {
+            return Rejections.PurchaseNotPending;
+        }
+
+        if (purchase is not null && (pending.IsBought || !MoneyRules.IsPositive(purchase.Total)))
+        {
+            return pending.IsBought ? Rejections.PurchaseNotPending : Rejections.AmountInvalid;
+        }
+
+        var actor = await scope.GetActorAsync(cancellationToken);
+        if (adjustment is not null
+            && await AddAdjustmentAsync(scope, actor, adjustment, pending.Left - (purchase?.Total ?? 0), offline, cancellationToken) is { } problem)
+        {
+            return problem;
+        }
+
+        if (purchase is not null)
+        {
+            scope.Restocked = [.. purchase.Lines.Select(line => line.SupplyId)];
+            if (await PurchaseBook.AddAsync(scope.Db, purchase, movementId, scope.Person.Id, scope.At, cancellationToken) is { } rejection)
+            {
+                return rejection;
+            }
+        }
+
+        scope.Db.Add(new CashSettlement
+        {
+            CashMovementId = movementId,
+            PurchaseId = purchase?.PurchaseId,
+            AdjustmentId = adjustment?.MovementId,
             StaffMemberId = actor.StaffMemberId,
             DeviceId = actor.DeviceId,
             SignedIn = actor.SignedIn,
@@ -221,6 +271,64 @@ internal static class DayCommands
         });
         return null;
     }
+
+    /// <param name="left">Lo que sobró. En negativo, lo que faltó.</param>
+    private static async Task<Rejection?> AddAdjustmentAsync(
+        CommandScope scope, Actor actor, CashAdjustment adjustment, decimal left, bool offline, CancellationToken cancellationToken)
+    {
+        if (!CommandText.TryClean(adjustment.Reason, CommandText.MaxReason, out var reason))
+        {
+            return Rejections.InvalidPayload;
+        }
+
+        if (left == 0 || adjustment.Amount != Math.Abs(left))
+        {
+            return Rejections.AmountInvalid;
+        }
+
+        if (reason is null)
+        {
+            return Rejections.ReasonMissing;
+        }
+
+        if (await scope.FindOpenDayAsync(cancellationToken) is not { } day)
+        {
+            return Rejections.DayNotOpen;
+        }
+
+        if (left < 0 && !offline && adjustment.Amount > (await ReadExpectedAsync(scope, day, cancellationToken)).Cash)
+        {
+            return Rejections.NotEnoughCash;
+        }
+
+        AddMovement(scope, actor, day.Id, adjustment.MovementId, left > 0 ? CashMovementKind.In : CashMovementKind.Out, reason, adjustment.Amount);
+        return null;
+    }
+
+    private static void AddMovement(
+        CommandScope scope,
+        Actor actor,
+        Guid salesDayId,
+        Guid movementId,
+        CashMovementKind kind,
+        string reason,
+        decimal amount,
+        Guid? supplierId = null,
+        bool needsPurchase = false) =>
+        scope.Db.Add(new CashMovement
+        {
+            Id = movementId,
+            SalesDayId = salesDayId,
+            Kind = kind,
+            Reason = reason,
+            Amount = amount,
+            SupplierId = supplierId,
+            NeedsPurchase = needsPurchase,
+            StaffMemberId = actor.StaffMemberId,
+            DeviceId = actor.DeviceId,
+            SignedIn = actor.SignedIn,
+            CreatedAt = scope.At,
+        });
 
     private static async Task<DayTotals> ReadExpectedAsync(CommandScope scope, SalesDay day, CancellationToken cancellationToken)
     {

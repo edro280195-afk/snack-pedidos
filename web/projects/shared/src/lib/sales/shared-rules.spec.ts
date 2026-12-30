@@ -55,7 +55,7 @@ describe('Reglas que la API calcula igual', () => {
     expect(OFFLINE_PERMISSIONS).toEqual(offline);
   });
 
-  it('los 19 comandos piden lo mismo', () => {
+  it('los 20 comandos piden lo mismo', () => {
     const rules = Object.entries(COMMAND_RULES).map(([type, rule]) => ({ type, ...rule }));
     expect(rules).toEqual(commands);
   });

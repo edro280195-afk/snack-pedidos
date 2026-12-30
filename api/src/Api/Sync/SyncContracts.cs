@@ -4,6 +4,7 @@ using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
+using SnackPedidos.Domain.Supplies;
 
 namespace SnackPedidos.Api.Sync;
 
@@ -27,6 +28,8 @@ public sealed record LivePass(string Token);
 /// y el menú si cambió. Lo que ese equipo no debe ver llega vacío.
 /// </summary>
 /// <param name="StockAlerts">Los insumos que se están acabando y nadie ha contestado. Siempre van todos.</param>
+/// <param name="Suppliers">A quién se le puede pagar. Vacío fuera del mostrador, igual que lo que falta anotar.</param>
+/// <param name="PendingPurchases">Dinero que salió para comprar y nadie ha dicho en qué se gastó, aunque sea de otro día.</param>
 public sealed record DeviceState(
     DateTimeOffset ServerTime,
     long Revision,
@@ -36,7 +39,9 @@ public sealed record DeviceState(
     DayView? Day,
     ClosedDayView? LastDay,
     IReadOnlyList<OrderView> Orders,
-    IReadOnlyList<StockAlertView> StockAlerts);
+    IReadOnlyList<StockAlertView> StockAlerts,
+    IReadOnlyList<SupplierView> Suppliers,
+    IReadOnlyList<PendingPurchaseView> PendingPurchases);
 
 /// <param name="PhotosUrl">Carpeta de sus fotos. Cada una es "(carpeta)/(photoId)-320.webp", también en 160 y 640.</param>
 public sealed record BusinessView(
@@ -89,6 +94,13 @@ public sealed record DayView(
 
 public sealed record CashMovementView(
     Guid Id, CashMovementKind Kind, string Reason, decimal Amount, Guid StaffMemberId, DateTimeOffset CreatedAt);
+
+public sealed record SupplierView(Guid Id, string Name, SupplierKind Kind);
+
+/// <param name="Left">Lo que falta explicar o, si ya se anotó la compra, lo que falta regresar.</param>
+/// <param name="IsBought">Ya se sabe qué se compró: solo falta recibir lo que sobró.</param>
+public sealed record PendingPurchaseView(
+    Guid MovementId, Guid? SupplierId, string Reason, decimal Left, bool IsBought, Guid StaffMemberId, DateTimeOffset CreatedAt);
 
 /// <param name="Totals">Solo para quien puede ver la diferencia del corte.</param>
 public sealed record ClosedDayView(

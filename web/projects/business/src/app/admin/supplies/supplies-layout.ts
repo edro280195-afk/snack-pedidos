@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { PageHeader } from '../../ui/page-header';
+import { PendingPurchases } from './pending-purchases';
 import { SuppliesStore } from './supplies-store';
 
 @Component({
   selector: 'app-supplies-layout',
-  imports: [PageHeader, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [PageHeader, PendingPurchases, RouterLink, RouterLinkActive, RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', '../tabs.css'],
   template: `
@@ -32,6 +33,7 @@ import { SuppliesStore } from './supplies-store';
     } @else if (!store.loaded()) {
       <p>Cargando…</p>
     } @else {
+      <app-pending-purchases />
       <router-outlet />
     }
   `,

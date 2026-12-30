@@ -4,14 +4,16 @@ using SnackPedidos.Api.Access;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
+using SnackPedidos.Domain.Sales;
 using SnackPedidos.Domain.Supplies;
 using SnackPedidos.Infrastructure.Persistence;
 
 namespace SnackPedidos.Api.Supplies;
 
-public sealed class SupplyReader(AppDbContext db, CurrentAccess access)
+public sealed class SupplyReader(AppDbContext db, CurrentAccess access, TimeProvider clock)
 {
     private const int PageSize = 30;
+    private const int MonthDays = 30;
     private const int HistorySize = 30;
 
     public Task<AdminSupplies> ReadAsync(CancellationToken cancellationToken) =>
@@ -48,7 +50,8 @@ public sealed class SupplyReader(AppDbContext db, CurrentAccess access)
                             supplier.Active,
                             [.. supplied[supplier.Id]])),
                     ],
-                    await ReadShoppingListAsync(token));
+                    await ReadShoppingListAsync(token),
+                    await ReadPendingAsync(token));
             },
             cancellationToken);
 
@@ -145,6 +148,21 @@ public sealed class SupplyReader(AppDbContext db, CurrentAccess access)
                     .ToListAsync(token);
                 var page = found.Take(PageSize).ToList();
                 var ids = page.ConvertAll(row => row.Purchase.Id);
+
+                // Con ajuste, la caja ya quedó al centavo. Sin él, lo que sobró no regresó o lo que faltó se pagó aparte.
+                var settlements = db.Set<CashSettlement>();
+                var unadjusted = await (
+                    from settlement in settlements
+                    where settlement.PurchaseId != null
+                        && ids.Contains(settlement.PurchaseId.Value)
+                        && !settlements.Any(other => other.CashMovementId == settlement.CashMovementId && other.AdjustmentId != null)
+                    join movement in db.Set<CashMovement>() on settlement.CashMovementId equals movement.Id
+                    select new
+                    {
+                        PurchaseId = settlement.PurchaseId!.Value,
+                        movement.Amount,
+                        AwaitsReturn = !settlements.Any(other => other.CashMovementId == settlement.CashMovementId && !other.AwaitsReturn),
+                    }).ToDictionaryAsync(row => row.PurchaseId, token);
                 var lines = (await db.Set<PurchaseLine>().AsNoTracking()
                     .Where(line => ids.Contains(line.PurchaseId))
                     .ToListAsync(token)).ToLookup(line => line.PurchaseId, line => new PurchaseLineView(line.SupplyId, line.Quantity, line.Price));
@@ -157,11 +175,97 @@ public sealed class SupplyReader(AppDbContext db, CurrentAccess access)
                             row.Person,
                             row.Purchase.Total,
                             row.Purchase.CashMovementId is not null,
+                            unadjusted.TryGetValue(row.Purchase.Id, out var taken) ? taken.Amount - row.Purchase.Total : 0,
+                            taken?.AwaitsReturn ?? false,
                             [.. lines[row.Purchase.Id]])),
                     ],
                     found.Count > PageSize);
             },
             cancellationToken);
+
+    /// <summary>Cuánto se le ha pagado a un proveedor, cuándo y quién sacó el dinero.</summary>
+    /// <param name="before">Para seguir desde el último que ya se vio.</param>
+    /// <returns>Nulo si ese proveedor no existe.</returns>
+    public Task<SupplierPayments?> ReadPaymentsAsync(Guid supplierId, DateTimeOffset? before, CancellationToken cancellationToken) =>
+        db.InTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            async token =>
+            {
+                if (!await db.Set<Supplier>().AnyAsync(supplier => supplier.Id == supplierId, token))
+                {
+                    return null;
+                }
+
+                var limit = before?.ToUniversalTime();
+                var monthAgo = clock.GetUtcNow().AddDays(-MonthDays);
+
+                // Lo que se pagó practicando no fue dinero de verdad.
+                var started = await db.Set<Business>().Select(business => business.PracticeEndedAt).SingleAsync(token);
+                var purchases = db.Set<Purchase>()
+                    .Where(purchase => purchase.SupplierId == supplierId && (started == null || purchase.CreatedAt >= started));
+
+                // Lo que ya tiene su compra se cuenta por lo que costó. Si no se compró nada, todo regresó y no hubo pago.
+                var payments =
+                    from movement in db.Set<CashMovement>()
+                    where movement.SupplierId == supplierId
+                        && (started == null || movement.CreatedAt >= started)
+                        && !db.Set<Purchase>().Any(purchase => purchase.CashMovementId == movement.Id)
+                    join settlement in db.Set<CashSettlement>() on movement.Id equals settlement.CashMovementId into settlements
+                    from settlement in settlements.DefaultIfEmpty()
+                    where settlement == null || settlement.AdjustmentId == null
+                    select new { Movement = movement, Pending = movement.NeedsPurchase && settlement == null };
+
+                var bought = await (
+                    from purchase in purchases
+                    where limit == null || purchase.CreatedAt < limit
+                    join movement in db.Set<CashMovement>() on purchase.CashMovementId equals movement.Id into movements
+                    from movement in movements.DefaultIfEmpty()
+                    join staff in db.Set<StaffMember>() on (movement == null ? purchase.StaffMemberId : movement.StaffMemberId) equals staff.Id
+                    orderby purchase.CreatedAt descending
+                    select new SupplierPayment(
+                        purchase.Id,
+                        purchase.CreatedAt,
+                        staff.Name,
+                        purchase.Total,
+                        purchase.CashMovementId == null ? SupplierPaymentKind.PurchaseAside : SupplierPaymentKind.Purchase))
+                    .Take(PageSize + 1)
+                    .ToListAsync(token);
+                var paid = await (
+                    from payment in payments
+                    where limit == null || payment.Movement.CreatedAt < limit
+                    join staff in db.Set<StaffMember>() on payment.Movement.StaffMemberId equals staff.Id
+                    orderby payment.Movement.CreatedAt descending
+                    select new SupplierPayment(
+                        payment.Movement.Id,
+                        payment.Movement.CreatedAt,
+                        staff.Name,
+                        payment.Movement.Amount,
+                        payment.Pending ? SupplierPaymentKind.Pending : SupplierPaymentKind.Payment))
+                    .Take(PageSize + 1)
+                    .ToListAsync(token);
+                var lastMonth = await purchases.Where(purchase => purchase.CreatedAt >= monthAgo).SumAsync(purchase => purchase.Total, token)
+                    + await payments.Where(payment => payment.Movement.CreatedAt >= monthAgo).SumAsync(payment => payment.Movement.Amount, token);
+                List<SupplierPayment> found = [.. bought.Concat(paid).OrderByDescending(payment => payment.At)];
+                return new SupplierPayments(lastMonth, [.. found.Take(PageSize)], found.Count > PageSize);
+            },
+            cancellationToken);
+
+    private async Task<IReadOnlyList<AdminPendingPurchase>> ReadPendingAsync(CancellationToken cancellationToken)
+    {
+        var pending = await PendingCash.ReadAsync(db, cancellationToken);
+        var ids = pending.Select(entry => entry.Movement.StaffMemberId).Distinct().ToList();
+        var names = ids.Count == 0
+            ? []
+            : await db.Set<StaffMember>().Where(staff => ids.Contains(staff.Id)).ToDictionaryAsync(staff => staff.Id, staff => staff.Name, cancellationToken);
+        return pending.ConvertAll(entry => new AdminPendingPurchase(
+            entry.Movement.Id,
+            entry.Movement.SupplierId,
+            entry.Movement.Reason,
+            entry.Left,
+            entry.IsBought,
+            names[entry.Movement.StaffMemberId],
+            entry.Movement.CreatedAt));
+    }
 
     /// <summary>Los avisos sin contestar, primero lo que ya se terminó. Son los mismos en todas las pantallas.</summary>
     internal static async Task<IReadOnlyList<StockAlertView>> ReadAlertsAsync(AppDbContext db, CancellationToken cancellationToken)

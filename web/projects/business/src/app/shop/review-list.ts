@@ -72,6 +72,7 @@ function titleOf(id: string, entries: readonly Refused[], state: ShopState | nul
 function movesMoney({ type, payload }: Command): boolean {
   return (
     type === 'cash.move' ||
+    (type === 'cash.settle' && payload.adjustment !== undefined) ||
     type === 'day.open' ||
     type === 'day.close' ||
     type === 'payment.add' ||
@@ -93,6 +94,10 @@ function describe({ type, payload, staffMemberId }: Command, state: ShopState | 
       return `Corte con ${formatMoney(payload.countedCash)} en efectivo`;
     case 'cash.move':
       return `${payload.kind === 'in' ? 'Entró' : 'Salió'} ${formatMoney(payload.amount)}: ${payload.reason}`;
+    case 'cash.settle':
+      return payload.adjustment
+        ? `${payload.adjustment.reason}: ${formatMoney(payload.adjustment.amount)}`
+        : 'Anotar qué se compró';
     case 'order.create': {
       const total = sumMoney(...payload.items.map((item) => item.unitPrice));
       const paid = sumMoney(...(payload.payments ?? []).map((payment) => payment.amount));

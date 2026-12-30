@@ -8,11 +8,12 @@ import {
   output,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Help, WEEK } from 'shared';
-import { AdminSupplier, SupplierKind } from '../../api/types';
+import { Help, SupplierKind, WEEK } from 'shared';
+import { AdminSupplier } from '../../api/types';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
+import { SupplierPaymentsList } from './supplier-payments';
 import { SuppliesStore } from './supplies-store';
 
 const KINDS: readonly {
@@ -47,7 +48,7 @@ const TEXTS = {
 
 @Component({
   selector: 'app-supplier-form',
-  imports: [FormsModule, Help, ProblemNote],
+  imports: [FormsModule, Help, ProblemNote, SupplierPaymentsList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', '../../supplies/chips.css'],
   styles: `
@@ -83,6 +84,9 @@ const TEXTS = {
     }
   `,
   template: `
+    @if (supplier(); as known) {
+      <app-supplier-payments [supplierId]="known.id" />
+    }
     <form (ngSubmit)="save(true)">
       <fieldset aria-label="Cómo le compras">
         <legend class="ask">

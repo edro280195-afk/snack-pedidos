@@ -277,6 +277,8 @@ function withoutMoney(state: ShopState): ShopState {
     ...state,
     day: state.day && { ...state.day, openingCash: null, movements: null },
     lastDay: null,
+    suppliers: [],
+    pendingPurchases: [],
     orders: state.orders.map((order) => ({
       ...order,
       publicToken: null,

@@ -8,6 +8,7 @@ using SnackPedidos.Domain.Customers;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
 using SnackPedidos.Domain.Schedules;
+using SnackPedidos.Domain.Supplies;
 using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Infrastructure.Photos;
@@ -112,7 +113,9 @@ public sealed class StateReader(
             day is null ? null : await ReadDayAsync(day, seesMoney, cancellationToken),
             seesMoney ? await ReadLastDayAsync(business, cancellationToken) : null,
             await ReadOrdersAsync(day?.Id, since ?? -1, seesMoney, cancellationToken),
-            await SupplyReader.ReadAlertsAsync(db, cancellationToken));
+            await SupplyReader.ReadAlertsAsync(db, cancellationToken),
+            seesMoney ? await ReadSuppliersAsync(cancellationToken) : [],
+            seesMoney ? await ReadPendingPurchasesAsync(cancellationToken) : []);
     }
 
     private async Task<List<PersonView>> ReadPeopleAsync(Business business, CancellationToken cancellationToken)
@@ -171,6 +174,23 @@ public sealed class StateReader(
         return new DayView(
             day.Id, day.LabelDate, day.Sequence, day.OpenedAt, day.OpenedBy, day.IsPractice, seesMoney ? day.OpeningCash : null, movements);
     }
+
+    private Task<List<SupplierView>> ReadSuppliersAsync(CancellationToken cancellationToken) =>
+        db.Set<Supplier>()
+            .Where(supplier => supplier.Active)
+            .OrderBy(supplier => supplier.Name).ThenBy(supplier => supplier.Id)
+            .Select(supplier => new SupplierView(supplier.Id, supplier.Name, supplier.Kind))
+            .ToListAsync(cancellationToken);
+
+    private async Task<List<PendingPurchaseView>> ReadPendingPurchasesAsync(CancellationToken cancellationToken) =>
+        (await PendingCash.ReadAsync(db, cancellationToken)).ConvertAll(pending => new PendingPurchaseView(
+            pending.Movement.Id,
+            pending.Movement.SupplierId,
+            pending.Movement.Reason,
+            pending.Left,
+            pending.IsBought,
+            pending.Movement.StaffMemberId,
+            pending.Movement.CreatedAt));
 
     private async Task<ClosedDayView?> ReadLastDayAsync(Business business, CancellationToken cancellationToken)
     {

@@ -77,8 +77,9 @@ describe('Mostrador', () => {
     // 6. Dos salidas: 150 y 30.50.
     await host.tap('Caja', 'Sacar dinero');
     await host.type('150');
-    await host.tap('Pago a proveedor', 'Sacar $150');
+    await host.tap('Pago a proveedor', 'Seguir con $150', 'Don Beto', 'Solo fue un pago');
     await host.type(PIN);
+    expect(host.text).toContain('Pago a Don Beto');
     await host.tap('Sacar dinero');
     await host.type('30.5');
     await host.tap('Otro');

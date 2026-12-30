@@ -1,5 +1,13 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { formatDateTime, formatMoney } from 'shared';
 import { PurchasePage, PurchaseRecord } from '../../api/types';
@@ -69,17 +77,17 @@ export class PurchaseHistory {
         purchase.person,
         formatDateTime(purchase.at, this.timezone),
         purchase.paidFromDrawer ? 'pagada con la caja' : 'pagada aparte',
+        ...describeDifference(purchase),
       ].join(', '),
       total: formatMoney(purchase.total),
     })),
   );
 
   constructor() {
-    void this.reload();
-  }
-
-  async reload(): Promise<void> {
-    await this.action.run(() => this.read([]));
+    effect(() => {
+      this.store.purchasesSaved();
+      untracked(() => void this.action.run(() => this.read([])));
+    });
   }
 
   protected async showMore(): Promise<void> {
@@ -96,4 +104,14 @@ export class PurchaseHistory {
     this.purchases.set([...shown, ...page.purchases]);
     this.hasMore.set(page.hasMore);
   }
+}
+
+/** Cuando lo que salió de la caja no fue lo que costó, y nadie lo ajustó. */
+function describeDifference({ difference, awaitsReturn }: PurchaseRecord): readonly string[] {
+  if (difference > 0) {
+    const amount = formatMoney(difference);
+    return [awaitsReturn ? `faltan ${amount} por regresar` : `no regresaron ${amount}`];
+  }
+
+  return difference < 0 ? [`${formatMoney(-difference)} con otro dinero`] : [];
 }

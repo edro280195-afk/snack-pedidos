@@ -1,7 +1,7 @@
 import { DeviceRole } from '../access/roles';
 import { workingSince } from './attendance-rules';
 import { Command, COMMAND_RULES, CommandPayloads, ItemPayload, PaymentPayload } from './commands';
-import { closeDay, moveCash, openDay } from './day-rules';
+import { closeDay, moveCash, openDay, settleCash } from './day-rules';
 import {
   acknowledgeCancel,
   Actor,
@@ -71,6 +71,10 @@ function tryCommand(state: ShopState, command: Command, device: DeviceRole): Che
     }
     case 'cash.move':
       return moveCash(state, command.payload, cleanText(command.payload.reason), actor);
+    case 'cash.settle': {
+      const reason = cleanText(command.payload.adjustment?.reason);
+      return settleCash(state, command.payload, reason, actor);
+    }
     case 'order.create':
       return createOrder(state, command.payload, actor);
     case 'order.addItems': {

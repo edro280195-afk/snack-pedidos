@@ -7,6 +7,7 @@ import type {
   PurchaseLine,
   StaffRole,
   StockAlert,
+  SupplierKind,
   SupplyMeasure,
   SupplyUnit,
 } from 'shared';
@@ -352,6 +353,7 @@ export interface AdminSupplies {
   readonly alerts: readonly StockAlert[];
   readonly suppliers: readonly AdminSupplier[];
   readonly shoppingList: readonly ShoppingItem[];
+  readonly pendingPurchases: readonly AdminPendingPurchase[];
 }
 
 export interface AdminSupply extends ShelfSupply {
@@ -388,9 +390,6 @@ export interface ProductServings {
   readonly count: number;
   readonly supplyId: string;
 }
-
-/** Quien viene a dejar lo que vende, o una tienda a donde hay que ir. */
-export type SupplierKind = 'visits' | 'store';
 
 export interface AdminSupplier extends ShelfSupplier {
   readonly kind: SupplierKind;
@@ -485,7 +484,38 @@ export interface PurchaseRecord {
   readonly person: string;
   readonly total: number;
   readonly paidFromDrawer: boolean;
+  /** Lo que salió de la caja menos lo que costó: en positivo no regresó, y en negativo se pagó aparte. */
+  readonly difference: number;
+  /** Eso que sobró todavía se espera en la caja. */
+  readonly awaitsReturn: boolean;
   readonly lines: readonly PurchaseLine[];
+}
+
+/** Dinero que salió de la caja para comprar y del que faltan cuentas. */
+export interface AdminPendingPurchase {
+  readonly movementId: string;
+  readonly supplierId: string | null;
+  readonly reason: string;
+  /** Lo que falta explicar o, si ya se anotó la compra, lo que falta regresar a la caja. */
+  readonly left: number;
+  readonly isBought: boolean;
+  readonly person: string;
+  readonly createdAt: string;
+}
+
+export interface SupplierPayments {
+  /** Lo que se le ha pagado en los últimos 30 días. */
+  readonly lastMonth: number;
+  readonly payments: readonly SupplierPayment[];
+  readonly hasMore: boolean;
+}
+
+export interface SupplierPayment {
+  readonly id: string;
+  readonly at: string;
+  readonly person: string;
+  readonly amount: number;
+  readonly kind: 'purchase' | 'purchase_aside' | 'payment' | 'pending';
 }
 
 /** Las fechas son días de la tienda ("2026-12-26") y las horas, las de su reloj ("17:30"). */

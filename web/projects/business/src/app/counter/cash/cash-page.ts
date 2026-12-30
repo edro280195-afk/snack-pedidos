@@ -1,16 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { dayLabel, formatMoney, formatTime, Icon } from 'shared';
+import { dayLabel, formatDateTime, formatMoney, formatTime, Icon, PendingPurchase } from 'shared';
 import { ShopStore } from '../../shop/shop-store';
 import { TransferReview } from '../orders/transfer-review';
 import { BuySheet } from './buy-sheet';
 import { MoveCashSheet } from './move-cash-sheet';
 import { findPendingTransfers } from './pending-transfers';
+import { SettleSheet } from './settle-sheet';
 
 /** El dinero del día. No dice cuánto debería haber, para que el conteo del corte sea honesto. */
 @Component({
   selector: 'app-cash-page',
-  imports: [BuySheet, Icon, MoveCashSheet, RouterLink, TransferReview],
+  imports: [BuySheet, Icon, MoveCashSheet, RouterLink, SettleSheet, TransferReview],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cash-page.css',
   template: `
@@ -43,6 +44,35 @@ import { findPendingTransfers } from './pending-transfers';
       }
 
       <div class="today">
+        @if (purchases().length > 0) {
+          <section class="review">
+            <h2>Falta anotar</h2>
+            <ul>
+              @for (purchase of purchases(); track purchase.movementId) {
+                <li>
+                  <span class="text">
+                    <strong>{{ purchase.reason }}</strong>
+                    @if (purchase.isBought) {
+                      Falta que regresen <b>{{ money(purchase.left) }}</b>.
+                    } @else {
+                      Salieron <b>{{ money(purchase.left) }}</b>.
+                    }
+                    {{ nameOf(purchase.staffMemberId) }}, {{ since(purchase.createdAt) }}
+                  </span>
+                  @if (shop.can('move_cash')) {
+                    <button
+                      type="button"
+                      class="button"
+                      (click)="settling.set({ account: purchase, buying: false })"
+                    >
+                      {{ purchase.isBought ? 'Recibir' : 'Anotar' }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
         @if (transfers().length > 0) {
           <section class="review">
             <h2>Transferencias por revisar</h2>
@@ -91,7 +121,14 @@ import { findPendingTransfers } from './pending-transfers';
       <app-buy-sheet (closed)="buying.set(false)" />
     }
     @if (moving(); as kind) {
-      <app-move-cash-sheet [kind]="kind" (closed)="moving.set(null)" />
+      <app-move-cash-sheet [kind]="kind" (closed)="moving.set(null)" (bought)="writeDown($event)" />
+    }
+    @if (settling(); as open) {
+      <app-settle-sheet
+        [account]="open.account"
+        [buying]="open.buying"
+        (closed)="settling.set(null)"
+      />
     }
   `,
 })
@@ -108,8 +145,32 @@ export class CashPage {
   protected readonly moving = signal<'in' | 'out' | null>(null);
   protected readonly buying = signal(false);
 
+  /** Dinero que salió para comprar y del que faltan cuentas, aunque sea de otro día. */
+  protected readonly purchases = computed(() => this.shop.state()?.pendingPurchases ?? []);
+
+  /** Se guarda aparte de la lista: mientras se manda, ya no está pendiente y la hoja sigue abierta. */
+  protected readonly settling = signal<{
+    readonly account: PendingPurchase;
+    readonly buying: boolean;
+  } | null>(null);
+  private readonly timezone = computed(() => this.shop.state()?.business.timezone ?? 'UTC');
+
+  protected writeDown(movementId: string): void {
+    const account = this.purchases().find((purchase) => purchase.movementId === movementId);
+    if (account) {
+      this.settling.set({ account, buying: true });
+    }
+  }
+
   protected time(at: string): string {
-    return formatTime(at, this.shop.state()?.business.timezone ?? 'UTC');
+    return formatTime(at, this.timezone());
+  }
+
+  /** Lo de otro día lleva su fecha. */
+  protected since(at: string): string {
+    return Date.parse(at) < Date.parse(this.day()?.openedAt ?? '')
+      ? formatDateTime(at, this.timezone())
+      : this.time(at);
   }
 
   protected nameOf(id: string): string {

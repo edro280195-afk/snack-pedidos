@@ -35,6 +35,10 @@ public static class SupplyEndpoints
             service.SaveSupplierAsync(null, request, cancellationToken));
         admin.MapPut("/suppliers/{id:guid}", (Guid id, SaveSupplierRequest request, BuyingService service, CancellationToken cancellationToken) =>
             service.SaveSupplierAsync(id, request, cancellationToken));
+        admin.MapGet("/suppliers/{id:guid}/payments", async (Guid id, DateTimeOffset? before, SupplyReader reader, CancellationToken cancellationToken) =>
+            await reader.ReadPaymentsAsync(id, before, cancellationToken) is { } payments
+                ? Results.Ok(payments)
+                : Problems.NotFound("No encontramos a ese proveedor"));
         admin.MapPut("/shopping-list/{supplyId:guid}", (Guid supplyId, ShoppingRequest request, BuyingService service, CancellationToken cancellationToken) =>
             service.PutOnListAsync(supplyId, request, cancellationToken));
         admin.MapDelete("/shopping-list/{supplyId:guid}", (Guid supplyId, BuyingService service, CancellationToken cancellationToken) =>
@@ -43,5 +47,7 @@ public static class SupplyEndpoints
             Results.Ok(await reader.ReadPurchasesAsync(before, cancellationToken)));
         admin.MapPost("/purchases", (PurchaseRequest request, BuyingService service, CancellationToken cancellationToken) =>
             service.AddPurchaseAsync(request, cancellationToken));
+        admin.MapPost("/pending-purchases/{movementId:guid}", (Guid movementId, SettlePurchaseRequest request, BuyingService service, CancellationToken cancellationToken) =>
+            service.SettleAsync(movementId, request.Purchase, cancellationToken));
     }
 }

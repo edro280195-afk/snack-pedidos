@@ -5,7 +5,7 @@ import { isPositiveAmount, isValidAmount, sumMoney } from './money';
 import { Actor } from './order-rules';
 import { isLive } from './queue-rules';
 import { Checked } from './rejections';
-import { ShopState } from './state';
+import { CashMovement, ShopState } from './state';
 
 /** El mismo texto que pone la API cuando un corte sin internet no cuadró y nadie escribió por qué. */
 const OFFLINE_DIFFERENCE = 'Se cerró sin internet';
@@ -133,17 +133,81 @@ export function moveCash(
   if (prices !== undefined && sumMoney(...prices) !== payload.amount) {
     return 'amount_invalid';
   }
-  const movement = {
-    id: payload.movementId,
-    kind: payload.kind,
+  const { movementId, kind, amount } = payload;
+  const moved = addMovement(state, { id: movementId, kind, reason, amount }, actor);
+  if (payload.needsPurchase !== true) {
+    return moved;
+  }
+  const pending = {
+    movementId,
+    supplierId: payload.supplierId ?? null,
     reason,
-    amount: payload.amount,
+    left: amount,
+    isBought: false,
     staffMemberId: actor.staffMemberId,
     createdAt: actor.at,
   };
+  return { ...moved, pendingPurchases: [...moved.pendingPurchases, pending] };
+}
+
+/**
+ * Se anota qué se compró con dinero que ya había salido. La salida no se toca: si sobró o faltó, es otro movimiento del día
+ * que esté abierto ahora.
+ */
+export function settleCash(
+  state: ShopState,
+  payload: CommandPayloads['cash.settle'],
+  reason: string | null,
+  actor: Actor,
+): Checked<ShopState> {
+  const { movementId, purchase, adjustment } = payload;
+  const pending = state.pendingPurchases.find((entry) => entry.movementId === movementId);
+  if (pending === undefined || (purchase !== undefined && pending.isBought)) {
+    return 'purchase_not_pending';
+  }
+  const spent = sumMoney(...(purchase?.lines ?? []).map((line) => line.price));
+  if (purchase !== undefined && !isPositiveAmount(spent)) {
+    return 'amount_invalid';
+  }
+  const settled = {
+    ...state,
+    pendingPurchases: state.pendingPurchases.filter((entry) => entry !== pending),
+  };
+  if (adjustment === undefined) {
+    return settled;
+  }
+
+  // En positivo es lo que sobró; en negativo, lo que faltó.
+  const left = sumMoney(pending.left, -spent);
+  const { amount } = adjustment;
+  if (left === 0 || amount !== Math.abs(left)) {
+    return 'amount_invalid';
+  }
+  if (reason === null) {
+    return 'reason_missing';
+  }
+  if (state.day === null) {
+    return 'day_not_open';
+  }
+  if (left < 0 && payload.offline !== true && !hasCashFor(state, amount)) {
+    return 'not_enough_cash';
+  }
+  const kind = left > 0 ? 'in' : 'out';
+  return addMovement(settled, { id: adjustment.movementId, kind, reason, amount }, actor);
+}
+
+function addMovement(
+  state: ShopState,
+  movement: Pick<CashMovement, 'id' | 'kind' | 'reason' | 'amount'>,
+  { staffMemberId, at }: Actor,
+): ShopState {
+  if (state.day === null) {
+    return state;
+  }
+  const added = { ...movement, staffMemberId, createdAt: at };
   return {
     ...state,
-    day: { ...state.day, movements: [...(state.day.movements ?? []), movement] },
+    day: { ...state.day, movements: [...(state.day.movements ?? []), added] },
   };
 }
 

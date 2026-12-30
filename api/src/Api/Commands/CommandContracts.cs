@@ -50,8 +50,30 @@ public sealed record DayClosePayload(
 
 /// <param name="Purchase">Lo que se compró con ese dinero. La salida y la compra se guardan juntas o no se guarda ninguna.</param>
 /// <param name="Offline">Se hizo sin internet: ese dinero ya salió, aunque aquí no alcance.</param>
+/// <param name="SupplierId">A quién se le pagó, o la tienda a donde se va.</param>
+/// <param name="NeedsPurchase">Falta anotar qué se compró. Se completa con "cash.settle".</param>
 public sealed record CashMovePayload(
-    Guid MovementId, CashMovementKind Kind, string Reason, decimal Amount, PurchaseRequest? Purchase = null, bool Offline = false);
+    Guid MovementId,
+    CashMovementKind Kind,
+    string Reason,
+    decimal Amount,
+    PurchaseRequest? Purchase = null,
+    bool Offline = false,
+    Guid? SupplierId = null,
+    bool NeedsPurchase = false);
+
+/// <summary>
+/// En qué terminó el dinero que salió para comprar. Con compra, se gastó lo que costó. Sin compra ni ajuste, solo fue un
+/// pago. Sin compra y con todo de regreso, no se compró nada. Si la compra ya se anotó en Administración, aquí solo se
+/// recibe lo que sobró.
+/// </summary>
+/// <param name="MovementId">La salida que estaba pendiente.</param>
+/// <param name="Adjustment">Vacío si lo que sobró no regresó, o si lo que faltó se pagó aparte.</param>
+public sealed record CashSettlePayload(
+    Guid MovementId, PurchaseRequest? Purchase = null, CashAdjustment? Adjustment = null, bool Offline = false);
+
+/// <summary>La diferencia, al centavo. Entra a la caja si sobró y sale de ella si faltó.</summary>
+public sealed record CashAdjustment(Guid MovementId, string Reason, decimal Amount);
 
 public sealed record ItemPayload(Guid ItemId, Guid ProductId, IReadOnlyList<Guid> OptionIds, decimal UnitPrice);
 

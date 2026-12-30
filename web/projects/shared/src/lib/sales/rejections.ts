@@ -17,6 +17,7 @@ export const REJECTIONS = {
   difference_reason_missing: 'Falta el motivo de la diferencia',
   not_enough_cash: 'En la caja no hay tanto dinero',
   left_more_than_counted: 'No puedes dejar más de lo que contaste',
+  purchase_not_pending: 'Esa compra ya se anotó',
 
   order_not_found: 'No encontramos ese pedido',
   order_already_exists: 'Ese pedido ya estaba registrado',

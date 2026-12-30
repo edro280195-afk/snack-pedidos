@@ -42,7 +42,11 @@ const FAILURES_TO_BE_OFFLINE = 2;
 /** Con lo tocado ya guardado en la tableta, no vale la pena hacer esperar al cliente más que esto. */
 const ANSWER_MS = 2_500;
 
-const EMPTY_LISTS: Pick<ShopState, 'stockAlerts'> = { stockAlerts: [] };
+const EMPTY_LISTS: Pick<ShopState, 'stockAlerts' | 'suppliers' | 'pendingPurchases'> = {
+  stockAlerts: [],
+  suppliers: [],
+  pendingPurchases: [],
+};
 
 const NAMES = new Intl.ListFormat('es-MX', { type: 'disjunction' });
 
@@ -367,7 +371,7 @@ export class ShopStore {
     }
 
     if (saved.state) {
-      // Una versión anterior de la app guardaba el estado sin los avisos de insumos.
+      // Una versión anterior de la app, o una API que falta publicar, no traen estas listas.
       this.confirmed.set({ ...EMPTY_LISTS, ...saved.state });
     }
 
@@ -796,7 +800,7 @@ export class ShopStore {
           timeout: READ_TIMEOUT_MS,
         }),
       );
-      next = mergeChanges(before, changes);
+      next = mergeChanges(before, { ...EMPTY_LISTS, ...changes });
     } catch (error: unknown) {
       if (readProblem(error).code !== 'snapshot_required') {
         // La siguiente señal lo vuelve a intentar.
@@ -820,10 +824,11 @@ export class ShopStore {
     this.accept(next);
   }
 
-  private readSnapshot(): Promise<ShopState> {
-    return firstValueFrom(
+  private async readSnapshot(): Promise<ShopState> {
+    const state = await firstValueFrom(
       this.http.get<ShopState>('/api/device/snapshot', { timeout: READ_TIMEOUT_MS }),
     );
+    return { ...EMPTY_LISTS, ...state };
   }
 
   private async ping(): Promise<void> {

@@ -14,6 +14,32 @@ export interface ShopState {
   readonly orders: readonly Order[];
   /** Insumos que se están acabando y nadie ha contestado. Los calcula la API. */
   readonly stockAlerts: readonly StockAlert[];
+  /** A quién se le puede pagar con dinero de la caja. */
+  readonly suppliers: readonly ShopSupplier[];
+  /** Dinero que salió para comprar y nadie ha dicho en qué se gastó, aunque sea de otro día. */
+  readonly pendingPurchases: readonly PendingPurchase[];
+}
+
+/** Viene a surtir, o es una tienda a donde se va. */
+export type SupplierKind = 'visits' | 'store';
+
+export interface ShopSupplier {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: SupplierKind;
+}
+
+export interface PendingPurchase {
+  /** La salida de dinero. */
+  readonly movementId: string;
+  readonly supplierId: string | null;
+  readonly reason: string;
+  /** Lo que falta explicar o, si ya se anotó la compra, lo que falta regresar. */
+  readonly left: number;
+  /** Ya se sabe qué se compró: solo falta recibir lo que sobró. */
+  readonly isBought: boolean;
+  readonly staffMemberId: string;
+  readonly createdAt: string;
 }
 
 /** El menú solo viaja cuando cambió. */

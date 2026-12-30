@@ -1,5 +1,5 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { computed, inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { PurchaseLine } from 'shared';
 import { firstValueFrom, Observable } from 'rxjs';
 import {
@@ -22,6 +22,7 @@ const EMPTY: AdminSupplies = {
   alerts: [],
   suppliers: [],
   shoppingList: [],
+  pendingPurchases: [],
 };
 
 /** Los insumos en Administración. Después de cada cambio los vuelve a leer, porque el cálculo es del servidor. */
@@ -32,7 +33,10 @@ export class SuppliesStore {
 
   readonly failed = computed(() => this.resource.error() !== undefined);
   readonly loaded = computed(() => this.resource.hasValue());
-  readonly content = computed(() => (this.resource.hasValue() ? this.resource.value() : EMPTY));
+  /** Una API que falta publicar no manda todas las listas. */
+  readonly content = computed(() =>
+    this.resource.hasValue() ? { ...EMPTY, ...this.resource.value() } : EMPTY,
+  );
 
   /** Lo que se usa hoy. Lo que se quitó se queda guardado aparte. */
   readonly supplies = computed(() => this.content().supplies.filter((supply) => supply.active));
@@ -44,6 +48,9 @@ export class SuppliesStore {
     suppliers: this.suppliers(),
     shoppingList: this.content().shoppingList,
   }));
+
+  /** Cambia con cada compra que se guarda aquí, para volver a leer el historial. */
+  readonly purchasesSaved = signal(0);
 
   /** También los que ya se quitaron, para nombrarlos en el historial. */
   supply(id: string): AdminSupply | undefined {
@@ -83,10 +90,24 @@ export class SuppliesStore {
   }
 
   /** Solo lo que no salió de la caja: eso se registra en el mostrador. */
-  savePurchase(lines: readonly PurchaseLine[], supplierId: string | null): Promise<void> {
-    return this.change(
+  async savePurchase(lines: readonly PurchaseLine[], supplierId: string | null): Promise<void> {
+    await this.change(
       this.http.post(`${URL}/purchases`, { purchaseId: crypto.randomUUID(), lines, supplierId }),
     );
+    this.purchasesSaved.update((count) => count + 1);
+  }
+
+  /** Qué se compró con dinero que ya había salido de la caja. Sin compra, solo fue un pago. */
+  async settlePurchase(
+    movementId: string,
+    purchase: {
+      readonly purchaseId: string;
+      readonly lines: readonly PurchaseLine[];
+      readonly supplierId: string | null;
+    } | null,
+  ): Promise<void> {
+    await this.change(this.http.post(`${URL}/pending-purchases/${movementId}`, { purchase }));
+    this.purchasesSaved.update((count) => count + 1);
   }
 
   private save(kind: string, id: string | undefined, body: object): Promise<void> {

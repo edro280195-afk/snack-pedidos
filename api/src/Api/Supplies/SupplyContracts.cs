@@ -10,7 +10,8 @@ public sealed record AdminSupplies(
     IReadOnlyList<ProductServings> Servings,
     IReadOnlyList<StockAlertView> Alerts,
     IReadOnlyList<AdminSupplier> Suppliers,
-    IReadOnlyList<ShoppingItemView> ShoppingList);
+    IReadOnlyList<ShoppingItemView> ShoppingList,
+    IReadOnlyList<AdminPendingPurchase> PendingPurchases);
 
 /// <param name="Estimated">Lo que debería haber en el estante.</param>
 /// <param name="Reserved">De eso, lo que necesitan los pedidos que faltan de preparar.</param>
@@ -65,6 +66,14 @@ public sealed record AdminSupplier(
 public sealed record SuppliedItem(Guid SupplyId, decimal? LastPrice);
 
 public sealed record ShoppingItemView(Guid SupplyId, Guid? SupplierId, decimal? Quantity);
+
+/// <summary>Dinero que salió de la caja para comprar y del que faltan cuentas.</summary>
+/// <param name="Left">Lo que falta explicar o, si ya se anotó la compra, lo que falta regresar a la caja.</param>
+public sealed record AdminPendingPurchase(
+    Guid MovementId, Guid? SupplierId, string Reason, decimal Left, bool IsBought, string Person, DateTimeOffset CreatedAt);
+
+/// <summary>Qué se compró con dinero que ya había salido de la caja. Sin compra, solo fue un pago.</summary>
+public sealed record SettlePurchaseRequest(PurchaseRequest? Purchase = null);
 
 /// <summary>Lo que ha pasado con un insumo desde que alguien lo contó.</summary>
 public sealed record SupplyHistory(decimal Used, decimal Wasted, decimal Bought, IReadOnlyList<SupplyHistoryEntry> Entries);
@@ -138,7 +147,41 @@ public sealed record PurchaseLineRequest(Guid SupplyId, decimal Quantity, decima
 
 public sealed record PurchasePage(IReadOnlyList<PurchaseView> Purchases, bool HasMore);
 
+/// <param name="Difference">
+/// Lo que se sacó de la caja menos lo que costó, si no quedó ajustado: en positivo, lo que no regresó; en negativo, lo que
+/// se pagó aparte.
+/// </param>
+/// <param name="AwaitsReturn">Eso que sobró todavía se espera en la caja.</param>
 public sealed record PurchaseView(
-    Guid Id, DateTimeOffset At, string? Supplier, string Person, decimal Total, bool PaidFromDrawer, IReadOnlyList<PurchaseLineView> Lines);
+    Guid Id,
+    DateTimeOffset At,
+    string? Supplier,
+    string Person,
+    decimal Total,
+    bool PaidFromDrawer,
+    decimal Difference,
+    bool AwaitsReturn,
+    IReadOnlyList<PurchaseLineView> Lines);
 
 public sealed record PurchaseLineView(Guid SupplyId, decimal Quantity, decimal Price);
+
+public enum SupplierPaymentKind
+{
+    /// <summary>Una compra pagada con la caja.</summary>
+    Purchase,
+
+    /// <summary>Una compra pagada con otro dinero.</summary>
+    PurchaseAside,
+
+    /// <summary>Solo se le pagó: no llegó nada que contar.</summary>
+    Payment,
+
+    /// <summary>Se le pagó y falta anotar qué llegó.</summary>
+    Pending,
+}
+
+/// <param name="Person">Quien sacó el dinero o, si se pagó aparte, quien registró la compra.</param>
+public sealed record SupplierPayment(Guid Id, DateTimeOffset At, string Person, decimal Amount, SupplierPaymentKind Kind);
+
+/// <param name="LastMonth">Lo que se le ha pagado en los últimos 30 días.</param>
+public sealed record SupplierPayments(decimal LastMonth, IReadOnlyList<SupplierPayment> Payments, bool HasMore);

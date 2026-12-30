@@ -15,6 +15,13 @@ export interface PurchaseLine {
   readonly price: number;
 }
 
+/** La diferencia entre lo que se sacó y lo que se gastó. */
+export interface CashAdjustment {
+  readonly movementId: string;
+  readonly reason: string;
+  readonly amount: number;
+}
+
 export interface CashCountLine {
   readonly denomination: number;
   readonly quantity: number;
@@ -45,7 +52,7 @@ interface ItemRef extends OrderRef {
   readonly itemId: string;
 }
 
-/** Los 19 cambios que existen y lo que lleva cada uno. No hay otra forma de modificar un pedido o la caja. */
+/** Los 20 cambios que existen y lo que lleva cada uno. No hay otra forma de modificar un pedido o la caja. */
 export interface CommandPayloads {
   readonly 'day.open': {
     readonly salesDayId: string;
@@ -73,6 +80,23 @@ export interface CommandPayloads {
     /** Lo que se compró con ese dinero. La salida y la compra se guardan juntas o no se guarda ninguna. */
     readonly purchase?: Purchase;
     /** Se hizo sin internet: ese dinero ya salió, aunque para la API no alcance. */
+    readonly offline?: boolean;
+    /** A quién se le pagó, o la tienda a donde se va. */
+    readonly supplierId?: string | null;
+    /** Falta anotar qué se compró. Se completa con "cash.settle". */
+    readonly needsPurchase?: boolean;
+  };
+  /**
+   * En qué terminó el dinero que salió para comprar. Con compra, se gastó lo que costó. Sin compra ni ajuste, solo fue un
+   * pago. Sin compra y con todo de regreso, no se compró nada. Si la compra ya se anotó en Administración, aquí solo se
+   * recibe lo que sobró.
+   */
+  readonly 'cash.settle': {
+    /** La salida que estaba pendiente. */
+    readonly movementId: string;
+    readonly purchase?: Purchase;
+    /** Lo que sobró y entra a la caja, o lo que faltó y sale de ella, al centavo. */
+    readonly adjustment?: CashAdjustment;
     readonly offline?: boolean;
   };
   readonly 'order.create': OrderRef & {
@@ -161,6 +185,7 @@ export const COMMAND_RULES: Readonly<Record<CommandType, CommandRule>> = {
   'day.open': counter('run_sales_day'),
   'day.close': counter('run_sales_day'),
   'cash.move': counter('move_cash'),
+  'cash.settle': counter('move_cash'),
   'order.create': counter('sell'),
   'order.addItems': counter('edit_orders'),
   'order.deliver': counter('sell'),

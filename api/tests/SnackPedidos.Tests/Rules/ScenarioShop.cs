@@ -10,6 +10,7 @@ using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
+using SnackPedidos.Domain.Supplies;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Tests.Support;
 
@@ -189,6 +190,12 @@ public sealed partial class ScenarioShop
         db.Add(business);
         SeedPeople(db, state["people"]!.AsArray());
         SeedMenu(db, state["catalog"]!);
+        db.AddRange(state["suppliers"]!.AsArray().Select(supplier => new Supplier
+        {
+            Id = Id(Text(supplier!, "id")),
+            Name = Text(supplier!, "name"),
+            Kind = supplier!["kind"].Deserialize<SupplierKind>(ApiHost.Json),
+        }));
         await db.SaveChangesAsync(Token);
     }
 
