@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using SnackPedidos.Api.Customers;
 using SnackPedidos.Domain.Customers;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Persistence;
@@ -29,7 +30,15 @@ public sealed class CounterCalls(
     /// <summary>Saber que se perdió uno sirve todavía un rato después.</summary>
     private static readonly TimeSpan MissedLifetime = TimeSpan.FromMinutes(30);
 
-    private sealed record Counter(Guid DeviceId, string Token);
+    private sealed record Counter(Guid DeviceId, string Token, DateTimeOffset? LastSeenAt)
+    {
+        /// <summary>
+        /// Hace rato que no da señal. A la que está en uso no se le manda urgente: no lo necesita, y si lo urgente no termina en
+        /// un aviso en pantalla, Google deja de despertar a esa tableta. A la dormida también hay que despertarla para que se
+        /// calle: con la pantalla bloqueada, Android la regresa al ahorro aunque esté sonando.
+        /// </summary>
+        public bool IsAsleep(DateTimeOffset now) => LastSeenAt is not { } seen || now - seen > CustomerMenu.CounterPatience;
+    }
 
     /// <summary>Sin la cuenta de Firebase no se puede despertar a nadie.</summary>
     public bool IsOn => push.IsOn;
@@ -44,15 +53,14 @@ public sealed class CounterCalls(
                 cancellationToken);
         }
 
-        await CallAsync(businessId, Waiting, pickupId, () => expiresAt - clock.GetUtcNow(), wakesUp: true, IsWaitingAsync, token);
+        await CallAsync(businessId, Waiting, pickupId, () => expiresAt - clock.GetUtcNow(), IsWaitingAsync, token);
     });
 
     public void Hush(Guid businessId, IReadOnlyList<Guid> pickupIds) => Run(token => Task.WhenAll(
-        // Acaba de despertar para avisar: no hace falta despertarla otra vez para que se calle.
-        pickupIds.Select(id => CallAsync(businessId, Answered, id, () => PickupRequest.Patience, wakesUp: false, stillMatters: null, token))));
+        pickupIds.Select(id => CallAsync(businessId, Answered, id, () => PickupRequest.Patience, stillMatters: null, token))));
 
     public void TellMissed(Guid businessId, IReadOnlyList<Guid> pickupIds) => Run(token => Task.WhenAll(
-        pickupIds.Select(id => CallAsync(businessId, Missed, id, () => MissedLifetime, wakesUp: true, stillMatters: null, token))));
+        pickupIds.Select(id => CallAsync(businessId, Missed, id, () => MissedLifetime, stillMatters: null, token))));
 
     private void Run(Func<CancellationToken, Task> work)
     {
@@ -79,14 +87,14 @@ public sealed class CounterCalls(
     }
 
     private async Task CallAsync(
-        Guid businessId, string kind, Guid pickupId, Func<TimeSpan> left, bool wakesUp,
+        Guid businessId, string kind, Guid pickupId, Func<TimeSpan> left,
         Func<CancellationToken, Task<bool>>? stillMatters, CancellationToken cancellationToken)
     {
         await using var db = database.Open(businessId);
         var counters = await db.InTransactionAsync(
             token => db.Set<Device>()
                 .Where(device => device.Role == DeviceRole.Counter && device.RevokedAt == null && device.AlertToken != null)
-                .Select(device => new Counter(device.Id, device.AlertToken!))
+                .Select(device => new Counter(device.Id, device.AlertToken!, device.LastSeenAt))
                 .ToListAsync(token),
             cancellationToken);
         await Task.WhenAll(counters.Select(async counter =>
@@ -107,7 +115,7 @@ public sealed class CounterCalls(
                     ["pickup"] = pickupId.ToString(),
                     ["seconds"] = ((int)time.TotalSeconds).ToString(CultureInfo.InvariantCulture),
                 };
-                var result = await push.SendAsync(counter.Token, new TabletMessage(data, time, wakesUp), cancellationToken);
+                var result = await push.SendAsync(counter.Token, new TabletMessage(data, time, counter.IsAsleep(clock.GetUtcNow())), cancellationToken);
                 if (result.Outcome == PushOutcome.Gone)
                 {
                     await ForgetAsync(businessId, counter, cancellationToken);

@@ -1,5 +1,4 @@
-import { Capacitor } from '@capacitor/core';
-import { FileTransfer } from '@capacitor/file-transfer';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { PhotoFiles } from './tablet-photos';
 
@@ -15,13 +14,19 @@ export const capacitorFiles: PhotoFiles = {
   },
   async download(url, folder, file) {
     const path = `${folder}/${file}`;
-    const { uri } = await Filesystem.getUri({ directory, path: path + HALF_DONE });
-    await FileTransfer.downloadFile({
+    // FileTransfer no sirve: hasta Android 10 pide permiso para los archivos de la tableta, aunque la carpeta sea privada.
+    const answer = await CapacitorHttp.get({
       url,
-      path: uri,
+      responseType: 'blob',
       connectTimeout: 10_000,
       readTimeout: 20_000,
     });
+    const photo: unknown = answer.data;
+    if (answer.status !== 200 || typeof photo !== 'string') {
+      throw new Error(`No se pudo bajar la foto (${String(answer.status)})`);
+    }
+
+    await Filesystem.writeFile({ directory, path: path + HALF_DONE, data: photo });
     await Filesystem.rename({
       directory,
       from: path + HALF_DONE,

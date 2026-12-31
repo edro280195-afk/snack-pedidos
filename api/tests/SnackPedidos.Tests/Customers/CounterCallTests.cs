@@ -129,6 +129,26 @@ public sealed class CounterCallTests(ApiHost api) : IClassFixture<ApiHost>
     }
 
     [Fact]
+    public async Task Solo_se_despierta_a_la_que_duerme_y_tambien_para_que_se_calle()
+    {
+        using var store = await OpenAsync();
+        using var second = await store.LinkAsync(DeviceRole.Counter, store.CashierId);
+        using var phone = new TestPhone(api, store.Shop.Slug);
+        var (inUse, asleep) = (await TurnOnAsync(store.Counter), await TurnOnAsync(second));
+        api.Clock.Advance(Asleep);
+        await store.Counter.PingAsync();
+        await PlaceAsync(phone, store);
+        var id = await PickupIdAsync(store);
+        Assert.False((await inUse.WaitAsync(1)).WakesUp);
+        Assert.True((await asleep.WaitAsync(1)).WakesUp);
+
+        await store.Counter.ApplyAsync(store.CashierId, "pickup.accept", new { orderId = id, folio = 1, minutes = 15 }, api.Clock.GetUtcNow());
+        var hush = await asleep.WaitAsync(2);
+        Assert.Equal((CounterCalls.Answered, id, true), (hush.Kind, hush.Pickup, hush.WakesUp));
+        Assert.False((await inUse.WaitAsync(2)).WakesUp);
+    }
+
+    [Fact]
     public async Task Si_el_cliente_se_arrepiente_deja_de_sonar()
     {
         using var store = await OpenAsync();

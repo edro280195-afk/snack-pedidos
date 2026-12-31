@@ -1,5 +1,7 @@
 package mx.antojolisto.negocio;
 
+import android.app.KeyguardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Bundle;
@@ -17,13 +19,18 @@ import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
 
-    private static volatile boolean visible;
+    private static volatile boolean open;
 
     private final BackToFront backToFront = new BackToFront();
 
-    /** La app se está viendo, así que ella misma avisa. Con la pantalla apagada ya no cuenta. */
-    static boolean isVisible() {
-        return visible;
+    /** La app se está viendo, así que ella misma avisa. Con la pantalla apagada o bloqueada no cuenta. */
+    static boolean isVisible(Context context) {
+        return open && !context.getSystemService(KeyguardManager.class).isKeyguardLocked();
+    }
+
+    /** Está al frente, aunque la tape el bloqueo de la tableta. */
+    static boolean isOpen() {
+        return open;
     }
 
     @Override
@@ -61,13 +68,13 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onStart() {
         super.onStart();
-        visible = true;
+        open = true;
         OrderAlerts.opened(this);
     }
 
     @Override
     public void onStop() {
-        visible = false;
+        open = false;
         OrderAlerts.takeOver(this);
         super.onStop();
     }

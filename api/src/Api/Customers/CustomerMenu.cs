@@ -11,7 +11,7 @@ namespace SnackPedidos.Api.Customers;
 internal static class CustomerMenu
 {
     /// <summary>Los mostradores dan señal cada 10 segundos. Con más de esto, nadie vería lo que pidió.</summary>
-    private static readonly TimeSpan CounterPatience = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan CounterPatience = TimeSpan.FromMinutes(1);
 
     /// <summary>La señal no se guarda cada vez: justo al abrir caja la última puede ser de unos segundos antes.</summary>
     private const double SignalMargin = 1;

@@ -83,7 +83,7 @@ public sealed class TabletPushTransport(HttpMessageHandler handler) : IDisposabl
 
 /// <param name="Data">Lo lee la app instalada. Pasa por Google, así que nunca lleva nombres, teléfonos ni dinero.</param>
 /// <param name="Lifetime">Después de esto ya no se entrega.</param>
-/// <param name="WakesUp">Despierta a la tableta. Solo para lo que va a enseñar un aviso: si se abusa, Android deja de hacer caso.</param>
+/// <param name="WakesUp">Va urgente, para sacarla del ahorro. Solo si está dormida: si se abusa, Google deja de despertarla.</param>
 public sealed record TabletMessage(IReadOnlyDictionary<string, string> Data, TimeSpan Lifetime, bool WakesUp);
 
 /// <summary>Le manda algo a la app instalada en una tableta, aunque esté dormida.</summary>

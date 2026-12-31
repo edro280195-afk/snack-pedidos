@@ -10,11 +10,15 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.service.notification.StatusBarNotification;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -26,12 +30,18 @@ final class OrderAlerts {
     /** Qué pedido abrir al tocar el aviso. */
     static final String PICKUP = "pickup";
 
-    private static final String CHANNEL = "pedidos-de-la-app";
+    /** Suena {@code raw/pedido}: dura lo mismo que la espera, y al quitar el aviso se corta. */
+    private static final String WAITING_CHANNEL = "pedidos-de-la-app";
+
+    /** Suena {@code raw/sin_contestar}: una sola vez. */
+    private static final String MISSED_CHANNEL = "pedidos-sin-contestar";
+
     private static final String STORED_AS = "avisos";
     private static final String DEVICE = "device";
     private static final int WAITING = 1;
     private static final int MISSED = 2;
     private static final long SCREEN_ON_MS = 15_000;
+    private static final long UNCOVERING_MS = 300;
     private static final long MISSED_MS = 12 * 60 * 60 * 1000L;
 
     /** Lo que nadie ha contestado y hasta cuándo se espera, para retomarlo si dejan de ver la app. */
@@ -45,7 +55,9 @@ final class OrderAlerts {
         }
 
         // Android también deja callar solo este tipo de aviso.
-        NotificationChannel channel = context.getSystemService(NotificationManager.class).getNotificationChannel(CHANNEL);
+        NotificationChannel channel = context
+            .getSystemService(NotificationManager.class)
+            .getNotificationChannel(WAITING_CHANNEL);
         return channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
     }
 
@@ -60,7 +72,7 @@ final class OrderAlerts {
         }
 
         saved.putString(DEVICE, device).apply();
-        createChannel(context);
+        createChannels(context);
     }
 
     static boolean isFollowing(Context context) {
@@ -79,7 +91,7 @@ final class OrderAlerts {
         if ("waiting".equals(kind)) {
             long endsAt = System.currentTimeMillis() + readSeconds(message) * 1000;
             pending.put(pickup, endsAt);
-            if (!MainActivity.isVisible() && ring(context, pickup, endsAt, true)) {
+            if (!MainActivity.isVisible(context) && ring(context, pickup, endsAt, true)) {
                 turnScreenOn(context);
             }
 
@@ -88,35 +100,59 @@ final class OrderAlerts {
 
         pending.remove(pickup);
         NotificationManagerCompat.from(context).cancel(pickup, WAITING);
-        if ("missed".equals(kind) && !MainActivity.isVisible() && tellMissed(context, pickup)) {
+        if ("missed".equals(kind) && !MainActivity.isVisible(context) && tellMissed(context, pickup)) {
             turnScreenOn(context);
         }
     }
 
     /** La app ya lo enseña y suena ella. Hasta entonces sigue la tableta: al prenderse, la app tarda en ponerse al día. */
     static void hush(Context context) {
-        cancel(context, WAITING);
+        cancelWhenSeen(context, WAITING);
     }
 
     /** Alguien abrió la app: ya se enteró de lo que se quedó sin contestar. */
     static void opened(Context context) {
-        cancel(context, MISSED);
+        cancelWhenSeen(context, MISSED);
     }
 
     /** Dejaron de ver la app sin contestar. No prende la pantalla: la acaban de apagar. */
     static void takeOver(Context context) {
         long now = System.currentTimeMillis();
         pending.values().removeIf(endsAt -> endsAt <= now);
-        pending.forEach((pickup, endsAt) -> ring(context, pickup, endsAt, false));
-    }
 
-    private static void cancel(Context context, int id) {
-        NotificationManager manager = context.getSystemService(NotificationManager.class);
-        for (StatusBarNotification shown : manager.getActiveNotifications()) {
-            if (shown.getId() == id) {
-                manager.cancel(shown.getTag(), id);
+        // El que sigue sonando no se publica otra vez: Android calla lo que se repite en menos de un segundo.
+        Set<String> ringing = new HashSet<>();
+        for (StatusBarNotification shown : shownBy(context)) {
+            if (shown.getId() == WAITING) {
+                ringing.add(shown.getTag());
             }
         }
+
+        pending.forEach((pickup, endsAt) -> {
+            if (!ringing.contains(pickup)) {
+                ring(context, pickup, endsAt, false);
+            }
+        });
+    }
+
+    /**
+     * Con la tableta bloqueada, el aviso abre la app debajo del bloqueo, donde nadie la ve. No se calla hasta que la
+     * desbloquean; si la app se vuelve a guardar antes, el aviso se queda.
+     */
+    private static void cancelWhenSeen(Context context, int id) {
+        if (MainActivity.isVisible(context)) {
+            for (StatusBarNotification shown : shownBy(context)) {
+                if (shown.getId() == id) {
+                    NotificationManagerCompat.from(context).cancel(shown.getTag(), id);
+                }
+            }
+        } else if (MainActivity.isOpen()) {
+            new Handler(Looper.getMainLooper()).postDelayed(() -> cancelWhenSeen(context, id), UNCOVERING_MS);
+        }
+    }
+
+    private static StatusBarNotification[] shownBy(Context context) {
+        return context.getSystemService(NotificationManager.class).getActiveNotifications();
     }
 
     /**
@@ -126,7 +162,7 @@ final class OrderAlerts {
      *     aplicación el letrero se queda arriba hasta que lo atiendan.
      */
     private static boolean ring(Context context, String pickup, long endsAt, boolean takesScreen) {
-        NotificationCompat.Builder builder = write(context, pickup)
+        NotificationCompat.Builder builder = write(context, WAITING_CHANNEL, pickup)
             .setContentTitle(context.getString(R.string.alert_waiting))
             .setContentText(context.getString(R.string.alert_waiting_detail))
             .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -138,15 +174,11 @@ final class OrderAlerts {
             builder.setFullScreenIntent(open(context, pickup), true);
         }
 
-        Notification alert = builder.build();
-
-        // Suena sin parar hasta que alguien lo atienda o se acabe el tiempo.
-        alert.flags |= Notification.FLAG_INSISTENT;
-        return show(context, pickup, WAITING, alert);
+        return show(context, pickup, WAITING, builder.build());
     }
 
     private static boolean tellMissed(Context context, String pickup) {
-        Notification alert = write(context, pickup)
+        Notification alert = write(context, MISSED_CHANNEL, pickup)
             .setContentTitle(context.getString(R.string.alert_missed))
             .setContentText(context.getString(R.string.alert_missed_detail))
             .setTimeoutAfter(MISSED_MS)
@@ -154,8 +186,8 @@ final class OrderAlerts {
         return show(context, pickup, MISSED, alert);
     }
 
-    private static NotificationCompat.Builder write(Context context, String pickup) {
-        return new NotificationCompat.Builder(context, CHANNEL)
+    private static NotificationCompat.Builder write(Context context, String channel, String pickup) {
+        return new NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_alert)
             .setColor(context.getColor(R.color.alert))
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -173,7 +205,7 @@ final class OrderAlerts {
     }
 
     private static boolean show(Context context, String pickup, int id, Notification alert) {
-        createChannel(context);
+        createChannels(context);
         try {
             NotificationManagerCompat.from(context).notify(pickup, id, alert);
             return areAllowed(context);
@@ -192,20 +224,35 @@ final class OrderAlerts {
             .acquire(SCREEN_ON_MS);
     }
 
-    private static void createChannel(Context context) {
+    private static void createChannels(Context context) {
+        createChannel(context, WAITING_CHANNEL, "pedido", R.string.alert_channel, R.string.alert_channel_detail);
+        createChannel(
+            context,
+            MISSED_CHANNEL,
+            "sin_contestar",
+            R.string.alert_missed_channel,
+            R.string.alert_missed_channel_detail
+        );
+    }
+
+    /**
+     * El sonido va completo en su archivo. Pedirle a Android que lo repita no sirve: en algunas tabletas Lenovo con
+     * Android 10 lo calla en cuanto empieza.
+     */
+    private static void createChannel(Context context, String id, String soundName, int name, int detail) {
         // Por nombre y no por número: el número cambia entre versiones, y Android guarda este tal como se creó.
         Uri sound = new Uri.Builder()
             .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
             .authority(context.getPackageName())
             .appendPath("raw")
-            .appendPath("pedido")
+            .appendPath(soundName)
             .build();
         NotificationChannel channel = new NotificationChannel(
-            CHANNEL,
-            context.getString(R.string.alert_channel),
+            id,
+            context.getString(name),
             NotificationManager.IMPORTANCE_HIGH
         );
-        channel.setDescription(context.getString(R.string.alert_channel_detail));
+        channel.setDescription(context.getString(detail));
         channel.setSound(
             sound,
             new AudioAttributes.Builder()

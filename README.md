@@ -217,7 +217,7 @@ apiKey=         client.api_key.current_key
 3. En **Configuración del proyecto → Cuentas de servicio**, genera una clave privada. Ese archivo permite mandar avisos en nombre de la app: guárdalo en `docs/firebase.json`, que git ignora, y no lo compartas.
 4. En Render, pega el archivo completo en `Firebase__ServiceAccount`.
 
-El sonido sale de `web/scripts/alert-sound.mjs`. Android guarda el sonido con el que se instaló la app: si lo cambias, también cambia el nombre del canal en `OrderAlerts.java`.
+Los sonidos salen de `web/scripts/alert-sound.mjs`, que necesita ffmpeg. Android busca cada uno por el nombre de su archivo: puedes cambiar las notas, pero no el nombre.
 
 ### En Google TV
 
