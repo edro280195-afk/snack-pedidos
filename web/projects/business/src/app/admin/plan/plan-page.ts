@@ -4,21 +4,21 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { formatMoney, Icon, Sheet } from 'shared';
 import { PlanView } from '../../api/types';
-import { guidePath } from '../../guide/guide-steps';
 import { fullDate, shortDate } from '../../schedules/dates';
 import { PLAN_NAMES } from '../../session/plan-texts';
 import { Session } from '../../session/session';
+import { worksAtCounter } from '../../session/start-path';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { PageHeader } from '../../ui/page-header';
 import { ProblemNote } from '../../ui/problem-note';
-
-const MENU_STEP = guidePath(2);
+import { startLabel, startTasks } from './start-tasks';
+import { TaskList } from './task-list';
 
 /** En qué va el plan y, si todavía practica, el botón para empezar a vender de verdad. */
 @Component({
   selector: 'app-plan-page',
-  imports: [Icon, PageHeader, ProblemNote, RouterLink, Sheet],
+  imports: [Icon, PageHeader, ProblemNote, RouterLink, Sheet, TaskList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   styles: `
@@ -51,11 +51,6 @@ const MENU_STEP = guidePath(2);
       color: inherit;
       text-decoration: none;
     }
-
-    .done {
-      background: var(--limon);
-      box-shadow: none;
-    }
   `,
   template: `
     <app-page-header heading="Tu plan" [back]="{ path: '/administrar/ajustes', name: 'Ajustes' }" />
@@ -67,29 +62,7 @@ const MENU_STEP = guidePath(2);
       </section>
       @if (page.isPractice) {
         <h3>Antes de empezar</h3>
-        <ul class="list">
-          @for (task of page.tasks; track task.name) {
-            <li>
-              @if (task.done) {
-                <span class="row done">
-                  <al-icon name="check" [size]="28" />
-                  <span class="main"
-                    ><strong>{{ task.name }}</strong></span
-                  >
-                </span>
-              } @else {
-                <a class="row key" [routerLink]="task.path">
-                  <al-icon [name]="task.icon" [size]="28" />
-                  <span class="main">
-                    <strong>{{ task.name }}</strong>
-                    <span class="soft">{{ task.how }}</span>
-                  </span>
-                  <al-icon name="next" [size]="20" />
-                </a>
-              }
-            </li>
-          }
-        </ul>
+        <app-task-list [tasks]="page.tasks" />
       } @else if (justStarted()) {
         <h3>Qué sigue</h3>
         <ul class="list">
@@ -170,7 +143,9 @@ export class PlanPage {
   protected readonly confirming = signal(false);
   protected readonly justStarted = signal(false);
   protected readonly page = computed(() =>
-    this.plan.hasValue() ? describePlan(this.plan.value()) : null,
+    this.plan.hasValue()
+      ? describePlan(this.plan.value(), worksAtCounter(this.session.me()))
+      : null,
   );
 
   protected async start(): Promise<void> {
@@ -185,38 +160,16 @@ export class PlanPage {
   }
 }
 
-function describePlan(plan: PlanView) {
+function describePlan(plan: PlanView, atCounter: boolean) {
   const { status, isPractice, trialDays, paidUntil } = plan;
-  const tasks = [
-    {
-      name: 'Arma tu menú',
-      how: 'Agrega lo que vendes.',
-      done: plan.hasProducts,
-      icon: 'chips' as const,
-      path: MENU_STEP,
-    },
-    {
-      name: 'Confirma tus precios',
-      how: 'Todavía son de ejemplo.',
-      done: plan.hasProducts && !plan.hasSamplePrices,
-      icon: 'edit' as const,
-      path: MENU_STEP,
-    },
-    {
-      name: 'Haz el corte de práctica',
-      how: 'Hay una caja abierta. Ciérrala en el Mostrador.',
-      done: !plan.hasOpenDay,
-      icon: 'cash' as const,
-      path: '/administrar/hoy',
-    },
-  ];
+  const tasks = startTasks(plan, atCounter);
   return {
     ...describeStatus(plan),
     name: PLAN_NAMES[status],
     isPractice,
     needsPayment: status === 'past_due' || status === 'suspended',
     price: `${formatMoney(plan.monthlyPrice)} al mes, con todo incluido.`,
-    startLabel: paidUntil === null ? 'Empezar prueba' : 'Empezar a vender',
+    startLabel: startLabel(plan),
     offer:
       paidUntil === null
         ? `Tienes ${String(trialDays)} días gratis.`

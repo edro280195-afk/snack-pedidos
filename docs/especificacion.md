@@ -712,6 +712,14 @@ Al regresar de una tienda todo sigue como estaba: la búsqueda, el antojo y el l
 
 **Aparecer es decisión de cada tienda.** En Administración → Ajustes → "Aparecer en Antojo Listo" el dueño pone dirección, estado, ciudad, el punto en el mapa y, si quiere, un teléfono. Antes de encenderlo se le dice que cualquier persona lo verá. Lo apaga cuando quiera y deja de salir al momento.
 
+**La misma pantalla dice qué falta**, en el orden en que toca y con un botón que lleva a cada cosa:
+
+- Para aparecer, si sigue en práctica: armar el menú, confirmar precios, hacer el corte de práctica y tocar "Empezar prueba".
+- Para que le puedan pedir: abrir caja y revisar el horario, con las horas de hoy a la vista.
+- Lo que se hace en otro equipo se dice sin botón: "Ciérrala en la tableta del Mostrador". Desde esa tableta, el botón abre el corte.
+- Con el plan en pausa solo dice que hay que pagarlo. Si no falta nada, la lista no sale.
+- Al guardar en práctica avisa "Guardado. Mira qué te falta para aparecer" y sube a la lista, para que nadie crea que ya aparece.
+
 - **Se busca y se deja el pin.** El dueño escribe su dirección o un lugar conocido, elige el resultado y se abre el mapa: lo mueve hasta que la punta del pin quede en su puerta y toca "Aquí es". Hace falta porque los mapas libres casi no conocen los números de las casas. Al elegir se llenan solos dirección, ciudad y estado, y se pueden corregir.
 - También sirven "Estoy aquí ahora", estando en el negocio, y pegar las coordenadas o el enlace largo de Google Maps. Mover el pin no borra lo que ya escribió.
 - Si el buscador o el mapa no contestan, se puede seguir con lo demás, y la dirección escrita y "Cómo llegar" siguen sirviendo.

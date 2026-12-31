@@ -47,7 +47,7 @@ describe('Tu plan', () => {
 
     expect(app.control('Empezar prueba').hasAttribute('disabled')).toBe(true);
     expect(app.control('Confirma tus precios').getAttribute('href')).toBe('/empezar/menu');
-    expect(app.text).toContain('Hay una caja abierta');
+    expect(app.text).toContain('Ciérrala en la tableta del Mostrador');
     expect(app.text).toContain('$299 al mes');
   });
 

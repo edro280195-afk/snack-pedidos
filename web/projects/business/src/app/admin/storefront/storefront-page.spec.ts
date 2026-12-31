@@ -1,6 +1,8 @@
-import { Storefront, StorefrontView } from '../../api/types';
+import { TestBed } from '@angular/core/testing';
+import { DeviceRole, OpeningHours, PlanView, Storefront, StorefrontView } from '../../api/types';
 import { AppHost, device, me, person } from '../../testing/app-host';
 import { fakeCamera, photoFile } from '../../testing/fake-camera';
+import { Notices } from '../../ui/notices';
 import { FoundPlace } from '../place/place.types';
 
 const OWNER = me({ device: device('admin'), person: person() });
@@ -27,6 +29,26 @@ const PLACE: FoundPlace = {
   longitude: -98.291,
   kind: 'street',
 };
+const PRACTICE: PlanView = {
+  status: 'practice',
+  isPractice: true,
+  lastDay: null,
+  pausesOn: null,
+  paidUntil: null,
+  monthlyPrice: 299,
+  trialDays: 15,
+  graceDays: 5,
+  hasSamplePrices: false,
+  hasProducts: true,
+  hasOpenDay: true,
+};
+const TRIAL: PlanView = { ...PRACTICE, status: 'trial', isPractice: false };
+/** Jueves, de 2:00 p.m. a 1:00 a.m. */
+const HOURS: OpeningHours = {
+  today: '2026-12-31',
+  week: [{ weekday: 4, opensAt: '14:00', closesAt: '01:00' }],
+  specialDays: [],
+};
 const view = (changes: Partial<StorefrontView> = {}): StorefrontView => ({
   store: STORE,
   visibility: 'visible',
@@ -35,6 +57,12 @@ const view = (changes: Partial<StorefrontView> = {}): StorefrontView => ({
   photosUrl: PHOTOS,
   ...changes,
 });
+
+interface Missing {
+  readonly hours?: OpeningHours;
+  readonly takesOrders?: boolean;
+  readonly role?: DeviceRole;
+}
 
 describe('Aparecer en Antojo Listo', () => {
   afterEach(() => {
@@ -104,6 +132,109 @@ describe('Aparecer en Antojo Listo', () => {
       ...STORE,
       takesOrders: true,
     });
+  });
+
+  async function openMissing(
+    plan: PlanView,
+    { hours = HOURS, takesOrders = true, role = 'admin' }: Missing = {},
+  ): Promise<AppHost> {
+    const app = await AppHost.open(
+      '/administrar/ajustes/aparecer',
+      me({ device: device(role), person: person() }),
+    );
+    const visibility = plan.isPractice ? 'practice' : 'visible';
+    await app.answer(
+      'GET',
+      '/api/admin/storefront',
+      view({ store: { ...STORE, takesOrders }, visibility }),
+    );
+    await app.answer('GET', '/api/admin/plan', plan);
+    await app.answer('GET', '/api/admin/hours', hours);
+    return app;
+  }
+
+  it('en práctica dice todo lo que falta y lleva a cada cosa', async () => {
+    const app = await openMissing(PRACTICE, { role: 'counter' });
+    expect(app.text).toContain('todavía no aparece: sigues en práctica');
+    expect(app.text).toContain('Lo que te falta');
+    expect(app.text).not.toContain('Arma tu menú');
+    expect(app.control('Haz el corte de práctica').getAttribute('href')).toBe('/mostrador/corte');
+    expect(app.control('Empezar prueba').getAttribute('href')).toBe('/administrar/ajustes/plan');
+    expect(app.control('Revisa tu horario').getAttribute('href')).toBe('/administrar/horario');
+    expect(app.text).toContain('Hoy: 2:00 p.m. a 1:00 a.m.');
+
+    // Abrir caja todavía no toca: se dice, pero no se puede tocar.
+    expect(app.text).toContain('Cuando ya hayas empezado');
+    expect(() => app.control('Abre caja')).toThrow();
+  });
+
+  it('desde otro equipo manda a la tableta del Mostrador', async () => {
+    const app = await openMissing(PRACTICE);
+    expect(app.text).toContain('Ciérrala en la tableta del Mostrador');
+    expect(() => app.control('Haz el corte de práctica')).toThrow();
+  });
+
+  it('ya empezado solo falta abrir caja', async () => {
+    const app = await openMissing({ ...TRIAL, hasOpenDay: false }, { role: 'counter' });
+    expect(app.text).toContain('Para que te puedan pedir');
+    expect(app.text).not.toContain('Haz el corte');
+    expect(app.control('Abre caja').getAttribute('href')).toBe('/mostrador');
+  });
+
+  it('con la caja abierta no falta nada', async () => {
+    const app = await openMissing(TRIAL);
+    expect(app.text).not.toContain('Para que te puedan pedir');
+    expect(app.text).not.toContain('Lo que te falta');
+  });
+
+  it('si no recibe pedidos, la caja y el horario no le faltan', async () => {
+    const app = await openMissing(PRACTICE, { takesOrders: false });
+    expect(app.text).toContain('Empezar prueba');
+    expect(app.text).not.toContain('Abre caja');
+    expect(app.text).not.toContain('Revisa tu horario');
+  });
+
+  it.each([
+    [
+      'no abre ese día',
+      { week: [{ weekday: 5, opensAt: '14:00', closesAt: '01:00' }] },
+      'Hoy no abres',
+    ],
+    [
+      'cierra por ser un día especial',
+      { specialDays: [{ date: HOURS.today, opensAt: null, closesAt: null }] },
+      'Hoy no abres',
+    ],
+    [
+      'tiene otras horas por ser un día especial',
+      { specialDays: [{ date: HOURS.today, opensAt: '10:00', closesAt: '15:00' }] },
+      'Hoy: 10:00 a.m. a 3:00 p.m.',
+    ],
+    ['no ha puesto su horario', { week: [] }, 'mientras la caja esté abierta'],
+  ])('dice cómo está hoy si %s', async (_, changes: Partial<OpeningHours>, text) => {
+    const app = await openMissing(PRACTICE, { hours: { ...HOURS, ...changes } });
+    expect(app.text).toContain(text);
+  });
+
+  it('con el plan en pausa solo toca pagar', async () => {
+    const app = await openMissing({ ...TRIAL, status: 'suspended' });
+    expect(app.control('Paga tu plan').getAttribute('href')).toBe('/administrar/ajustes/plan');
+    expect(app.text).not.toContain('Abre caja');
+  });
+
+  it('al guardar en práctica no deja creer que ya aparece', async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const app = await open(view({ store: { ...STORE, listed: false }, visibility: 'off' }));
+    app.page.querySelector<HTMLInputElement>('input[name=listed]')?.click();
+    await app.settle();
+    await app.click('Guardar');
+    await app.answer('PUT', '/api/admin/storefront', view({ visibility: 'practice' }));
+    expect(TestBed.inject(Notices).notice()?.message).toContain('Mira qué te falta');
+    expect(scrolled).toHaveBeenCalled();
+    await app.answer('GET', '/api/admin/plan', PRACTICE);
+    await app.answer('GET', '/api/admin/hours', HOURS);
+    expect(app.text).toContain('Haz el corte de práctica');
   });
 
   it('enseña a los clientes bloqueados y los vuelve a recibir', async () => {
@@ -228,7 +359,7 @@ describe('Aparecer en Antojo Listo', () => {
 
   it('dice por qué no aparece aunque esté encendido', async () => {
     expect((await open(view({ visibility: 'practice' }))).text).toContain(
-      'cuando termines la práctica',
+      'todavía no aparece: sigues en práctica',
     );
   });
 });

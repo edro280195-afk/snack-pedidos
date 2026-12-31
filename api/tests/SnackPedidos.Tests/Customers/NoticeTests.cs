@@ -33,6 +33,8 @@ public sealed class NoticeTests(ApiHost api) : IClassFixture<ApiHost>
             Assert.Equal($"/{store.Shop.Slug}/p/{order.Token}", push.Message.Path);
             Assert.InRange(push.Ttl, 1100, 1200);
 
+            // El celular lo recibe un instante antes de que el servidor lo anote. Sin esperarlo, un minuto después parecería sin mandar.
+            await WaitForSentAsync(store, TimeSpan.FromSeconds(10));
             await SendDueAsync(store, TimeSpan.FromMinutes(1));
             Assert.Single(phone.Push.Received);
             Assert.Equal(1, phone.Push.Attempts);
@@ -408,6 +410,16 @@ public sealed class NoticeTests(ApiHost api) : IClassFixture<ApiHost>
     {
         var limit = DateTimeOffset.UtcNow + patience;
         while (phone.Push.Received.Count < count && DateTimeOffset.UtcNow < limit)
+        {
+            await Task.Delay(50, Token);
+        }
+    }
+
+    private static async Task WaitForSentAsync(TestStore store, TimeSpan patience)
+    {
+        var limit = DateTimeOffset.UtcNow + patience;
+        while (DateTimeOffset.UtcNow < limit
+            && !await store.QueryAsync(db => db.Set<Notice>().AnyAsync(notice => notice.Status == NoticeStatus.Sent, Token)))
         {
             await Task.Delay(50, Token);
         }

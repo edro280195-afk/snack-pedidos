@@ -1,18 +1,40 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  linkedSignal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { Help, Icon, MapPoint } from 'shared';
-import { Storefront, StorefrontView, StoreVisibility } from '../../api/types';
+import {
+  OpeningHours,
+  PlanView,
+  Storefront,
+  StorefrontView,
+  StoreVisibility,
+} from '../../api/types';
 import { CUSTOMER_PAGE_URL } from '../../customer-url';
+import { Session } from '../../session/session';
+import { worksAtCounter } from '../../session/start-path';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { PageHeader } from '../../ui/page-header';
 import { ProblemNote } from '../../ui/problem-note';
+import { refreshWhileVisible } from '../../ui/refresh-while-visible';
 import { Placed } from '../place/place.types';
 import { PlaceFinder } from '../place/place-finder';
+import { TaskList } from '../plan/task-list';
 import { BlockedList } from './blocked-list';
 import { CoverField } from './cover-field';
+import { missingTasks } from './missing-tasks';
+
+/** Lo que falta casi siempre se resuelve en otra tableta, con esta pantalla abierta. */
+const REFRESH_MS = 30_000;
 
 const EMPTY: Storefront = {
   listed: false,
@@ -30,14 +52,24 @@ const EMPTY: Storefront = {
 const STATUS: Readonly<Record<StoreVisibility, string>> = {
   visible: 'Tu negocio ya aparece en Antojo Listo',
   off: 'Tu negocio no aparece. Enciéndelo cuando quieras',
-  practice: 'Aparecerá cuando termines la práctica y empieces a vender',
+  practice: 'Tu negocio todavía no aparece: sigues en práctica',
   paused: 'No aparece porque tu plan está en pausa',
 };
 
 /** Donde el dueño decide si cualquiera puede encontrar su negocio, y dice cómo llegar. */
 @Component({
   selector: 'app-storefront-page',
-  imports: [BlockedList, CoverField, FormsModule, Help, Icon, PageHeader, PlaceFinder, ProblemNote],
+  imports: [
+    BlockedList,
+    CoverField,
+    FormsModule,
+    Help,
+    Icon,
+    PageHeader,
+    PlaceFinder,
+    ProblemNote,
+    TaskList,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   styles: `
@@ -62,6 +94,15 @@ const STATUS: Readonly<Record<StoreVisibility, string>> = {
     .status.on {
       background: var(--limon);
       box-shadow: none;
+    }
+
+    .missing {
+      max-width: 680px;
+      margin-bottom: 28px;
+    }
+
+    .missing h2 {
+      margin: 0 0 12px;
     }
 
     .status span {
@@ -89,7 +130,7 @@ const STATUS: Readonly<Record<StoreVisibility, string>> = {
       <p>No pudimos cargar tus datos.</p>
       <button type="button" class="button" (click)="view.reload()">Reintentar</button>
     } @else if (view.hasValue()) {
-      <p class="status" role="status" [class.on]="view.value().visibility === 'visible'">
+      <p #top class="status" role="status" [class.on]="view.value().visibility === 'visible'">
         <al-icon [name]="view.value().visibility === 'visible' ? 'check' : 'eye-off'" [size]="26" />
         <span>{{ status() }}</span>
         @if (view.value().visibility === 'visible') {
@@ -98,6 +139,16 @@ const STATUS: Readonly<Record<StoreVisibility, string>> = {
           </a>
         }
       </p>
+      @if (missing().length > 0) {
+        <section class="missing">
+          <h2>
+            {{
+              view.value().visibility === 'visible' ? 'Para que te puedan pedir' : 'Lo que te falta'
+            }}
+          </h2>
+          <app-task-list [tasks]="missing()" />
+        </section>
+      }
       <form (ngSubmit)="save()">
         <label class="check key">
           <input
@@ -230,10 +281,29 @@ export class StorefrontPage {
   private readonly http = inject(HttpClient);
   private readonly notices = inject(Notices);
   private readonly customerUrl = inject(CUSTOMER_PAGE_URL);
+  private readonly session = inject(Session);
+  private readonly top = viewChild<ElementRef<HTMLElement>>('top');
 
   protected readonly view = httpResource<StorefrontView>(() => '/api/admin/storefront');
   private readonly saved = computed(() =>
     this.view.hasValue() ? (this.view.value().store ?? EMPTY) : EMPTY,
+  );
+  /** Solo hace falta saberlo si el dueño ya quiso aparecer. */
+  private readonly plan = httpResource<PlanView>(() =>
+    this.saved().listed ? '/api/admin/plan' : undefined,
+  );
+  private readonly hours = httpResource<OpeningHours>(() =>
+    this.saved().listed ? '/api/admin/hours' : undefined,
+  );
+  protected readonly missing = computed(() =>
+    this.plan.hasValue() && this.hours.hasValue()
+      ? missingTasks({
+          plan: this.plan.value(),
+          hours: this.hours.value(),
+          takesOrders: this.saved().takesOrders,
+          atCounter: worksAtCounter(this.session.me()),
+        })
+      : [],
   );
   protected readonly draft = linkedSignal(() => this.saved());
   protected readonly action = new Action();
@@ -250,6 +320,15 @@ export class StorefrontPage {
     const { latitude, longitude } = this.draft();
     return latitude === null || longitude === null ? null : { latitude, longitude };
   });
+
+  constructor() {
+    refreshWhileVisible(() => {
+      if (this.missing().length > 0) {
+        this.plan.reload();
+        this.hours.reload();
+      }
+    }, REFRESH_MS);
+  }
 
   protected change(part: Partial<Storefront>): void {
     this.draft.update((draft) => ({ ...draft, ...part }));
@@ -272,10 +351,17 @@ export class StorefrontPage {
 
   protected async save(): Promise<void> {
     await this.action.run(async () => {
-      this.view.set(
-        await firstValueFrom(this.http.put<StorefrontView>('/api/admin/storefront', this.draft())),
+      const view = await firstValueFrom(
+        this.http.put<StorefrontView>('/api/admin/storefront', this.draft()),
       );
-      this.notices.show('Guardado');
+      this.view.set(view);
+      if (view.visibility === 'practice') {
+        // Guardar queda hasta abajo: sin esto, el dueño cree que ya aparece.
+        this.notices.show('Guardado. Mira qué te falta para aparecer');
+        this.top()?.nativeElement.scrollIntoView({ block: 'center' });
+      } else {
+        this.notices.show('Guardado');
+      }
     });
   }
 }
