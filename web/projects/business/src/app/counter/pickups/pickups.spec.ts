@@ -1,10 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { Order, Pickup, SalesDay } from 'shared';
 import { vi } from 'vitest';
+import { Tablet } from '../../testing/app-host';
 import { FakeAudio } from '../../testing/fake-audio';
 import { EXAMPLE_SHOP } from '../../testing/fake-shop';
+import { MemorySafe } from '../../testing/memory-safe';
+import { NodeDatabases } from '../../testing/node-database';
 import { ShopHost } from '../../testing/shop-host';
 import { Notices } from '../../ui/notices';
+import { PickupAlert } from './pickup-alert';
 import { isLate, timeLeft, waitingPickups } from './pickups';
 
 const MINUTE = 60_000;
@@ -196,5 +200,113 @@ describe('Pedidos por la app en Mostrador', () => {
     expect(isLate(order('01:51:00', null), 10, now)).toBe(false);
     expect(isLate(order('01:30:00', '2026-12-31T02:01:00Z'), 10, now)).toBe(false);
     expect(isLate(order('01:55:00', '2026-12-31T02:00:00Z'), 10, now)).toBe(true);
+  });
+});
+
+describe('Pedidos por la app fuera de Mostrador', () => {
+  let alert: HTMLElement;
+  let refresh: () => void;
+
+  beforeEach(() => {
+    localStorage.clear();
+    FakeAudio.install({ blocked: false });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** En la app lo pone el componente raíz, junto a la pantalla de turno. */
+  async function openAt(
+    path: string,
+    pickups: readonly Pickup[] = [pickup()],
+    tablet?: Tablet,
+  ): Promise<ShopHost> {
+    const host = await ShopHost.open({ path, state: { day: DAY, pickups, orders: [] }, tablet });
+    const fixture = TestBed.createComponent(PickupAlert);
+    alert = fixture.nativeElement as HTMLElement;
+    document.body.append(alert);
+    refresh = () => {
+      fixture.detectChanges();
+    };
+    await settle(host);
+    return host;
+  }
+
+  async function settle(host: ShopHost): Promise<void> {
+    refresh();
+    await host.settle();
+    refresh();
+  }
+
+  const button = (label: string): HTMLButtonElement | undefined =>
+    Array.from(alert.querySelectorAll('button')).find((one) => one.textContent.includes(label));
+  const said = (): string => alert.textContent.replace(/\s+/g, ' ');
+
+  it.each(['navegador', 'app instalada'])(
+    'en Inicio avisa, suena y se contesta ahí mismo (%s)',
+    async (kind) => {
+      const host = await openAt(
+        '/',
+        undefined,
+        kind === 'navegador'
+          ? undefined
+          : { safe: new MemorySafe(), databases: new NodeDatabases() },
+      );
+      expect(host.app.path).toBe('/');
+      expect(said()).toContain('Luis pidió por la app');
+      expect(said()).toContain('2 productos, $95');
+      expect(FakeAudio.notes).toBeGreaterThan(0);
+      expect(document.documentElement.style.getPropertyValue('--pickup-bar')).not.toBe('');
+
+      button('Contestar')?.click();
+      await settle(host);
+      button('Aceptar, listo a las')?.click();
+      await settle(host);
+      expect(host.shop.received.at(-1)?.type).toBe('pickup.accept');
+      expect(said()).not.toContain('pidió por la app');
+      expect(document.documentElement.style.getPropertyValue('--pickup-bar')).toBe('');
+      expect(host.app.path).toBe('/');
+    },
+  );
+
+  it('le llega mientras está en Inicio, sin entrar a Mostrador', async () => {
+    const host = await openAt('/', []);
+    expect(said().trim()).toBe('');
+    expect(FakeAudio.notes).toBe(0);
+
+    const { state } = host.shop;
+    host.shop.state = { ...state, revision: state.revision + 1, pickups: [pickup()] };
+    host.app.announce();
+    await settle(host);
+    expect(said()).toContain('Luis pidió por la app');
+    expect(FakeAudio.notes).toBeGreaterThan(0);
+  });
+
+  it('en reposo suena, pero no dice quién pidió ni deja contestar sin entrar', async () => {
+    const host = await openAt('/');
+    await host.tap('Cambiar persona');
+    await settle(host);
+    expect(host.app.path).toBe('/quien');
+    expect(said()).toContain('Pidieron por la app');
+    expect(said()).toContain('Entra para contestar');
+    expect(said()).not.toMatch(/Luis|899/);
+    expect(button('Contestar')).toBeUndefined();
+  });
+
+  it('en Mostrador no sale dos veces, y pasar de una pantalla a otra no vuelve a sonar', async () => {
+    const host = await openAt('/');
+    const heard = FakeAudio.notes;
+    await host.tap('Mostrador');
+    await settle(host);
+    expect(host.app.path).toBe('/mostrador');
+    expect(said().trim()).toBe('');
+    expect(host.text).toContain('Luis pidió por la app');
+    expect(FakeAudio.notes).toBe(heard);
+
+    await host.tap('Inicio');
+    await settle(host);
+    expect(said()).toContain('Luis pidió por la app');
+    expect(FakeAudio.notes).toBe(heard);
   });
 });

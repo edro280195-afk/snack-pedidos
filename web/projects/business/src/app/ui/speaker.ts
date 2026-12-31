@@ -6,12 +6,39 @@ import { Note, playMelody } from 'shared';
 export class Speaker {
   private readonly silenced = signal(false);
   private context: AudioContext | null = null;
+  private users = 0;
+  private close: (() => void) | null = null;
 
   /** El navegador no deja sonar nada hasta que alguien toca la pantalla. */
   readonly blocked = this.silenced.asReadonly();
 
-  /** @returns Función para soltar el audio al salir de la pantalla. */
+  /**
+   * Varias partes de la app la usan a la vez, y es una sola: se apaga cuando la suelta la última.
+   *
+   * @returns Función para soltar el audio al salir de la pantalla.
+   */
   prepare(): () => void {
+    this.close ??= this.open();
+    this.users++;
+    let isHeld = true;
+    return () => {
+      this.users -= isHeld ? 1 : 0;
+      isHeld = false;
+      if (this.users === 0) {
+        this.close?.();
+        this.close = null;
+      }
+    };
+  }
+
+  /** @param loudness De 0 a 1. */
+  play(melody: readonly Note[], loudness: number): void {
+    if (this.context?.state === 'running' && loudness > 0) {
+      playMelody(this.context, melody, loudness);
+    }
+  }
+
+  private open(): () => void {
     if (typeof AudioContext === 'undefined') {
       return () => undefined;
     }
@@ -41,12 +68,5 @@ export class Speaker {
       this.context = null;
       void context.close();
     };
-  }
-
-  /** @param loudness De 0 a 1. */
-  play(melody: readonly Note[], loudness: number): void {
-    if (this.context?.state === 'running' && loudness > 0) {
-      playMelody(this.context, melody, loudness);
-    }
   }
 }

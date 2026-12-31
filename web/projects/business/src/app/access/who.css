@@ -1,6 +1,6 @@
 :host {
   display: grid;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--pickup-bar, 0px));
 }
 
 .people {
@@ -116,7 +116,7 @@ ul {
 @media (min-width: 900px) {
   :host {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    height: 100dvh;
+    height: calc(100dvh - var(--pickup-bar, 0px));
   }
 
   :host(.alone) {

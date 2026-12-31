@@ -1,15 +1,20 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Brand, Icon } from 'shared';
+import { PickupAlert } from './counter/pickups/pickup-alert';
 import { Session } from './session/session';
 import { NoticeBar } from './ui/notices';
 import { ScreenLoader } from './ui/screen-loader';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Brand, Icon, NoticeBar],
+  imports: [RouterOutlet, Brand, Icon, NoticeBar, PickupAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    :host {
+      display: block;
+    }
+
     .cover {
       position: fixed;
       inset: 0;
@@ -30,6 +35,11 @@ import { ScreenLoader } from './ui/screen-loader';
   `,
   template: `
     <router-outlet />
+    @defer (when isCounter()) {
+      @if (isCounter()) {
+        <app-pickup-alert />
+      }
+    }
     <app-notice-bar />
     @if (screens.blank()) {
       <div class="cover" role="alert">
@@ -66,4 +76,7 @@ import { ScreenLoader } from './ui/screen-loader';
 export class App {
   protected readonly session = inject(Session);
   protected readonly screens = inject(ScreenLoader);
+
+  /** Solo a la tableta de Mostrador le llega lo que se ordena desde la app. */
+  protected readonly isCounter = computed(() => this.session.device()?.role === 'counter');
 }

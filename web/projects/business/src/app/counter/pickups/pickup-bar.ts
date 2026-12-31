@@ -5,31 +5,17 @@ import {
   DestroyRef,
   effect,
   inject,
-  signal,
-  untracked,
 } from '@angular/core';
-import { formatMoney, Icon, Note, Pickup } from 'shared';
-import { ShopStore } from '../../shop/shop-store';
-import { Speaker } from '../../ui/speaker';
+import { formatMoney, Icon, Pickup } from 'shared';
+import { Session } from '../../session/session';
+import { worksAtCounter } from '../../session/start-path';
+import { PickupDesk } from './pickup-desk';
 import { PickupSheet } from './pickup-sheet';
-import { timeLeft, waitingPickups } from './pickups';
-
-/** Tres notas que suben y regresan: no se confunde con los sonidos de Cocina. */
-const RING: readonly Note[] = [
-  { pitch: 784, at: 0, length: 0.16 },
-  { pitch: 1047, at: 0.16, length: 0.16 },
-  { pitch: 1319, at: 0.32, length: 0.16 },
-  { pitch: 1047, at: 0.48, length: 0.4 },
-];
-const LOUDNESS = 0.62;
-
-/** Mientras nadie conteste, vuelve a sonar. */
-const RING_AGAIN_MS = 20_000;
 
 const NAMES = new Intl.ListFormat('es-MX');
 
 /**
- * Avisa en todo el Mostrador que alguien ordenó desde la app. Va abajo: si aparece a medio toque, los productos no se
+ * Avisa que alguien ordenó desde la app. Va abajo: si aparece a medio toque, los productos no se
  * mueven de lugar.
  */
 @Component({
@@ -65,16 +51,27 @@ const NAMES = new Intl.ListFormat('es-MX');
     button {
       --face: var(--azul);
       --edge: var(--canto-azul);
+    }
 
+    button,
+    .plain {
       display: flex;
       align-items: center;
       gap: 14px;
+      box-sizing: border-box;
       width: 100%;
       min-height: 68px;
       padding: 8px 10px 8px 18px;
       border-radius: var(--radius-l);
       color: var(--blanco);
       text-align: left;
+    }
+
+    /* Lo que no se toca es plano. */
+    .plain {
+      margin: 0;
+      padding-right: 18px;
+      background: var(--azul);
     }
 
     .text {
@@ -127,7 +124,8 @@ const NAMES = new Intl.ListFormat('es-MX');
         padding: 6px 10px 12px;
       }
 
-      button {
+      button,
+      .plain {
         gap: 10px;
         padding-left: 14px;
       }
@@ -143,119 +141,84 @@ const NAMES = new Intl.ListFormat('es-MX');
   `,
   template: `
     <span class="hidden" role="status">{{ headline() }}</span>
-    @if (waiting().at(0); as first) {
+    @if (desk.waiting().at(0); as first) {
       <div class="bar">
-        <button type="button" class="key" (click)="shown.set(first)">
-          <al-icon name="phone" [size]="30" />
-          <span class="text">
-            <b>{{ headline() }}</b>
-            <small>{{ detail() }}</small>
-          </span>
-          <span class="clock" aria-hidden="true">{{ left(first) }}</span>
-          <span class="go">Contestar</span>
-        </button>
+        @if (canAnswer()) {
+          <button type="button" class="key" (click)="desk.shown.set(first)">
+            <al-icon name="phone" [size]="30" />
+            <span class="text">
+              <b>{{ headline() }}</b>
+              <small>{{ detail() }}</small>
+            </span>
+            <span class="clock" aria-hidden="true">{{ desk.left(first) }}</span>
+            <span class="go">Contestar</span>
+          </button>
+        } @else {
+          <p class="plain">
+            <al-icon name="phone" [size]="30" />
+            <span class="text">
+              <b>{{ headline() }}</b>
+              <small>{{ detail() }}</small>
+            </span>
+            <span class="clock" aria-hidden="true">{{ desk.left(first) }}</span>
+          </p>
+        }
       </div>
     }
-    @if (shown(); as pickup) {
+    @if (open(); as pickup) {
       <app-pickup-sheet
         [pickup]="pickup"
-        [waiting]="isWaiting(pickup)"
-        [timeLeft]="left(pickup)"
-        (closed)="shown.set(null)"
+        [waiting]="desk.isWaiting(pickup)"
+        [timeLeft]="desk.left(pickup)"
+        (closed)="desk.shown.set(null)"
       />
     }
   `,
 })
 export class PickupBar {
-  private readonly shop = inject(ShopStore);
-  private readonly speaker = inject(Speaker);
-  private readonly now = signal(Date.parse(this.shop.now()));
-  private readonly all = computed(() => this.shop.state()?.pickups ?? []);
+  private readonly session = inject(Session);
+  protected readonly desk = inject(PickupDesk);
 
-  protected readonly waiting = computed(() => waitingPickups(this.all(), this.now()));
-  protected readonly shown = signal<Pickup | null>(null);
-
+  /** Con la tableta en reposo cualquiera la ve: ahí no se dice quién pidió, y para contestar hay que entrar. */
+  protected readonly canAnswer = computed(() => worksAtCounter(this.session.me()));
+  protected readonly open = computed(() => (this.canAnswer() ? this.desk.shown() : null));
   protected readonly headline = computed(() => {
-    const waiting = this.waiting();
+    const waiting = this.desk.waiting();
     const first = waiting.at(0);
     if (first === undefined) {
       return '';
     }
 
-    return waiting.length === 1
-      ? `${nameOf(first)} pidió por la app`
-      : `${String(waiting.length)} pedidos por la app`;
+    if (waiting.length === 1) {
+      return this.canAnswer() ? `${nameOf(first)} pidió por la app` : 'Pidieron por la app';
+    }
+
+    return `${String(waiting.length)} pedidos por la app`;
   });
   protected readonly detail = computed(() => {
-    const [first, ...others] = this.waiting();
+    const [first, ...others] = this.desk.waiting();
+    if (!this.canAnswer()) {
+      return 'Entra para contestar';
+    }
+
     if (others.length > 0) {
-      return NAMES.format(this.waiting().map(nameOf));
+      return NAMES.format(this.desk.waiting().map(nameOf));
     }
 
     const count = first.items.length;
     return `${count === 1 ? '1 producto' : `${String(count)} productos`}, ${formatMoney(first.total)}`;
   });
-  private readonly ids = computed(() =>
-    this.waiting()
-      .map((pickup) => pickup.id)
-      .join(),
-  );
 
   constructor() {
-    inject(DestroyRef).onDestroy(this.speaker.prepare());
-
-    // El reloj solo corre mientras hay algo que contestar.
-    const counts = computed(() => this.all().length > 0);
-    effect((onCleanup) => {
-      if (!counts()) {
-        return;
+    // Si quien lo abrió se va sin contestar, vuelve a sonar y nadie más ve ese teléfono.
+    effect(() => {
+      if (!this.canAnswer()) {
+        this.desk.shown.set(null);
       }
-
-      const update = (): void => {
-        this.now.set(Date.parse(this.shop.now()));
-      };
-      update();
-      const timer = setInterval(update, 1_000);
-      onCleanup(() => {
-        clearInterval(timer);
-      });
     });
-
-    let heard = new Set<string>();
-    effect((onCleanup) => {
-      if (this.ids() === '') {
-        heard = new Set();
-        return;
-      }
-
-      const ids = untracked(this.waiting).map((pickup) => pickup.id);
-      if (ids.some((id) => !heard.has(id))) {
-        this.ring();
-      }
-
-      heard = new Set(ids);
-      const timer = setInterval(() => {
-        this.ring();
-      }, RING_AGAIN_MS);
-      onCleanup(() => {
-        clearInterval(timer);
-      });
+    inject(DestroyRef).onDestroy(() => {
+      this.desk.shown.set(null);
     });
-  }
-
-  protected isWaiting(pickup: Pickup): boolean {
-    return this.waiting().some((one) => one.id === pickup.id);
-  }
-
-  protected left(pickup: Pickup): string {
-    return timeLeft(pickup, this.now());
-  }
-
-  /** Con el pedido ya abierto en pantalla no hace falta insistir. */
-  private ring(): void {
-    if (untracked(this.shown) === null) {
-      this.speaker.play(RING, LOUDNESS);
-    }
   }
 }
 

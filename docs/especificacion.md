@@ -477,6 +477,8 @@ Lo que alguien ordena desde la app es una **solicitud**, no un pedido. Vive apar
 - **Antes de aceptar, la tienda puede llamar para confirmar.** Mostrador enseña el teléfono en grande, porque muchas tabletas no hacen llamadas y se marca desde otro aparato, y dice "Es la primera vez que te pide. Llámale para confirmar antes de aceptarlo" o "Ya te ha recogido 3 pedidos". Es un consejo, no un candado. No se manda un código por mensaje porque cada SMS cuesta.
 - Rechazar pide motivo de botón: "No contestaste el teléfono", "Hay mucha gente", "Se acabó algo", "Ya vamos a cerrar" u "Otro". El cliente lo lee. Si era broma, ahí mismo se le deja de recibir.
 - Se contesta en Mostrador y con internet: sin él, el cliente no se enteraría.
+- **El aviso sale y suena en toda la tableta de Mostrador**, no solo al vender: en Inicio, en Administrar y en "¿Quién eres?". Va al pie de la página sin tapar nada, y se contesta ahí mismo sin perder lo que se estaba haciendo. Con la tableta en reposo dice "Pidieron por la app", sin nombre ni teléfono, y hay que entrar para contestar.
+- **Con la caja abierta la pantalla no se apaga sola** mientras la app esté a la vista. Si alguien la apaga o se va a otra app, la tableta deja de dar señal y al minuto los clientes ya no pueden ordenar.
 - **Un pedido a la vez** por celular, por teléfono y por tienda, contando el que está por contestar y el que falta de entregar.
 - **Quien no llega o hace bromas:** al cancelar o rechazar un pedido de la app se puede marcar que ya no se le reciban. Vale para su celular y para su teléfono: cambiar de navegador, borrar sus datos o usar otro celular con el mismo número no lo quita. El dueño ve a los bloqueados en Ajustes y los desbloquea. En el mostrador se les atiende igual.
 - **El teléfono se borra con el corte de caja**, o a los dos días si la tienda no lo ha hecho. Solo lo ve Mostrador: nunca Cocina, la tele ni la página del pedido. Queda una huella por negocio, que no se puede leer ni comparar entre tiendas, para reconocer a quien ya vino. El bloqueo guarda esa huella y el nombre hasta un año.
@@ -1594,6 +1596,7 @@ Ninguno detiene las Fases 0 a 3. Cada uno ya tiene un valor inicial.
 | ¿Quien cobra ve la diferencia del corte? | Sí, configurable |
 | ¿Se muestran nombres en la tele? | Nombre y número, configurable |
 | ¿Quién compra las tabletas y el Google TV? | El negocio |
+| ¿Cómo avisa un pedido de la app con la tableta apagada? | Por definir. Propuesta: Firebase Cloud Messaging, sin costo, en la app instalada. La tienda seguiría recibiendo pedidos con la tableta dormida |
 | ¿Se construye "pide y recoge"? | Sí, es la Fase 14. Se prueba en staging y no se abre al público hasta la revisión legal y fiscal |
 
 ---

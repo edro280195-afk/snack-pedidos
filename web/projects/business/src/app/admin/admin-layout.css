@@ -10,7 +10,7 @@ nav {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  height: 100dvh;
+  height: calc(100dvh - var(--pickup-bar, 0px));
   padding: 24px 16px 104px;
   overflow-y: auto;
   background: var(--fondo-agua);
@@ -58,7 +58,7 @@ a,
 /* Al pie de la barra en tableta; en celular es la flecha del encabezado. */
 .home {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(24px + var(--pickup-bar, 0px));
   left: 16px;
   width: 208px;
 }
@@ -99,7 +99,7 @@ app-plan-notice:not(:empty) {
   }
 
   .home {
-    bottom: 12px;
+    bottom: calc(12px + var(--pickup-bar, 0px));
     min-height: 48px;
   }
 }
