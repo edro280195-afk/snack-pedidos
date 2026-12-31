@@ -3,11 +3,13 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Catalog;
+using SnackPedidos.Domain.Customers;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
 using SnackPedidos.Domain.Supplies;
@@ -118,6 +120,44 @@ public sealed partial class ScenarioShop
                         data["itemId"].Deserialize<Guid>(), product!.Id, product.CategoryId, product.Name, null, data["unitPrice"]!.GetValue<decimal>(), []);
                     Assert.Null(ticket!.Request(item, requestsAllowed: true, ReadTime(step["at"]!)));
                     TicketStore.Track(db, ticket);
+                    await db.SaveChangesAsync(token);
+                    return true;
+                },
+                Token)
+            : Task.FromResult(false));
+    }
+
+    /// <summary>Lo que manda un cliente desde la app. Tampoco es un comando.</summary>
+    public async Task PickupAsync(JsonNode step)
+    {
+        var data = Translate(step["payload"])!;
+        var at = ReadTime(step["at"]!);
+        await WithServicesAsync(DeviceRole.Counter, services => services.GetRequiredService<AppDbContext>() is var db
+            ? db.InTransactionAsync(
+                async token =>
+                {
+                    var items = new List<NewItem>();
+                    foreach (var wanted in data["items"]!.AsArray())
+                    {
+                        var product = await db.FindAsync<Product>([wanted!["productId"].Deserialize<Guid>()], token);
+                        items.Add(new NewItem(
+                            wanted["itemId"].Deserialize<Guid>(), product!.Id, product.CategoryId, product.Name, null,
+                            wanted["unitPrice"]!.GetValue<decimal>(), []));
+                    }
+
+                    db.Add(new PickupRequest
+                    {
+                        Id = data["orderId"].Deserialize<Guid>(),
+                        SalesDayId = await db.Set<SalesDay>().Where(day => day.ClosedAt == null).Select(day => day.Id).SingleAsync(token),
+                        PublicToken = NewPublicToken(),
+                        CustomerName = Text(data, "customerName"),
+                        Phone = "8991234567",
+                        PhoneHash = "huella",
+                        Items = items,
+                        Total = items.Sum(item => item.UnitPrice),
+                        CreatedAt = at,
+                        ExpiresAt = at + PickupRequest.Patience,
+                    });
                     await db.SaveChangesAsync(token);
                     return true;
                 },

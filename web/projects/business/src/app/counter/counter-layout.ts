@@ -14,6 +14,7 @@ import { SuppliesSheet } from '../supplies/supplies-sheet';
 import { OpenDay } from './cash/open-day';
 import { LongDay } from './long-day';
 import { needsAttention } from './orders/open-orders';
+import { PickupBar } from './pickups/pickup-bar';
 import { Draft } from './sell/draft';
 
 const SELL = { path: '/mostrador', name: 'Tomar pedido', icon: 'grid', pages: [] } as const;
@@ -49,6 +50,7 @@ const SECTIONS: readonly {
     LongDay,
     OpenDay,
     PersonChip,
+    PickupBar,
     PracticeStrip,
     RouterLink,
     RouterOutlet,

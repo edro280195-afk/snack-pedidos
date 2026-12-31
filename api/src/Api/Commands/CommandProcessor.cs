@@ -22,6 +22,7 @@ public sealed class CommandProcessor(
     DeviceNotifier notifier,
     OrderPageUpdates pages,
     NoticeSender notices,
+    PickupWatch pickups,
     PlanTerms terms,
     TimeProvider clock,
     ILogger<CommandProcessor> logger)
@@ -42,6 +43,9 @@ public sealed class CommandProcessor(
     private sealed class Outcome
     {
         public HashSet<Guid> OrderIds { get; } = [];
+
+        /// <summary>Lo de la app que se acaba de aceptar o rechazar.</summary>
+        public HashSet<Guid> AnsweredPickups { get; } = [];
 
         public HashSet<Guid> Restocked { get; } = [];
 
@@ -77,12 +81,17 @@ public sealed class CommandProcessor(
         if (result.Revision > before)
         {
             await notifier.ChangedAsync(access.BusinessId, result.Revision, outcome.OrderIds);
-            pages.Changed(access.BusinessId, outcome.OrderIds, everyone: outcome.CatalogChanged);
+            pages.Changed(access.BusinessId, [.. outcome.OrderIds, .. outcome.AnsweredPickups], everyone: outcome.CatalogChanged);
         }
 
         if (outcome.NoticesDue is { } due)
         {
             notices.Schedule(access.BusinessId, due);
+        }
+
+        if (outcome.AnsweredPickups.Count > 0)
+        {
+            pickups.TellAnswers(access.BusinessId);
         }
 
         return result;
@@ -172,6 +181,7 @@ public sealed class CommandProcessor(
                         outcome.OrderIds.Add(orderId);
                     }
 
+                    outcome.AnsweredPickups.UnionWith(scope.AnsweredPickups);
                     outcome.Restocked.UnionWith(scope.Restocked);
                     outcome.NoticesDue = noticesDue ?? outcome.NoticesDue;
 

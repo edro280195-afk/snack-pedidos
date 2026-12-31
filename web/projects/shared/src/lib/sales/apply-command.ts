@@ -14,6 +14,7 @@ import {
   NewPayment,
   resolveRequest,
   setDone,
+  startPickup,
   undoCancelItem,
   undoCancelOrder,
   undoDeliver,
@@ -22,8 +23,10 @@ import {
 } from './order-rules';
 import { compareArrival, nextFolio } from './queue-rules';
 import { Checked, isRejected, RejectionCode } from './rejections';
-import { Catalog, ItemOption, Order, Person, ShopState } from './state';
+import { Catalog, ItemOption, Order, Person, Pickup, SalesDay, ShopState } from './state';
 import { cleanText } from './text';
+
+const MINUTE_MS = 60_000;
 
 export interface CommandOutcome {
   /** El mismo estado de antes si no se pudo. */
@@ -139,6 +142,12 @@ function tryCommand(state: ShopState, command: Command, device: DeviceRole): Che
         resolveRequest(order, itemId, accepted, reason, at),
       );
     }
+    case 'pickup.accept':
+      return acceptPickup(state, command.payload, actor);
+    case 'pickup.reject': {
+      const reason = cleanText(command.payload.reason);
+      return rejectPickup(state, command.payload.orderId, reason, at);
+    }
     case 'payment.add': {
       const { orderId, kind } = command.payload;
       if (kind === 'refund' && !person.permissions.includes('refund')) {
@@ -186,23 +195,49 @@ function createOrder(
     return items;
   }
 
-  const letter = payload.folioLetter ?? null;
+  const empty = emptyOrder(
+    state,
+    day,
+    { ...payload, customerName: cleanText(payload.customerName) },
+    actor,
+  );
+  const order = addItems(empty, items, readPayments(payload.payments), day.id, actor);
+  return isRejected(order) ? order : addOrder(state, order);
+}
+
+/** Sin productos todavía. Si su número ya se usó, toma el siguiente. */
+function emptyOrder(
+  state: ShopState,
+  day: SalesDay,
+  data: {
+    readonly orderId: string;
+    readonly folio: number;
+    readonly folioLetter?: string | null;
+    readonly publicToken: string;
+    readonly customerName: string | null;
+  },
+  actor: Actor,
+): Order {
+  const letter = data.folioLetter ?? null;
   const taken = state.orders.some(
     (order) =>
-      order.salesDayId === day.id && order.folio === payload.folio && order.folioLetter === letter,
+      order.salesDayId === day.id && order.folio === data.folio && order.folioLetter === letter,
   );
-  const empty: Order = {
-    id: payload.orderId,
+  return {
+    id: data.orderId,
     salesDayId: day.id,
-    folio: taken ? nextFolio(day.id, state.orders) : payload.folio,
+    folio: taken ? nextFolio(day.id, state.orders) : data.folio,
     folioLetter: letter,
-    customerName: cleanText(payload.customerName),
+    customerName: data.customerName,
     status: 'open',
-    publicToken: payload.publicToken,
+    publicToken: data.publicToken,
     revision: 0,
     isPractice: day.isPractice,
     createdBy: actor.staffMemberId,
     createdAt: actor.at,
+    source: 'counter',
+    promisedAt: null,
+    phone: null,
     firstDoneAt: null,
     readyAt: null,
     deliveredAt: null,
@@ -214,10 +249,59 @@ function createOrder(
     payments: [],
     noticeFailed: false,
   };
-  const order = addItems(empty, items, readPayments(payload.payments), day.id, actor);
-  return isRejected(order)
-    ? order
-    : { ...state, orders: [...state.orders, order].sort(compareArrival) };
+}
+
+function addOrder(state: ShopState, order: Order): ShopState {
+  return { ...state, orders: [...state.orders, order].sort(compareArrival) };
+}
+
+function acceptPickup(
+  state: ShopState,
+  payload: CommandPayloads['pickup.accept'],
+  actor: Actor,
+): Checked<ShopState> {
+  const pickup = findPickup(state, payload.orderId, actor.at);
+  if (isRejected(pickup)) {
+    return pickup;
+  }
+  if (state.day === null) {
+    return 'day_not_open';
+  }
+  const { publicToken, customerName, phone } = pickup;
+  const empty = {
+    ...emptyOrder(state, state.day, { ...payload, publicToken, customerName }, actor),
+    phone,
+  };
+  const promisedAt = new Date(Date.parse(actor.at) + payload.minutes * MINUTE_MS).toISOString();
+  return addOrder(
+    withoutPickup(state, pickup),
+    startPickup(empty, pickup.items, promisedAt, actor.at),
+  );
+}
+
+function rejectPickup(
+  state: ShopState,
+  id: string,
+  reason: string | null,
+  at: string,
+): Checked<ShopState> {
+  const pickup = findPickup(state, id, at);
+  if (isRejected(pickup)) {
+    return pickup;
+  }
+  return reason === null ? 'reason_missing' : withoutPickup(state, pickup);
+}
+
+function findPickup(state: ShopState, id: string, at: string): Checked<Pickup> {
+  const pickup = state.pickups.find((candidate) => candidate.id === id);
+  if (pickup === undefined) {
+    return state.orders.some((order) => order.id === id) ? 'pickup_resolved' : 'pickup_not_found';
+  }
+  return Date.parse(at) >= Date.parse(pickup.expiresAt) ? 'pickup_expired' : pickup;
+}
+
+function withoutPickup(state: ShopState, pickup: Pickup): ShopState {
+  return { ...state, pickups: state.pickups.filter((candidate) => candidate !== pickup) };
 }
 
 function changeOrder(

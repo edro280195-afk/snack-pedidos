@@ -115,7 +115,8 @@ public sealed class StateReader(
             await ReadOrdersAsync(day?.Id, since ?? -1, seesMoney, cancellationToken),
             await SupplyReader.ReadAlertsAsync(db, cancellationToken),
             seesMoney ? await ReadSuppliersAsync(cancellationToken) : [],
-            seesMoney ? await ReadPendingPurchasesAsync(cancellationToken) : []);
+            seesMoney ? await ReadPendingPurchasesAsync(cancellationToken) : [],
+            seesMoney ? await ReadPickupsAsync(cancellationToken) : []);
     }
 
     private async Task<List<PersonView>> ReadPeopleAsync(Business business, CancellationToken cancellationToken)
@@ -192,6 +193,46 @@ public sealed class StateReader(
             pending.Movement.StaffMemberId,
             pending.Movement.CreatedAt));
 
+    private async Task<List<PickupView>> ReadPickupsAsync(CancellationToken cancellationToken)
+    {
+        var pickups = await db.Set<PickupRequest>().AsNoTracking()
+            .Where(pickup => pickup.Status == PickupStatus.Pending)
+            .OrderBy(pickup => pickup.CreatedAt).ThenBy(pickup => pickup.Id)
+            .ToListAsync(cancellationToken);
+        if (pickups.Count == 0)
+        {
+            return [];
+        }
+
+        var hashes = pickups.ConvertAll(pickup => pickup.PhoneHash);
+        var collected = await (
+            from pickup in db.Set<PickupRequest>()
+            join order in db.Set<CustomerOrder>() on pickup.Id equals order.Id
+            where hashes.Contains(pickup.PhoneHash) && order.Status == OrderStatus.Delivered
+            group pickup by pickup.PhoneHash into same
+            select new { PhoneHash = same.Key, Count = same.Count() })
+            .ToDictionaryAsync(same => same.PhoneHash, same => same.Count, cancellationToken);
+        return pickups.ConvertAll(pickup => new PickupView(
+            pickup.Id,
+            pickup.CustomerName,
+            pickup.Phone,
+            collected.GetValueOrDefault(pickup.PhoneHash),
+            pickup.Total,
+            pickup.CreatedAt,
+            pickup.ExpiresAt,
+            pickup.PublicToken,
+            [
+                .. pickup.Items.Select(item => new PickupItemView(
+                    item.Id,
+                    item.ProductId,
+                    item.CategoryId,
+                    item.ProductName,
+                    item.PhotoId,
+                    item.UnitPrice,
+                    [.. item.Options.Select(option => new ItemOptionView(option.OptionItemId, option.Name, option.Kind, option.PriceDelta))])),
+            ]));
+    }
+
     private async Task<ClosedDayView?> ReadLastDayAsync(Business business, CancellationToken cancellationToken)
     {
         var day = await db.Set<SalesDay>().AsNoTracking()
@@ -256,12 +297,18 @@ public sealed class StateReader(
             .ToListAsync(cancellationToken)).ToLookup(payment => payment.OrderId);
 
         var notNotified = seesMoney ? await ReadNotNotifiedAsync(ids, cancellationToken) : [];
+        var phones = seesMoney
+            ? await db.Set<PickupRequest>()
+                .Where(pickup => ids.Contains(pickup.Id) && pickup.Phone != null)
+                .ToDictionaryAsync(pickup => pickup.Id, pickup => pickup.Phone, cancellationToken)
+            : [];
 
         return
         [
             .. orders.Select(order => Show(
                 new OrderTicket(order, items[order.Id].Select(item => new TicketItem(item, options[item.Id])), payments[order.Id]),
                 seesMoney,
+                phones.GetValueOrDefault(order.Id),
                 notNotified.Contains(order.Id))),
         ];
     }
@@ -286,7 +333,7 @@ public sealed class StateReader(
         ];
     }
 
-    private static OrderView Show(OrderTicket ticket, bool seesMoney, bool noticeFailed)
+    private static OrderView Show(OrderTicket ticket, bool seesMoney, string? phone, bool noticeFailed)
     {
         var order = ticket.Order;
         return new OrderView(
@@ -301,6 +348,9 @@ public sealed class StateReader(
             order.IsPractice,
             order.CreatedBy,
             order.CreatedAt,
+            order.Source,
+            order.PromisedAt,
+            phone,
             order.FirstDoneAt,
             order.ReadyAt,
             order.DeliveredAt,

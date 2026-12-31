@@ -5,6 +5,7 @@ using SnackPedidos.Api.Customers;
 using SnackPedidos.Domain.Access;
 using SnackPedidos.Domain.Catalog;
 using SnackPedidos.Domain.Common;
+using SnackPedidos.Domain.Customers;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Infrastructure.Photos;
@@ -29,6 +30,8 @@ public static class StoreEndpoints
         var mine = routes.MapGroup("/api/admin/storefront").RequirePermission(Permission.ManageBusiness);
         mine.MapGet("/", ReadMineAsync);
         mine.MapPut("/", SaveMineAsync);
+        mine.MapGet("/blocked", ReadBlockedAsync);
+        mine.MapDelete("/blocked/{id:guid}", UnblockAsync);
     }
 
     private static async Task<IResult> FindAsync(
@@ -83,6 +86,7 @@ public static class StoreEndpoints
                 }
 
                 front.Listed = request.Listed;
+                front.TakesOrders = request.TakesOrders;
                 front.Address = request.Address.Trim();
                 front.State = request.State;
                 front.City = request.City.Trim();
@@ -104,6 +108,23 @@ public static class StoreEndpoints
         return Results.Ok(saved);
     }
 
+    private static Task<List<BlockedCustomer>> ReadBlockedAsync(AppDbContext db, CancellationToken cancellationToken) =>
+        db.InTransactionAsync(
+            token => (
+                from block in db.Set<CustomerBlock>()
+                join staff in db.Set<StaffMember>() on block.CreatedBy equals staff.Id
+                orderby block.CreatedAt descending
+                select new BlockedCustomer(block.Id, block.CustomerName, block.CreatedAt, staff.Name))
+                .ToListAsync(token),
+            cancellationToken);
+
+    private static Task<IResult> UnblockAsync(Guid id, AppDbContext db, CancellationToken cancellationToken) =>
+        db.InTransactionAsync(
+            async token => await db.Set<CustomerBlock>().Where(block => block.Id == id).ExecuteDeleteAsync(token) == 1
+                ? Results.NoContent()
+                : Problems.NotFound("No encontramos a ese cliente"),
+            cancellationToken);
+
     private static async Task<bool> IsCoverAsync(AppDbContext db, Guid photoId, CancellationToken cancellationToken) =>
         await db.Set<Photo>().AsNoTracking().SingleOrDefaultAsync(photo => photo.Id == photoId, cancellationToken)
             is { Status: PhotoStatus.Ready, Width: { } width, Height: { } height } && PhotoFiles.IsWide(width, height);
@@ -116,7 +137,8 @@ public static class StoreEndpoints
         return new StorefrontView(
             front is null
                 ? null
-                : new StorefrontData(front.Listed, front.Address, front.State, front.City, front.Latitude, front.Longitude, front.Phone, front.CoverId),
+                : new StorefrontData(front.Listed, front.Address, front.State, front.City, front.Latitude, front.Longitude, front.Phone, front.CoverId,
+                    front.TakesOrders),
             StoreDirectory.VisibilityOf(business, front is { Listed: true }, clock.GetUtcNow(), terms),
             $"/{business.Slug}",
             StorefrontRules.States,

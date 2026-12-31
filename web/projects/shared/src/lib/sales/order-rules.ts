@@ -104,6 +104,24 @@ export function addItems(
   );
 }
 
+/** El pedido que nace al aceptar lo que alguien ordenó desde la app. Se paga al recoger. */
+export function startPickup(
+  order: Order,
+  items: readonly NewItem[],
+  promisedAt: string,
+  at: string,
+): Order {
+  return settle(
+    {
+      ...order,
+      source: 'customer',
+      promisedAt,
+      items: items.map((item) => createItem(item, 'customer', 'none', false, at)),
+    },
+    at,
+  );
+}
+
 export function resolveRequest(
   order: Order,
   itemId: string,

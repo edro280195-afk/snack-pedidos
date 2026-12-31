@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { CustomerHost, examplePage } from '../testing/customer-host';
+import { CustomerHost, EXAMPLE_ORDER, examplePage, examplePickup } from '../testing/customer-host';
 import { exampleList, exampleStore, exampleStorePage } from '../testing/example-store';
 
 const LAS_FUENTES = {
@@ -341,22 +341,32 @@ describe('Tus pedidos en la portada', () => {
     await seeOrder('elotes-luna', 'enlace-12');
     await seeOrder('papas-sol', 'enlace-40');
     await seeOrder('tostilocos', 'enlace-7');
-    const { order } = examplePage();
     const host = await CustomerHost.open('/', (it) => {
       withStores(it);
       it.answers.set(
         'GET /papas-sol/orders',
-        answer(examplePage({ order: { ...order, folio: 40, status: 'ready', ahead: 0 } })),
+        answer(examplePage({ order: { ...EXAMPLE_ORDER, folio: 40, status: 'ready', ahead: 0 } })),
       );
       it.answers.set(
         'GET /tostilocos/orders',
-        answer(examplePage({ order: { ...order, folio: 7, status: 'delivered' } })),
+        answer(examplePage({ order: { ...EXAMPLE_ORDER, folio: 7, status: 'delivered' } })),
       );
     });
     expect(host.text).toContain('Tus pedidos');
     expect(host.text).toContain('4 van antes que tú');
     expect(host.text).toContain('¡Antojo listo!');
     expect(host.element.querySelectorAll('app-order-tile')).toHaveLength(2);
+  });
+
+  it('uno que la tienda no ha contestado también está en curso', async () => {
+    await seeOrder('elotes-luna', 'enlace-12');
+    const host = await CustomerHost.open('/', (it) => {
+      withStores(it);
+      it.page = examplePage({ order: null, pickup: examplePickup() });
+    });
+    expect(host.element.querySelector('app-order-tile')?.textContent).toContain(
+      'Esperando que lo acepten',
+    );
   });
 
   it('desde el icono, con un solo pedido en curso lo abre', async () => {

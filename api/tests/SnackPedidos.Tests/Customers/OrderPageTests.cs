@@ -24,10 +24,10 @@ public sealed class OrderPageTests(ApiHost api) : IClassFixture<ApiHost>
         using var phone = new TestPhone(api, store.Shop.Slug);
 
         var page = await phone.OpenAsync(token);
-        Assert.Equal((3, OrderStatus.Open, 2, false), (page.Order.Folio, page.Order.Status, page.Order.Ahead, page.Order.Started));
-        Assert.Equal((50m, 30m), (page.Order.Total, page.Order.Balance));
+        Assert.Equal((3, OrderStatus.Open, 2, false), (page.Order!.Folio, page.Order!.Status, page.Order!.Ahead, page.Order!.Started));
+        Assert.Equal((50m, 30m), (page.Order!.Total, page.Order!.Balance));
         Assert.Equal("Elotes de prueba", page.Store.Name);
-        Assert.Equal("elote-en-vaso", Assert.Single(page.Order.Items).ArtKey);
+        Assert.Equal("elote-en-vaso", Assert.Single(page.Order!.Items).ArtKey);
         Assert.False(page.Notices);
         Assert.True(page.CanAddMore);
         Assert.Single(page.Menu!.Products);
@@ -38,11 +38,11 @@ public sealed class OrderPageTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.DoesNotContain(first.ToString(), raw, StringComparison.Ordinal);
 
         await store.FinishAsync(first, firstItem);
-        Assert.Equal(1, (await phone.OpenAsync(token)).Order.Ahead);
+        Assert.Equal(1, (await phone.OpenOrderAsync(token)).Ahead);
         await store.FinishAsync(mine, myItem);
         var ready = await phone.OpenAsync(token);
-        Assert.Equal((OrderStatus.Ready, 0), (ready.Order.Status, ready.Order.Ahead));
-        Assert.NotNull(ready.Order.ReadyAt);
+        Assert.Equal((OrderStatus.Ready, 0), (ready.Order!.Status, ready.Order!.Ahead));
+        Assert.NotNull(ready.Order!.ReadyAt);
         Assert.False(ready.CanAddMore);
         Assert.Null(ready.Menu);
     }
@@ -84,7 +84,7 @@ public sealed class OrderPageTests(ApiHost api) : IClassFixture<ApiHost>
             Assert.Contains("No encontramos este pedido", await response.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
         }
 
-        Assert.Equal(1, (await right.OpenAsync(token)).Order.Folio);
+        Assert.Equal(1, (await right.OpenOrderAsync(token)).Folio);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class OrderPageTests(ApiHost api) : IClassFixture<ApiHost>
         await store.Counter.ApplyAsync(store.CashierId, "order.deliver", new { orderId }, api.Clock.GetUtcNow());
 
         api.Clock.Advance(TimeSpan.FromHours(11.9));
-        Assert.Equal(OrderStatus.Delivered, (await phone.OpenAsync(token)).Order.Status);
+        Assert.Equal(OrderStatus.Delivered, (await phone.OpenOrderAsync(token)).Status);
         api.Clock.Advance(TimeSpan.FromHours(0.2));
         await ApiHost.ExpectAsync(HttpStatusCode.NotFound, phone.Http.GetAsync(phone.AddressOf(token), Token));
     }
@@ -113,7 +113,7 @@ public sealed class OrderPageTests(ApiHost api) : IClassFixture<ApiHost>
 
         // La dueña de otra tienda abre el enlace con su sesión abierta en el mismo navegador.
         var address = $"/api/public/{store.Shop.Slug}/orders/{token}";
-        Assert.Equal(1, (await ApiHost.ReadAsync<Api.Customers.OrderPage>(other.Owner.GetAsync(address, Token))).Order.Folio);
+        Assert.Equal(1, (await ApiHost.ReadAsync<Api.Customers.OrderPage>(other.Owner.GetAsync(address, Token))).Order!.Folio);
         await ApiHost.ExpectAsync(
             HttpStatusCode.NotFound, other.Owner.GetAsync($"/api/public/{other.Shop.Slug}/orders/{token}", Token));
     }

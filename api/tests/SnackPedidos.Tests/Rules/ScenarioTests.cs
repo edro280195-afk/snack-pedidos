@@ -21,6 +21,7 @@ public sealed class ItemScenarioTests(ApiHost api) : ScenarioTests(api), IClassF
     public static TheoryData<string> Names => NamesIn("items");
 
     public static TheoryData<string> Requests => NamesIn("requests");
+    public static TheoryData<string> Pickups => NamesIn("pickups");
 
     [Theory]
     [MemberData(nameof(Names))]
@@ -29,6 +30,10 @@ public sealed class ItemScenarioTests(ApiHost api) : ScenarioTests(api), IClassF
     [Theory]
     [MemberData(nameof(Requests))]
     public Task Solicitudes(string name) => CheckAsync("requests", name);
+
+    [Theory]
+    [MemberData(nameof(Pickups))]
+    public Task Pedidos_de_la_app(string name) => CheckAsync("pickups", name);
 }
 
 public sealed class PaymentScenarioTests(ApiHost api) : ScenarioTests(api), IClassFixture<ApiHost>
@@ -63,7 +68,7 @@ public sealed class DayScenarioTests(ApiHost api) : ScenarioTests(api), IClassFi
     [Fact]
     public void Ningun_archivo_de_casos_se_queda_sin_correr() =>
         Assert.Equal(
-            ["access", "complete", "day", "items", "orders", "payments", "requests"],
+            ["access", "complete", "day", "items", "orders", "payments", "pickups", "requests"],
             RuleFiles.Scenarios().Select(entry => entry.File).Distinct());
 
     [Fact]
@@ -137,14 +142,15 @@ public abstract class ScenarioTests(ApiHost api)
         var position = 0;
         while (position < steps.Count)
         {
-            if (Type(steps[position]) == "customer.request")
+            if (FromCustomer(steps[position]))
             {
-                await shop.RequestAsync(steps[position++]);
+                var asked = steps[position++];
+                await (Type(asked) == "customer.request" ? shop.RequestAsync(asked) : shop.PickupAsync(asked));
                 continue;
             }
 
             var device = Device(steps[position]);
-            var batch = steps.Skip(position).TakeWhile(step => Type(step) != "customer.request" && Device(step) == device).ToList();
+            var batch = steps.Skip(position).TakeWhile(step => !FromCustomer(step) && Device(step) == device).ToList();
             var commands = batch.ConvertAll(shop.Command);
             var result = await shop.SendAsync(device, commands);
             foreach (var (step, answer) in batch.Zip(result.Results))
@@ -158,6 +164,8 @@ public abstract class ScenarioTests(ApiHost api)
 
         return sent;
     }
+
+    private static bool FromCustomer(JsonNode step) => Type(step).StartsWith("customer.", StringComparison.Ordinal);
 
     private static void CheckAnswer(JsonNode step, CommandResult answer)
     {

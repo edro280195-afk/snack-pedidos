@@ -110,6 +110,12 @@ public sealed class CredentialService(AccessKeys keys)
     /// <summary>Huella de un código corto. La pimienta evita adivinarlo con una copia de la base.</summary>
     public string FingerprintOfCode(string code) => Fingerprint(Encoding.UTF8.GetBytes($"code:{code}"));
 
+    /// <summary>
+    /// Huella del teléfono de un cliente, distinta en cada negocio: ni con una copia de la base se sabe el número, ni que
+    /// la misma persona le pide a dos tiendas.
+    /// </summary>
+    public string FingerprintOfPhone(Guid businessId, string phone) => Fingerprint(Encoding.UTF8.GetBytes($"phone:{businessId}:{phone}"));
+
     private string Fingerprint(ReadOnlySpan<byte> secret) => Convert.ToHexStringLower(HMACSHA256.HashData(keys.Pepper, secret));
 
     private string Sign(ReadOnlySpan<byte> content) =>

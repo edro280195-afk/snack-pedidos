@@ -36,12 +36,7 @@ internal static class OrderCommands
             return rejection;
         }
 
-        // El número choca si la tableta perdió su cuenta. La venta ya ocurrió: se queda, con el siguiente número libre.
-        var dayOrders = orders.Where(order => order.SalesDayId == day.Id);
-        var folio = await dayOrders.AnyAsync(order => order.Folio == payload.Folio && order.FolioLetter == payload.FolioLetter, cancellationToken)
-            ? await dayOrders.MaxAsync(order => order.Folio, cancellationToken) + 1
-            : payload.Folio;
-
+        var folio = await FindFreeFolioAsync(scope, day.Id, payload.Folio, payload.FolioLetter, cancellationToken);
         var actor = await scope.GetActorAsync(cancellationToken);
         var ticket = OrderTicket.Start(
             new NewOrder(payload.OrderId, day.Id, folio, payload.FolioLetter, payload.PublicToken, customerName, day.IsPractice), actor);
@@ -53,6 +48,16 @@ internal static class OrderCommands
         scope.Folio = folio;
         scope.Save(ticket, saved => $"{Plural(saved.Items.Count)} por {CommandText.Money(saved.Total)}{DescribePayments(payments)}");
         return null;
+    }
+
+    /// <summary>El número choca si la tableta perdió su cuenta. La venta ya ocurrió: se queda, con el siguiente número libre.</summary>
+    public static async Task<int> FindFreeFolioAsync(
+        CommandScope scope, Guid salesDayId, int folio, string? letter, CancellationToken cancellationToken)
+    {
+        var orders = scope.Db.Set<CustomerOrder>().Where(order => order.SalesDayId == salesDayId);
+        return await orders.AnyAsync(order => order.Folio == folio && order.FolioLetter == letter, cancellationToken)
+            ? await orders.MaxAsync(order => order.Folio, cancellationToken) + 1
+            : folio;
     }
 
     public static async Task<Rejection?> AddItemsAsync(CommandScope scope, OrderAddItemsPayload payload, CancellationToken cancellationToken)
@@ -90,10 +95,12 @@ internal static class OrderCommands
         !CommandText.TryClean(payload.Reason, CommandText.MaxReason, out var reason)
             ? Rejections.InvalidPayload
             : await scope.ChangeOrderAsync(
-                payload.OrderId, ticket => ticket.Cancel(reason, scope.At), _ => $"Canceló el pedido: {reason}", cancellationToken);
+                payload.OrderId, ticket => ticket.Cancel(reason, scope.At), _ => $"Canceló el pedido: {reason}", cancellationToken)
+                ?? (payload.BlockCustomer ? await PickupCommands.BlockAsync(scope, payload.OrderId, cancellationToken) : null);
 
-    public static Task<Rejection?> UndoCancelAsync(CommandScope scope, OrderPayload payload, CancellationToken cancellationToken) =>
-        scope.ChangeOrderAsync(payload.OrderId, ticket => ticket.UndoCancel(scope.At), _ => "Recuperó el pedido", cancellationToken);
+    public static async Task<Rejection?> UndoCancelAsync(CommandScope scope, OrderPayload payload, CancellationToken cancellationToken) =>
+        await scope.ChangeOrderAsync(payload.OrderId, ticket => ticket.UndoCancel(scope.At), _ => "Recuperó el pedido", cancellationToken)
+            ?? await PickupCommands.UnblockAsync(scope, payload.OrderId, cancellationToken);
 
     public static Task<Rejection?> SetDoneAsync(CommandScope scope, ItemSetDonePayload payload, CancellationToken cancellationToken) =>
         scope.ChangeOrderAsync(
@@ -216,7 +223,7 @@ internal static class OrderCommands
 
     private static string Name(OrderTicket ticket, Guid itemId) => CommandText.Name(ticket.Find(itemId)!);
 
-    private static string Plural(int count) => count == 1 ? "1 producto" : $"{count} productos";
+    public static string Plural(int count) => count == 1 ? "1 producto" : $"{count} productos";
 
     private static string Describe(NewPayment payment) => $"{CommandText.Money(payment.Amount)} {CommandText.Method(payment.Method)}";
 

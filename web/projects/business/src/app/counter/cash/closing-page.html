@@ -71,6 +71,17 @@
         <a class="button" routerLink="/mostrador/caja">Ver en Caja</a>
       </div>
     }
+    @if (pickups(); as count) {
+      <div class="blocker">
+        <al-icon name="phone" [size]="28" />
+        <span
+          >{{
+            count === 1 ? 'Un pedido de la app espera' : count + ' pedidos de la app esperan'
+          }}
+          respuesta. Si cierras, se les avisa que ya cerraron.</span
+        >
+      </div>
+    }
     @if (countedCash() > 0) {
       <p class="soft">Lo que contaste sigue aquí.</p>
     }

@@ -18,6 +18,12 @@
 }
 
 <ng-template #body>
+  @if (promise(); as time) {
+    <p class="app"><al-icon name="phone" [size]="22" /> Lo pidió en la app para las {{ time }}</p>
+  }
+  @if (order().phone; as phone) {
+    <app-customer-phone class="phone" [phone]="phone" />
+  }
   @for (entry of transfers(); track entry.payment.id) {
     <section class="review" aria-label="Revisa la transferencia">
       <app-transfer-review [order]="order()" [payment]="entry.payment" [alone]="true" />

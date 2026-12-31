@@ -59,6 +59,7 @@ export {
   sumMoney,
   unitPrice,
 } from './lib/sales/money';
+export { formatPhone, readPhone } from './lib/phone-number';
 export { describeOptions, isActive, isPastUndo, optionLabel } from './lib/sales/order-rules';
 export { OrderNumberPipe } from './lib/sales/order-number.pipe';
 export { compareArrival, countAhead, nextFolio, orderNumber } from './lib/sales/queue-rules';

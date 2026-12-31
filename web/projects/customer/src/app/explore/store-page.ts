@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
 } from '@angular/core';
@@ -15,6 +16,9 @@ import { Router } from '@angular/router';
 import { copyText, formatMoney, Icon, Product } from 'shared';
 import { MenuList } from '../menu/menu-list';
 import { ProductSheet } from '../menu/product-sheet';
+import { Cart, MAX_ITEMS } from '../pickup/cart';
+import { CartBar } from '../pickup/cart-bar';
+import { CartSheet } from '../pickup/cart-sheet';
 import { READ_PHONE } from '../notices/phone';
 import { canGoBack } from './can-go-back';
 import { directionsUrl } from './directions';
@@ -31,10 +35,10 @@ const MINUTE_MS = 60_000;
 /** Lo que se queda a la vista el aviso de que ya se copió. */
 const COPIED_MS = 4000;
 
-/** Una tienda: si está abierta, cómo llegar y su menú con precios. Todavía se pide en el mostrador. */
+/** Una tienda: si está abierta, cómo llegar y su menú con precios. Si recibe pedidos por la app, aquí se ordena. */
 @Component({
   selector: 'app-store-page',
-  imports: [Icon, MenuList, ProductSheet, StoreCover, StoreLogo, StoreWhere],
+  imports: [CartBar, CartSheet, Icon, MenuList, ProductSheet, StoreCover, StoreLogo, StoreWhere],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './store-page.css',
   template: `
@@ -63,7 +67,13 @@ const COPIED_MS = 4000;
           <span>{{ store().address }}, {{ store().city }}</span>
         </p>
         <div class="actions">
-          <a class="button button-primary" target="_blank" rel="noopener" [href]="directions()">
+          <a
+            class="button"
+            target="_blank"
+            rel="noopener"
+            [class.button-primary]="!receives()"
+            [href]="directions()"
+          >
             <al-icon name="pin" [size]="24" /> Cómo llegar
           </a>
           @if (details()?.phone; as phone) {
@@ -80,8 +90,9 @@ const COPIED_MS = 4000;
         <h2 id="menu">Menú</h2>
         @if (details(); as details) {
           @if (details.menu.products.length > 0) {
-            <p class="how">Mira qué se te antoja y pídelo en el mostrador.</p>
+            <p class="how" [class.app]="receives()">{{ how() }}</p>
             <app-menu-list
+              [adds]="receives()"
               [catalog]="details.menu"
               [photosUrl]="store().photosUrl"
               (picked)="chosen.set($event)"
@@ -112,15 +123,45 @@ const COPIED_MS = 4000;
           [photosUrl]="store().photosUrl"
           (closed)="chosen.set(null)"
         >
-          <div class="sheet-foot">
-            <p class="cost">
-              <span
-                >Cuesta <strong>{{ money(sheet.price()) }}</strong></span
+          @if (receives()) {
+            @if (cart.full()) {
+              <p class="full">Caben hasta {{ most }} productos por pedido.</p>
+            }
+            <div class="sheet-foot">
+              <button
+                type="button"
+                class="button button-primary"
+                [disabled]="cart.full()"
+                (click)="add(product, sheet.chosen())"
               >
-              <span>Pídelo en el mostrador</span>
-            </p>
-          </div>
+                Agregar {{ money(sheet.price()) }}
+              </button>
+            </div>
+          } @else {
+            <div class="sheet-foot">
+              <p class="cost">
+                <span
+                  >Cuesta <strong>{{ money(sheet.price()) }}</strong></span
+                >
+                <span>Pídelo en el mostrador</span>
+              </p>
+            </div>
+          }
         </app-product-sheet>
+      }
+    }
+    @if (details(); as details) {
+      @if (receives() && cart.count() > 0) {
+        <app-cart-bar (opened)="reviewing.set(true)" />
+      }
+      @if (reviewing()) {
+        <app-cart-sheet
+          [store]="store()"
+          [catalog]="details.menu"
+          [phone]="details.phone"
+          (stale)="retried.emit()"
+          (closed)="reviewing.set(false)"
+        />
       }
     }
   `,
@@ -133,6 +174,7 @@ export class StorePage {
   readonly problem = input<string | null>(null);
   readonly retried = output();
 
+  protected readonly cart = inject(Cart);
   private readonly explorer = inject(Explorer);
   private readonly location = inject(Location);
   private readonly router = inject(Router);
@@ -147,7 +189,30 @@ export class StorePage {
     ),
   );
   protected readonly directions = computed(() => directionsUrl(this.store(), this.phone));
-  protected readonly chosen = signal<Product | null>(null);
+
+  /** Lo que está abierto es de esta tienda: si cambia, se cierra. Que se actualice su menú no lo cierra. */
+  private readonly slug = computed(() => this.store().slug);
+  protected readonly chosen = linkedSignal<string, Product | null>({
+    source: this.slug,
+    computation: () => null,
+  });
+  protected readonly reviewing = linkedSignal<string, boolean>({
+    source: this.slug,
+    computation: () => false,
+  });
+  protected readonly most = MAX_ITEMS;
+
+  /** Acepta pedidos por la app y ahora hay quien los conteste. */
+  protected readonly receives = computed(
+    () => this.store().takesOrders && this.details()?.receiving === true,
+  );
+  protected readonly how = computed(() =>
+    this.receives()
+      ? 'Pide desde aquí, pasa a recoger y paga en la tienda.'
+      : this.store().takesOrders
+        ? 'Ahorita no están recibiendo pedidos por la app. Mira qué se te antoja y pídelo en el mostrador.'
+        : 'Mira qué se te antoja y pídelo en el mostrador.',
+  );
   protected readonly copied = signal<string | null>(null);
   protected readonly money = formatMoney;
   protected readonly far = distanceText;
@@ -157,6 +222,12 @@ export class StorePage {
     effect(() => {
       title.setTitle(this.store().name);
     });
+    effect(() => {
+      const menu = this.details()?.menu;
+      if (menu !== undefined) {
+        this.cart.open(this.store().slug, menu);
+      }
+    });
     const clock = setInterval(() => {
       this.time.set(Date.now());
     }, MINUTE_MS);
@@ -164,6 +235,11 @@ export class StorePage {
       clearInterval(clock);
       clearTimeout(this.timer);
     });
+  }
+
+  protected add(product: Product, optionIds: readonly string[]): void {
+    this.cart.add(product, optionIds);
+    this.chosen.set(null);
   }
 
   /** A donde estaba, con su búsqueda. Quien llegó por un enlace va a la portada. */

@@ -13,6 +13,7 @@ const STORE: Storefront = {
   longitude: -100.309812,
   phone: null,
   coverId: null,
+  takesOrders: false,
 };
 const PHOTOS = 'https://fotos.ejemplo.test/b/luna';
 const UPLOAD_URL = 'https://subidas.ejemplo.test/portada';
@@ -84,6 +85,38 @@ describe('Aparecer en Antojo Listo', () => {
     expect(await app.answer('PUT', '/api/admin/storefront', view())).toEqual(STORE);
     expect(app.text).toContain('ya aparece en Antojo Listo');
     expect(app.control('Guardar').hasAttribute('disabled')).toBe(true);
+  });
+
+  it('para recibir pedidos primero hay que aparecer', async () => {
+    const app = await open(view({ store: { ...STORE, listed: false } }));
+    const takes = (): HTMLInputElement | null =>
+      app.page.querySelector<HTMLInputElement>('input[name=takesOrders]');
+    expect(takes()?.disabled).toBe(true);
+    expect(app.text).toContain('Primero enciende que la gente encuentre tu negocio');
+
+    app.page.querySelector<HTMLInputElement>('input[name=listed]')?.click();
+    await app.settle();
+    expect(takes()?.disabled).toBe(false);
+    takes()?.click();
+    await app.settle();
+    await app.click('Guardar');
+    expect(await app.answer('PUT', '/api/admin/storefront', view())).toEqual({
+      ...STORE,
+      takesOrders: true,
+    });
+  });
+
+  it('enseña a los clientes bloqueados y los vuelve a recibir', async () => {
+    const app = await open(view());
+    await app.answer('GET', '/api/admin/storefront/blocked', [
+      { id: 'uno', name: 'Luis', blockedAt: '2026-12-27T01:10:00Z', blockedBy: 'Caro' },
+    ]);
+    expect(app.text).toContain('Clientes bloqueados');
+    expect(app.text).toMatch(/Luis\s*Caro, /);
+    await app.click('Volver a recibir');
+    await app.answer('DELETE', '/api/admin/storefront/blocked/uno', null);
+    await app.answer('GET', '/api/admin/storefront/blocked', []);
+    expect(app.text).not.toContain('Clientes bloqueados');
   });
 
   it('usa la ubicación del equipo con un toque', async () => {

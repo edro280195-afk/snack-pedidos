@@ -56,9 +56,18 @@ import { APP_NAME, Brand, Icon } from 'shared';
       <section>
         <h2>Qué se guarda</h2>
         <p>
-          Tu pedido y el nombre que diste en el mostrador. Si pides que te avisemos, también un
-          número al azar que reconoce a este teléfono en esa tienda. No pedimos tu correo ni tu
-          número.
+          Tu pedido y el nombre que diste, en el mostrador o en la app. Si ordenas desde la app o
+          pides que te avisemos, también un número al azar que reconoce a este celular en esa
+          tienda. No pedimos tu correo.
+        </p>
+        <p>
+          Tu teléfono, solo si ordenas desde la app: la tienda lo usa para confirmar tu pedido. Se
+          borra cuando cierra su día, o a más tardar en tres días. Después solo queda una huella que
+          no se puede leer: sirve para saber que ya habías comprado ahí.
+        </p>
+        <p>
+          Si no pasas por un pedido o era una broma, la tienda puede dejar de recibir los tuyos.
+          Para eso guarda hasta un año el nombre que diste y esa huella.
         </p>
       </section>
       <section>
@@ -75,6 +84,13 @@ import { APP_NAME, Brand, Icon } from 'shared';
         <p>
           Las calles del mapa las manda OpenFreeMap. Al ver un mapa, sabe qué parte estás mirando,
           pero no quién eres ni qué pediste.
+        </p>
+      </section>
+      <section>
+        <h2>Quién te vende</h2>
+        <p>
+          Cada tienda prepara, cobra y entrega lo suyo. {{ appName }} solo le pasa tu pedido: el
+          dinero nunca pasa por nosotros.
         </p>
       </section>
       <section>

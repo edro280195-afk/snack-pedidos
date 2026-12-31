@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import {
   describeOptions,
   formatMoney,
+  formatTime,
   Icon,
   isActive,
   isPastUndo,
@@ -25,6 +26,7 @@ import { ItemPhoto } from '../../shop/item-photo';
 import { ShopStore } from '../../shop/shop-store';
 import { findPendingTransfers } from '../cash/pending-transfers';
 import { CustomerPass } from '../customer-pass';
+import { CustomerPhone } from '../pickups/customer-phone';
 import { OrderActions } from './order-actions';
 import { TransferReview } from './transfer-review';
 
@@ -36,6 +38,7 @@ export type DetailStep = 'charge' | 'refund' | 'cancel' | 'history';
   selector: 'app-order-detail',
   imports: [
     CustomerPass,
+    CustomerPhone,
     Icon,
     ItemPhoto,
     NgTemplateOutlet,
@@ -66,6 +69,12 @@ export class OrderDetail {
   protected readonly heading = computed(() => {
     const order = this.order();
     return `Pedido ${orderNumber(order)}${order.customerName ? `, ${order.customerName}` : ''}`;
+  });
+
+  /** La hora que se le dijo a quien ordenó desde la app. */
+  protected readonly promise = computed(() => {
+    const { promisedAt } = this.order();
+    return promisedAt && formatTime(promisedAt, this.shop.state()?.business.timezone ?? 'UTC');
   });
 
   /** Lo que quedó en "Revisar después" se contesta aquí mismo, sin ir a Caja. */

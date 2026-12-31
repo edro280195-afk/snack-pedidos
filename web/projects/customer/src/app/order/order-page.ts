@@ -26,6 +26,10 @@ import { StoreHours } from '../hours/store-hours';
 import { InstallCard } from '../install/install-card';
 import { NoticeCard } from '../notices/notice-card';
 import { READ_PHONE } from '../notices/phone';
+import { CancelPickup } from '../pickup/cancel-pickup';
+import { Cart } from '../pickup/cart';
+import { PickupAnswer } from '../pickup/pickup-answer';
+import { PlaceCard } from '../pickup/place-card';
 import { NoticePage } from '../notice-page/notice-page';
 import { rememberOrder } from './last-order';
 import { headlineOf, hintOf, paymentOf, stepsOf } from './headline';
@@ -33,17 +37,25 @@ import { PageItem } from './order-page.types';
 import { OrderStore } from './order-store';
 import { ReadyAlert } from './ready-alert';
 
-/** Lo que abre el QR: cuánto falta, qué pidió y cómo enterarse cuando esté listo. */
+const MINUTE_MS = 60_000;
+
+/**
+ * Lo que abre el QR, o lo que sigue de ordenar desde la app: si ya lo aceptaron, cuánto falta, qué pidió y cómo enterarse
+ * cuando esté listo.
+ */
 @Component({
   selector: 'app-order-page',
   imports: [
     AddMore,
     Brand,
+    CancelPickup,
     Icon,
     InstallCard,
     NoticeCard,
     NoticePage,
     OrderNumberPipe,
+    PickupAnswer,
+    PlaceCard,
     ProductPhoto,
     RouterLink,
     StoreHours,
@@ -61,26 +73,47 @@ export class OrderPage {
 
   protected readonly orders = inject(OrderStore);
   private readonly alert = inject(ReadyAlert);
+  private readonly cart = inject(Cart);
   private readonly router = inject(Router);
 
   protected readonly link = computed(() => ({ business: this.business(), token: this.token() }));
   protected readonly order = this.orders.order;
-  protected readonly tone = computed(() => this.order()?.status ?? 'loading');
+  protected readonly pickup = this.orders.pickup;
+  protected readonly asking = computed(() => this.pickup()?.status === 'pending');
+
+  /** La tienda no lo tomó, o el cliente se arrepintió. */
+  protected readonly refused = computed(() => this.pickup() !== null && !this.asking());
+  protected readonly waits = computed(() => this.asking() || this.order()?.status === 'open');
+  protected readonly tone = computed(() =>
+    this.refused() ? 'cancelled' : (this.order()?.status ?? (this.asking() ? 'open' : 'loading')),
+  );
+  private readonly now = signal(Date.now());
   protected readonly headline = computed(() => {
     const order = this.order();
-    return order === null ? '' : headlineOf(order);
+    return order === null ? '' : headlineOf(order, this.now() + this.orders.clockOffset());
   });
   protected readonly hint = computed(() => {
     const order = this.order();
-    return order === null ? null : hintOf(order);
+    return order === null ? null : hintOf(order, this.orders.store()?.place ?? null);
   });
+
+  /** Lo mismo se ve antes y después de que lo acepten. */
+  protected readonly items = computed(() => (this.order() ?? this.pickup())?.items ?? []);
+  protected readonly total = computed(() => (this.order() ?? this.pickup())?.total ?? 0);
+
+  /** A dónde ir por él, mientras falte recogerlo. */
+  protected readonly place = computed(() =>
+    this.refused() || this.order()?.status === 'delivered'
+      ? null
+      : (this.orders.store()?.place ?? null),
+  );
   protected readonly steps = computed(() => {
     const order = this.order();
     return order === null ? [] : stepsOf(order);
   });
   protected readonly payment = computed(() => {
     const order = this.order();
-    return order === null ? '' : paymentOf(order);
+    return order === null ? `Pagas ${formatMoney(this.total())} al recoger` : paymentOf(order);
   });
 
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
@@ -100,22 +133,37 @@ export class OrderPage {
       });
     });
 
+    const clock = setInterval(() => {
+      this.now.set(Date.now());
+    }, MINUTE_MS);
+    destroyRef.onDestroy(() => {
+      clearInterval(clock);
+    });
+
     let last: { readonly token: string; readonly status: string } | null = null;
     effect(() => {
-      const [order, store] = [this.order(), this.orders.store()];
-      const token = untracked(this.token);
-      if (order === null || store === null) {
+      const [order, pickup, store] = [this.order(), this.pickup(), this.orders.store()];
+      const { business, token } = untracked(this.link);
+      const status = order?.status ?? pickup?.status;
+      if (status === undefined || store === null) {
         return;
+      }
+
+      if (order !== null) {
+        this.cart.accepted(business, token);
+      } else if (status !== 'pending') {
+        this.cart.returned(business, token);
       }
 
       this.alert.nameTab(order, store);
 
       // Quien abre la página cuando ya estaba listo lo ve: no hace falta que suene.
-      if (order.status === 'ready' && last?.token === token && last.status === 'open') {
+      const answered = last?.status === 'pending' && status !== 'pending' && status !== 'cancelled';
+      if (last?.token === token && (answered || (status === 'ready' && last.status === 'open'))) {
         this.alert.ring();
       }
 
-      last = { token, status: order.status };
+      last = { token, status };
       rememberOrder(untracked(this.link), store.name);
     });
 

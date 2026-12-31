@@ -99,7 +99,15 @@ public sealed record OrderAddItemsPayload(
 
 public sealed record OrderPayload(Guid OrderId);
 
-public sealed record OrderCancelPayload(Guid OrderId, string Reason);
+/// <param name="BlockCustomer">El de la app no llegó: ya no se le reciben pedidos a ese celular ni a ese teléfono.</param>
+public sealed record OrderCancelPayload(Guid OrderId, string Reason, bool BlockCustomer = false);
+
+/// <param name="OrderId">La solicitud. El pedido nace con ese mismo identificador.</param>
+/// <param name="Minutes">En cuánto queda, según quien la acepta.</param>
+public sealed record PickupAcceptPayload(Guid OrderId, int Folio, int Minutes, string? FolioLetter = null);
+
+/// <param name="BlockCustomer">Era broma: ya no se le reciben pedidos a ese celular ni a ese teléfono.</param>
+public sealed record PickupRejectPayload(Guid OrderId, string Reason, bool BlockCustomer = false);
 
 public sealed record OrderItemPayload(Guid OrderId, Guid ItemId);
 

@@ -15,7 +15,13 @@ import { routes } from '../app.routes';
 import { Phone, READ_PHONE } from '../notices/phone';
 import { Push, PushAnswer } from '../notices/push';
 import { LiveListener, LiveOrder } from '../order/live-order';
-import { OrderPageData, PageItem } from '../order/order-page.types';
+import {
+  OrderPageData,
+  PageItem,
+  PageOrder,
+  PagePickup,
+  StorePlace,
+} from '../order/order-page.types';
 
 const API = 'https://api.ejemplo.test';
 
@@ -38,26 +44,56 @@ export const pageItem = (changes: Partial<PageItem> = {}): PageItem => ({
   ...changes,
 });
 
+/** Uno del mostrador que apenas empieza. */
+export const EXAMPLE_ORDER: PageOrder = {
+  folio: 12,
+  folioLetter: null,
+  status: 'open',
+  ahead: 4,
+  started: false,
+  readyAt: null,
+  promisedAt: null,
+  total: 55,
+  balance: 55,
+  items: [pageItem()],
+};
+
 export const examplePage = (changes: Partial<OrderPageData> = {}): OrderPageData => ({
   serverTime: '2026-12-27T02:00:00Z',
-  store: { name: 'Elotes Luna', photosUrl: 'https://fotos.ejemplo.test', pushKey: 'BAAA' },
-  order: {
-    folio: 12,
-    folioLetter: null,
-    status: 'open',
-    ahead: 4,
-    started: false,
-    readyAt: null,
-    total: 55,
-    balance: 55,
-    items: [pageItem()],
+  store: {
+    name: 'Elotes Luna',
+    photosUrl: 'https://fotos.ejemplo.test',
+    pushKey: 'BAAA',
+    place: null,
   },
+  order: EXAMPLE_ORDER,
+  pickup: null,
   notices: false,
   canAddMore: true,
   menuRevision: 3,
   menu: EXAMPLE_MENU,
   ...changes,
 });
+
+/** Lo que alguien acaba de ordenar desde la app. */
+export const examplePickup = (changes: Partial<PagePickup> = {}): PagePickup => ({
+  status: 'pending',
+  customerName: 'Luis',
+  expiresAt: '2026-12-27T02:04:32Z',
+  rejectReason: null,
+  total: 55,
+  items: [pageItem()],
+  ...changes,
+});
+
+export const EXAMPLE_PLACE: StorePlace = {
+  address: 'Hidalgo 120, Centro',
+  city: 'Monterrey',
+  state: 'Nuevo León',
+  latitude: 25.6694,
+  longitude: -100.3098,
+  phone: '8112345678',
+};
 
 class FakeLive {
   listener: LiveListener | null = null;

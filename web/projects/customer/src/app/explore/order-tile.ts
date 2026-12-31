@@ -72,7 +72,11 @@ import { MyOrder } from './my-orders';
 export class OrderTile {
   readonly mine = input.required<MyOrder>();
   protected readonly headline = computed(() => {
-    const { order } = this.mine();
-    return order === null ? 'Ver tu pedido' : headlineOf(order);
+    const { order, asking } = this.mine();
+    if (order !== null) {
+      return headlineOf(order, Date.now());
+    }
+
+    return asking ? 'Esperando que lo acepten' : 'Ver tu pedido';
   });
 }

@@ -2,13 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
-  OnInit,
   signal,
+  untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Explorer } from '../explore/explorer';
+import { useRefresh } from '../explore/refresh';
 import { StoreApi } from '../explore/store-api';
 import { StorePage } from '../explore/store-page';
 import { StoreCard, StorePageData } from '../explore/store.types';
@@ -64,7 +66,7 @@ import { useIconCode } from './icon-code';
     }
   `,
 })
-export class StoreHome implements OnInit {
+export class StoreHome {
   readonly business = input.required<string>();
 
   /** Vienen en la dirección de los iconos viejos. */
@@ -83,18 +85,47 @@ export class StoreHome implements OnInit {
   protected readonly problem = signal<string | null>(null);
   protected readonly empty = signal(false);
 
-  ngOnInit(): void {
-    this.known.set(this.pedido() === undefined ? this.explorer.known(this.business()) : null);
-    void this.enter();
+  constructor() {
+    useRefresh(() => void this.refresh());
+    effect(() => {
+      // Con "atrás" se puede saltar de una tienda a otra sin pasar por la lista: nada de la anterior se queda.
+      const business = this.business();
+      untracked(() => {
+        this.page.set(null);
+        this.empty.set(false);
+        this.known.set(this.pedido() === undefined ? this.explorer.known(business) : null);
+        void this.enter();
+      });
+    });
+  }
+
+  /** Cada minuto se vuelve a ver qué hay y si siguen recibiendo pedidos. Sin señal, sirve lo que ya se veía. */
+  private async refresh(): Promise<void> {
+    if (this.page() !== null) {
+      const business = this.business();
+      const page = await this.stores.page(business).catch(() => null);
+      if (page !== null && business === this.business()) {
+        this.page.set(page);
+      }
+    }
   }
 
   protected async enter(): Promise<void> {
     this.problem.set(null);
     if (this.pedido() === undefined) {
+      const business = this.business();
       try {
-        this.page.set(await this.stores.page(this.business()));
+        const page = await this.stores.page(business);
+        if (business !== this.business()) {
+          return; // Ya está viendo otra.
+        }
+
+        this.page.set(page);
       } catch (error) {
-        this.problem.set(problemText(error));
+        if (business === this.business()) {
+          this.problem.set(problemText(error));
+        }
+
         return;
       }
     }

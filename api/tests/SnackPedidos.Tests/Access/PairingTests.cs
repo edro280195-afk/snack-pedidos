@@ -1,8 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Devices;
 using SnackPedidos.Domain.Platform;
+using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Tests.Support;
 
 namespace SnackPedidos.Tests.Access;
@@ -62,7 +65,8 @@ public sealed class PairingTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Empty(await DeviceTests.DevicesAsync(otherOwner));
 
         var late = await StartAsync(tv);
-        api.Clock.Advance(TimeSpan.FromMinutes(11));
+        Assert.InRange(late.ExpiresAt - api.Clock.GetUtcNow(), TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(10));
+        await ExpireAsync(late.Id);
         await ApiHost.ExpectAsync(HttpStatusCode.NotFound, ApproveAsync(otherOwner, late.Code));
         await ApiHost.ExpectAsync(HttpStatusCode.NotFound, ClaimAsync(tv, late.Id, late.Secret));
     }
@@ -97,6 +101,20 @@ public sealed class PairingTests(ApiHost api) : IClassFixture<ApiHost>
         }
 
         await ApiHost.ExpectAsync(HttpStatusCode.TooManyRequests, ApproveAsync(owner, pairing.Code));
+    }
+
+    /// <summary>
+    /// Se vence en la base y no adelantando el reloj: todas las pruebas comparten base, y con otra hora esta tienda borraría
+    /// los códigos que las demás apenas van a usar.
+    /// </summary>
+    private async Task ExpireAsync(Guid id)
+    {
+        await using var db = api.Services.GetRequiredService<BusinessDatabase>().Open(null);
+        var past = api.Clock.GetUtcNow().AddMinutes(-1);
+        Assert.Equal(1, await db.InTransactionAsync(
+            token => db.Set<PairingRequest>().Where(pending => pending.Id == id)
+                .ExecuteUpdateAsync(set => set.SetProperty(pending => pending.ExpiresAt, past), token),
+            Token));
     }
 
     private static Task<PairingStarted> StartAsync(HttpClient tv) => ApiHost.ReadAsync<PairingStarted>(tv.PostAsync("/api/device/pairing", null, Token));

@@ -42,11 +42,15 @@ const FAILURES_TO_BE_OFFLINE = 2;
 /** Con lo tocado ya guardado en la tableta, no vale la pena hacer esperar al cliente más que esto. */
 const ANSWER_MS = 2_500;
 
-const EMPTY_LISTS: Pick<ShopState, 'stockAlerts' | 'suppliers' | 'pendingPurchases'> = {
-  stockAlerts: [],
-  suppliers: [],
-  pendingPurchases: [],
-};
+const EMPTY_LISTS = { stockAlerts: [], suppliers: [], pendingPurchases: [], pickups: [] } as const;
+
+/** Lo que no trae un estado guardado por una versión anterior de la app, o una API que falta publicar. */
+function complete<T extends ShopState | ShopChanges>(state: T): T {
+  const orders = state.orders.map((order) =>
+    Object.assign({ source: 'counter', promisedAt: null, phone: null }, order),
+  );
+  return { ...EMPTY_LISTS, ...state, orders };
+}
 
 const NAMES = new Intl.ListFormat('es-MX', { type: 'disjunction' });
 
@@ -371,8 +375,7 @@ export class ShopStore {
     }
 
     if (saved.state) {
-      // Una versión anterior de la app, o una API que falta publicar, no traen estas listas.
-      this.confirmed.set({ ...EMPTY_LISTS, ...saved.state });
+      this.confirmed.set(complete(saved.state));
     }
 
     this.current.set(Date.now() + this.signals().clockOffset);
@@ -482,7 +485,7 @@ export class ShopStore {
       status: 'applied',
       originalStatus: null,
       revision: null,
-      folio: command.type === 'order.create' ? command.payload.folio : null,
+      folio: takesNumber(command) ? command.payload.folio : null,
       code: null,
       reason: null,
     }));
@@ -707,8 +710,8 @@ export class ShopStore {
   private warnIfRenumbered(before: Command, after: Command): void {
     if (
       before !== after &&
-      before.type === 'order.create' &&
-      after.type === 'order.create' &&
+      takesNumber(before) &&
+      takesNumber(after) &&
       !this.waiting.has(before.commandId)
     ) {
       const [old, now] = [before, after].map(({ payload: { folio, folioLetter = null } }) =>
@@ -800,7 +803,7 @@ export class ShopStore {
           timeout: READ_TIMEOUT_MS,
         }),
       );
-      next = mergeChanges(before, { ...EMPTY_LISTS, ...changes });
+      next = mergeChanges(before, complete(changes));
     } catch (error: unknown) {
       if (readProblem(error).code !== 'snapshot_required') {
         // La siguiente señal lo vuelve a intentar.
@@ -828,7 +831,7 @@ export class ShopStore {
     const state = await firstValueFrom(
       this.http.get<ShopState>('/api/device/snapshot', { timeout: READ_TIMEOUT_MS }),
     );
-    return { ...EMPTY_LISTS, ...state };
+    return complete(state);
   }
 
   private async ping(): Promise<void> {
@@ -940,11 +943,21 @@ function refusal(commandId: string, code: string, reason: string): CommandResult
   };
 }
 
+/** Los dos cambios de los que nace un pedido. */
+type NumberedCommand = Extract<Command, { readonly type: 'order.create' | 'pickup.accept' }>;
+
+const takesNumber = (command: Command): command is NumberedCommand =>
+  command.type === 'order.create' || command.type === 'pickup.accept';
+
 /** Si otro mostrador ganó el número, la API asignó el siguiente. */
 function withFolio(command: Command, folio: number | null): Command {
-  return command.type === 'order.create' && folio !== null && folio !== command.payload.folio
+  if (folio === null || !takesNumber(command) || folio === command.payload.folio) {
+    return command;
+  }
+
+  return command.type === 'order.create'
     ? { ...command, payload: { ...command.payload, folio } }
-    : command;
+    : { ...command, payload: { ...command.payload, folio } };
 }
 
 function namesOf({ otherCounters }: Signals): string {

@@ -4,6 +4,7 @@ import day from '../../../../../../rules/scenarios/day.json';
 import items from '../../../../../../rules/scenarios/items.json';
 import orders from '../../../../../../rules/scenarios/orders.json';
 import payments from '../../../../../../rules/scenarios/payments.json';
+import pickups from '../../../../../../rules/scenarios/pickups.json';
 import requests from '../../../../../../rules/scenarios/requests.json';
 import shop from '../../../../../../rules/shop.json';
 import { DeviceRole } from '../access/roles';
@@ -11,7 +12,7 @@ import { applyCommand } from './apply-command';
 import { Command } from './commands';
 import { createItem, settle } from './order-rules';
 import { countAhead } from './queue-rules';
-import { PlanStatus, ShopState } from './state';
+import { Pickup, PlanStatus, ShopState } from './state';
 
 /** Los mismos casos que la API corre contra PostgreSQL. Aquí los identificadores "@algo" se usan tal cual. */
 type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
@@ -35,9 +36,16 @@ interface Scenario {
   readonly then: Readonly<Record<string, Json>>;
 }
 
-const files = { access, complete, day, items, orders, payments, requests } as unknown as Readonly<
-  Record<string, readonly Scenario[]>
->;
+const files = {
+  access,
+  complete,
+  day,
+  items,
+  orders,
+  payments,
+  pickups,
+  requests,
+} as unknown as Readonly<Record<string, readonly Scenario[]>>;
 const initial = shop.state as unknown as ShopState;
 const setups = shop.setups as unknown as Readonly<Record<string, readonly Step[]>>;
 
@@ -57,6 +65,9 @@ function shortTime(time: string): string {
 function run(state: ShopState, step: Step): ShopState {
   if (step.type === 'customer.request') {
     return request(state, step);
+  }
+  if (step.type === 'customer.pickup') {
+    return pickup(state, step);
   }
   const command = {
     commandId: 'comando',
@@ -106,6 +117,48 @@ function request(state: ShopState, step: Step): ShopState {
       order.id === orderId ? settle({ ...order, items: [...order.items, item] }, at) : order,
     ),
   };
+}
+
+/** Lo que alguien manda desde la app llega de la API aparte de los pedidos. */
+function pickup(state: ShopState, step: Step): ShopState {
+  const { orderId, customerName, items } = step.payload as unknown as {
+    readonly orderId: string;
+    readonly customerName: string;
+    readonly items: readonly {
+      readonly itemId: string;
+      readonly productId: string;
+      readonly unitPrice: number;
+    }[];
+  };
+  const at = Date.parse(fullTime(step.at));
+  const lines = items.map(({ itemId, productId, unitPrice }) => {
+    const product = state.catalog.products.find((candidate) => candidate.id === productId);
+    if (product === undefined) {
+      throw new Error(`No existe ${productId}`);
+    }
+    const { categoryId, name: productName } = product;
+    return {
+      id: itemId,
+      productId,
+      categoryId,
+      productName,
+      photoId: null,
+      unitPrice,
+      options: [],
+    };
+  });
+  const asked: Pickup = {
+    id: orderId,
+    customerName,
+    phone: '8991234567',
+    collected: 0,
+    total: lines.reduce((sum, line) => sum + line.unitPrice, 0),
+    createdAt: new Date(at).toISOString(),
+    expiresAt: new Date(at + 5 * 60_000).toISOString(),
+    publicToken: 'enlace',
+    items: lines,
+  };
+  return { ...state, pickups: [...state.pickups, asked] };
 }
 
 /** Cualquier intento de modificar el estado que recibe una regla se vuelve un error. */

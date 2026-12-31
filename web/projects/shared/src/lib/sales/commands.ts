@@ -52,7 +52,7 @@ interface ItemRef extends OrderRef {
   readonly itemId: string;
 }
 
-/** Los 20 cambios que existen y lo que lleva cada uno. No hay otra forma de modificar un pedido o la caja. */
+/** Los 22 cambios que existen y lo que lleva cada uno. No hay otra forma de modificar un pedido o la caja. */
 export interface CommandPayloads {
   readonly 'day.open': {
     readonly salesDayId: string;
@@ -116,7 +116,11 @@ export interface CommandPayloads {
   };
   readonly 'order.deliver': OrderRef;
   readonly 'order.undoDeliver': OrderRef;
-  readonly 'order.cancel': OrderRef & { readonly reason: string };
+  readonly 'order.cancel': OrderRef & {
+    readonly reason: string;
+    /** No pasó por lo que pidió desde la app: ya no se le reciben pedidos a ese celular. */
+    readonly blockCustomer?: boolean;
+  };
   readonly 'order.undoCancel': OrderRef;
   readonly 'item.setDone': ItemRef & { readonly done: boolean };
   readonly 'item.update': ItemRef & {
@@ -129,6 +133,18 @@ export interface CommandPayloads {
   readonly 'request.resolve': ItemRef & {
     readonly accepted: boolean;
     readonly reason?: string | null;
+  };
+  /** Acepta lo que alguien mandó desde la app. El pedido nace con el identificador de la solicitud. */
+  readonly 'pickup.accept': OrderRef & {
+    readonly folio: number;
+    readonly folioLetter?: string | null;
+    /** En cuánto queda. */
+    readonly minutes: number;
+  };
+  readonly 'pickup.reject': OrderRef & {
+    readonly reason: string;
+    /** Era broma: ya no se le reciben pedidos a quien lo mandó. */
+    readonly blockCustomer?: boolean;
   };
   readonly 'payment.add': OrderRef & PaymentPayload & { readonly kind: PaymentKind };
   readonly 'payment.verify': { readonly paymentId: string; readonly received: boolean };
@@ -198,6 +214,8 @@ export const COMMAND_RULES: Readonly<Record<CommandType, CommandRule>> = {
   'item.undoCancel': counter('edit_orders'),
   'item.ackCancel': { permission: 'prepare', devices: ['counter', 'kitchen'] },
   'request.resolve': { permission: 'prepare', devices: ['counter', 'kitchen'] },
+  'pickup.accept': counter('sell'),
+  'pickup.reject': counter('sell'),
   'payment.add': counter('sell'),
   'payment.verify': counter('sell'),
   'product.setAvailable': {

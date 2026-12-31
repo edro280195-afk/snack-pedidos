@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { describeOptions, Icon, OrderItem, OrderNumberPipe, optionLabel } from 'shared';
+import { describeOptions, formatTime, Icon, OrderItem, OrderNumberPipe, optionLabel } from 'shared';
 import { ItemPhoto } from '../shop/item-photo';
+import { isLate } from '../counter/pickups/pickups';
 import { minutesSince } from '../shop/minutes';
 import { ShopStore } from '../shop/shop-store';
 import { LineMark, Ticket } from './tickets';
@@ -29,7 +30,7 @@ const MARK_NAMES: Readonly<Record<LineMark, string>> = {
           <span class="tag late">Cancelado</span>
         } @else {
           <span class="tag" [class.late]="late()">
-            {{ minutes() }} min{{ late() ? ' · Tarde' : '' }}
+            {{ when() }}{{ late() ? ' · Tarde' : '' }}
           </span>
         }
       </header>
@@ -113,11 +114,15 @@ export class TicketCard {
   protected readonly order = computed(() => this.ticket().order);
   protected readonly items = computed(() => this.ticket().lines.map((line) => line.item));
   protected readonly isCancelled = computed(() => this.order().status === 'cancelled');
-  protected readonly minutes = computed(() =>
-    minutesSince(this.order().createdAt, this.shop.time()),
-  );
-  protected readonly late = computed(
-    () => this.minutes() >= (this.shop.state()?.business.lateMinutes ?? Infinity),
+  /** A quien ordenó en la app se le prometió una hora: esa es la que importa. */
+  protected readonly when = computed(() => {
+    const { promisedAt, createdAt } = this.order();
+    return promisedAt === null
+      ? `${String(minutesSince(createdAt, this.shop.time()))} min`
+      : `Para las ${formatTime(promisedAt, this.shop.state()?.business.timezone ?? 'UTC')}`;
+  });
+  protected readonly late = computed(() =>
+    isLate(this.order(), this.shop.state()?.business.lateMinutes ?? Infinity, this.shop.time()),
   );
 
   protected chosenOf(item: OrderItem): string {

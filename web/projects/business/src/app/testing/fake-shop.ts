@@ -96,7 +96,7 @@ export class FakeShop {
       originalStatus: null,
       revision: rejection === null ? revision : null,
       folio:
-        command.type === 'order.create'
+        command.type === 'order.create' || command.type === 'pickup.accept'
           ? (state.orders.find((order) => order.id === command.payload.orderId)?.folio ?? null)
           : null,
       code: rejection,
@@ -279,6 +279,7 @@ function withoutMoney(state: ShopState): ShopState {
     lastDay: null,
     suppliers: [],
     pendingPurchases: [],
+    pickups: [],
     orders: state.orders.map((order) => ({
       ...order,
       publicToken: null,

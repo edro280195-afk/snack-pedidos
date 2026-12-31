@@ -12,6 +12,12 @@ public sealed class CustomerOrder : BusinessEntity
 
     public string? CustomerName { get; set; }
     public OrderStatus Status { get; set; }
+
+    /// <summary>Quién lo armó: el mostrador, o el cliente desde la app.</summary>
+    public ItemSource Source { get; set; }
+
+    /// <summary>A qué hora se le dijo al cliente que estaría. Solo en los de la app.</summary>
+    public DateTimeOffset? PromisedAt { get; set; }
     public required string PublicToken { get; set; }
 
     /// <summary>Productos que cuentan menos lo pagado. Lo calcula <see cref="OrderTicket"/> en cada cambio.</summary>

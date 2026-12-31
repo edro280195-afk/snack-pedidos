@@ -107,6 +107,12 @@ public sealed class VisitorService(
                 }
 
                 var subscriptions = db.Set<PushSubscription>().Where(entity => entity.VisitorId == visitor.Id);
+                await db.Set<PickupRequest>().Where(entity => entity.VisitorId == visitor.Id)
+                    .ExecuteUpdateAsync(set => set.SetProperty(entity => entity.VisitorId, (Guid?)null), token);
+
+                // El bloqueo se queda, ya sin su celular: borrar los datos no puede ser la forma de quitárselo.
+                await db.Set<CustomerBlock>().Where(entity => entity.VisitorId == visitor.Id)
+                    .ExecuteUpdateAsync(set => set.SetProperty(entity => entity.VisitorId, (Guid?)null), token);
                 await db.Set<Notice>().Where(notice => subscriptions.Any(entity => entity.Id == notice.PushSubscriptionId)).ExecuteDeleteAsync(token);
                 await subscriptions.ExecuteDeleteAsync(token);
                 await db.Set<VisitorLink>().Where(entity => entity.VisitorId == visitor.Id).ExecuteDeleteAsync(token);
@@ -179,17 +185,29 @@ public sealed class VisitorService(
         ReadHash() is not { } hash
             ? null
             : await db.InTransactionAsync(
-                async token => await FindAsync(hash, token) is not { } visitor
-                    ? null
-                    : await OrderLinks.Visible(db, clock.GetUtcNow())
+                async token =>
+                {
+                    if (await FindAsync(hash, token) is not { } visitor)
+                    {
+                        return null;
+                    }
+
+                    var now = clock.GetUtcNow();
+                    var orders = OrderLinks.Visible(db, now)
                         .Where(order => db.Set<OrderFollower>().Any(follower => follower.OrderId == order.Id && follower.VisitorId == visitor.Id))
-                        .OrderByDescending(order => order.CreatedAt)
-                        .Select(order => order.PublicToken)
-                        .FirstOrDefaultAsync(token),
+                        .Select(order => new { order.CreatedAt, order.PublicToken });
+                    var pickups = OrderLinks.VisiblePickups(db, now)
+                        .Where(pickup => pickup.VisitorId == visitor.Id)
+                        .Select(pickup => new { pickup.CreatedAt, pickup.PublicToken });
+                    return await orders.Concat(pickups)
+                        .OrderByDescending(found => found.CreatedAt)
+                        .Select(found => found.PublicToken)
+                        .FirstOrDefaultAsync(token);
+                },
                 cancellationToken);
 
     /// <summary>Trabaja con el visitante de la cookie, o con uno nuevo si todavía no hay.</summary>
-    private async Task<T> WithVisitorAsync<T>(Func<Visitor, string, CancellationToken, Task<T>> work, CancellationToken cancellationToken)
+    public async Task<T> WithVisitorAsync<T>(Func<Visitor, string, CancellationToken, Task<T>> work, CancellationToken cancellationToken)
     {
         var hash = ReadHash();
         var (visitorToken, result) = await db.InTransactionAsync(
@@ -216,6 +234,14 @@ public sealed class VisitorService(
     private async Task<bool> FollowAsync(Guid visitorId, bool onlyIfOpen, CancellationToken cancellationToken)
     {
         var orderId = access.OrderId;
+
+        // Lo que se mandó desde la app todavía no es un pedido: la respuesta le llega a quien lo mandó.
+        if (await db.Set<PickupRequest>().Where(pickup => pickup.Id == orderId && pickup.Status != PickupStatus.Accepted)
+            .Select(pickup => new { pickup.VisitorId }).SingleOrDefaultAsync(cancellationToken) is { } request)
+        {
+            return request.VisitorId == visitorId;
+        }
+
         var followers = db.Set<OrderFollower>().Where(follower => follower.OrderId == orderId);
         if (await followers.AnyAsync(follower => follower.VisitorId == visitorId, cancellationToken))
         {

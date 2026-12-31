@@ -99,6 +99,7 @@ export class ClosingPage {
   );
 
   /** Solo se recuerda: una compra sin anotar no detiene el corte. */
+  protected readonly pickups = computed(() => this.shop.state()?.pickups.length ?? 0);
   protected readonly pendingPurchases = computed(
     () => this.shop.state()?.pendingPurchases.length ?? 0,
   );

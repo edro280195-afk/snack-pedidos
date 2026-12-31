@@ -8,7 +8,7 @@ archivos comprueban que los dos lleguen al mismo resultado: cada caso corre en a
 | `shop.json`        | La tienda de ejemplo: personas, menú y los puntos de partida (`setups`) |
 | `scenarios/*.json` | Cambios paso a paso y cómo debe quedar todo                             |
 | `cash.json`        | La fórmula del corte, con la cuenta hecha a mano                        |
-| `commands.json`    | Los 20 comandos: qué permiso piden y desde qué pantallas                |
+| `commands.json`    | Los 22 comandos: qué permiso piden y desde qué pantallas                |
 | `rejections.json`  | El texto de cada motivo de rechazo                                      |
 | `offline.json`     | Lo que cada pantalla permite a quien puso su PIN sin internet           |
 | `options.json`     | Cómo se lee cada opción: "Chile" en Quitar es "Sin chile"               |
@@ -18,7 +18,8 @@ archivos comprueban que los dos lleguen al mismo resultado: cada caso corre en a
 ## Cómo se lee un escenario
 
 - `setup`: puntos de partida de `shop.json`, en orden. `day` abre caja con $500; `order` crea el pedido 1 de Ana con un
-  elote de $55 (`@i1`) y unas papas de $40 (`@i2`); `paid` lo cobra; `done` marca los dos hechos.
+  elote de $55 (`@i1`) y unas papas de $40 (`@i2`); `paid` lo cobra; `done` marca los dos hechos;
+  `pickup` es lo que Luis manda desde la app a las 20:10.
 - `steps`: quién (`by`, por omisión la cajera), desde dónde (`from`, por omisión el mostrador), a qué hora (`at`, hora UTC
   del 20 de diciembre de 2026) y qué. La cajera (`@cashier`) puede abrir y cortar; `@helper` trabaja en caja sin ese
   permiso. `expect` es `applied` si no se indica; cualquier otro valor es el código del rechazo.
@@ -26,6 +27,7 @@ archivos comprueban que los dos lleguen al mismo resultado: cada caso corre en a
 - Lo que empieza con `@` es un identificador; cada lado lo convierte al suyo.
 - `only: "server"` marca lo que la tableta no puede saber sin internet.
 
-El paso `customer.request` no es un comando: representa lo que pide un cliente desde su celular.
+Los pasos `customer.request` y `customer.pickup` no son comandos. El primero es lo que un cliente agrega a su pedido desde
+su celular; el segundo, un pedido que alguien manda desde la app para pasar a recogerlo.
 
 Las horas están en UTC. La tienda está en Matamoros, seis horas antes.

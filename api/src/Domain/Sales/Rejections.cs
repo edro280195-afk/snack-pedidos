@@ -56,6 +56,18 @@ public static class Rejections
     public static readonly Rejection ProductSoldOut = new("product_sold_out", "Se acaba de terminar. Elige otro");
     public static readonly Rejection OptionsInvalid = new("options_invalid", "Revisa lo que elegiste");
 
+    public static readonly Rejection PickupsOff = new("pickups_off", "Esta tienda no recibe pedidos por la app");
+    public static readonly Rejection PickupsAway = new("pickups_away", "La tienda no está recibiendo pedidos ahorita");
+    public static readonly Rejection PickupBlocked = new("pickup_blocked", "Esta tienda ya no recibe tus pedidos por la app");
+    public static readonly Rejection PhoneInvalid = new("phone_invalid", "Escribe tu teléfono de 10 números");
+    public static readonly Rejection PickupInProgress = new("pickup_in_progress", "Ya tienes un pedido en esta tienda");
+    public static readonly Rejection PickupsFull = new("pickups_full", "La tienda tiene muchos pedidos por contestar. Intenta en un rato");
+    public static readonly Rejection PickupNotFound = new("pickup_not_found", "No encontramos ese pedido de la app");
+    public static readonly Rejection PickupResolved = new("pickup_resolved", "Ese pedido ya se contestó");
+    public static readonly Rejection PickupExpired = new("pickup_expired", "Se pasó el tiempo para contestarlo");
+    public static readonly Rejection PickupCancelled = new("pickup_cancelled", "El cliente ya lo canceló");
+    public static readonly Rejection PricesChanged = new("prices_changed", "Cambió un precio. Revisa tu pedido");
+    public static readonly Rejection NameMissing = new("name_missing", "Escribe tu nombre");
     public static readonly Rejection TenderedShort = new("tendered_short", "Lo que recibiste no alcanza");
     public static readonly Rejection PaymentExceedsBalance = new("payment_exceeds_balance", "Es más de lo que falta por cobrar");
     public static readonly Rejection RefundExceedsCredit = new("refund_exceeds_credit", "Es más de lo que hay que devolver");

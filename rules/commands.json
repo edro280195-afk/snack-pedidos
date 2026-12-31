@@ -55,6 +55,8 @@
     "permission": "prepare",
     "devices": ["counter", "kitchen"]
   },
+  { "type": "pickup.accept", "permission": "sell", "devices": ["counter"] },
+  { "type": "pickup.reject", "permission": "sell", "devices": ["counter"] },
   { "type": "payment.add", "permission": "sell", "devices": ["counter"] },
   { "type": "payment.verify", "permission": "sell", "devices": ["counter"] },
   {

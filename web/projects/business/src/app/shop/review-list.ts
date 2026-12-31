@@ -64,7 +64,7 @@ function titleOf(id: string, entries: readonly Refused[], state: ShopState | nul
     ? 'Menú'
     : type === 'attendance.mark'
       ? 'Asistencia'
-      : type?.startsWith('order.') || type?.startsWith('item.')
+      : /^(order|item|pickup)\./.test(type ?? '')
         ? 'Pedido'
         : 'Caja';
 }
@@ -127,6 +127,10 @@ function describe({ type, payload, staffMemberId }: Command, state: ShopState | 
       return payload.accepted
         ? 'Aceptar lo que pidió el cliente'
         : 'Rechazar lo que pidió el cliente';
+    case 'pickup.accept':
+      return 'Aceptar un pedido de la app';
+    case 'pickup.reject':
+      return `No aceptar un pedido de la app: ${payload.reason}`;
     case 'payment.add':
       return `${payload.kind === 'payment' ? 'Cobrar' : 'Devolver'} ${formatMoney(payload.amount)} ${METHODS[payload.method]}`;
     case 'payment.verify':

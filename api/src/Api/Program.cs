@@ -85,6 +85,8 @@ builder.Services.AddSingleton<OrderPageUpdates>();
 builder.Services.AddHostedService(services => services.GetRequiredService<OrderPageUpdates>());
 builder.Services.AddSingleton<NoticeSender>();
 builder.Services.AddHostedService(services => services.GetRequiredService<NoticeSender>());
+builder.Services.AddSingleton<PickupWatch>();
+builder.Services.AddHostedService(services => services.GetRequiredService<PickupWatch>());
 builder.Services.AddSingleton<CustomerCleanup>();
 builder.Services.AddHostedService(services => services.GetRequiredService<CustomerCleanup>());
 builder.Services.AddScoped<CustomerAccess>();
@@ -94,6 +96,7 @@ builder.Services.AddSingleton<StoreDirectory>();
 builder.Services.AddSingleton(_ => new PlaceSearchTransport(settings.PlaceSearch));
 builder.Services.AddSingleton<PlaceFinder>();
 builder.Services.AddScoped<AddMoreService>();
+builder.Services.AddScoped<PickupService>();
 
 builder.Services.AddScoped<IAuthorizationHandler, AccessRequirementHandler>();
 builder.Services.AddScoped<IAuthorizationHandler, PlatformRequirementHandler>();

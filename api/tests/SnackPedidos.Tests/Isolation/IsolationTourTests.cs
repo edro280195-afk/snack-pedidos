@@ -19,7 +19,9 @@ using SnackPedidos.Api.Stores;
 using SnackPedidos.Api.Supplies;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Catalog;
+using SnackPedidos.Domain.Customers;
 using SnackPedidos.Domain.Platform;
+using SnackPedidos.Domain.Sales;
 using SnackPedidos.Domain.Schedules;
 using SnackPedidos.Domain.Supplies;
 using SnackPedidos.Infrastructure.Platform;
@@ -58,6 +60,12 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         public required Guid AlertId { get; init; }
         public required Guid AttendanceId { get; init; }
         public required Guid ShiftId { get; init; }
+
+        /// <summary>El enlace de lo que alguien le ordenó a B desde la app y sigue sin contestar.</summary>
+        public required string PickupToken { get; init; }
+
+        /// <summary>Un celular del que B ya no recibe pedidos.</summary>
+        public required Guid BlockedId { get; init; }
     }
 
     private sealed record Case(string Path, object? Body, bool MustFail, string Query = "", string Method = "GET");
@@ -75,6 +83,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         "POST /api/device/pairing",
         "POST /api/device/pairing/{id:guid}/claim",
         "GET /api/public/{business}/orders/{token}",
+        "POST /api/public/{business}/pickups",
+        "POST /api/public/{business}/orders/{token}/cancel",
         "POST /api/public/{business}/orders/{token}/requests",
         "POST /api/public/{business}/orders/{token}/push",
         "DELETE /api/public/{business}/orders/{token}/push",
@@ -129,7 +139,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
 
         ["GET /api/device/orders/{id:guid}/history"] = b => Rejected($"/api/device/orders/{b.OrderId}/history"),
 
-        // Responde bien porque el lote sí se procesa; que cada cambio se rechace lo revisa la prueba de los 19 comandos.
+        // Responde bien porque el lote sí se procesa; que cada cambio se rechace lo revisa la prueba de los comandos.
         ["POST /api/device/commands"] = b => Harmless("/api/device/commands", new CommandBatch(
             [TestTablet.Command(b.CashierId, "attendance.mark", new { attendanceId = Guid.CreateVersion7(), kind = "in" })])),
         ["* /hubs/device/negotiate"] = _ => Harmless("/hubs/device/negotiate", query: "negotiateVersion=1") with { Method = "POST" },
@@ -137,6 +147,11 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
 
         // El pedido es de B y el enlace es de A: juntos no abren nada.
         ["GET /api/public/{business}/orders/{token}"] = b => Rejected(OrderOf(b)),
+        ["POST /api/public/{business}/pickups"] = b => Rejected(
+            $"/api/public/{b.AttackerSlug}/pickups",
+            new PlacePickupRequest(Guid.CreateVersion7(), "Curioso", "8991234567", [new PickupItem(b.Store.ProductId, [])], 50)),
+        ["POST /api/public/{business}/orders/{token}/cancel"] = b =>
+            Rejected($"/api/public/{b.AttackerSlug}/orders/{b.PickupToken}/cancel"),
         ["POST /api/public/{business}/orders/{token}/requests"] = b =>
             Rejected($"{OrderOf(b)}/requests", new AddMoreRequest(Guid.CreateVersion7(), b.Store.ProductId, [])),
         ["POST /api/public/{business}/orders/{token}/push"] = b => Rejected($"{OrderOf(b)}/push", b.Subscription),
@@ -277,6 +292,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["GET /api/admin/storefront/"] = _ => Harmless("/api/admin/storefront"),
         ["PUT /api/admin/storefront/"] = _ => Harmless(
             "/api/admin/storefront", new StorefrontData(true, "Hidalgo 120, Centro", "Colima", "Colima", 19.2m, -103.7m, null)),
+        ["GET /api/admin/storefront/blocked"] = _ => Harmless("/api/admin/storefront/blocked"),
+        ["DELETE /api/admin/storefront/blocked/{id:guid}"] = b => Rejected($"/api/admin/storefront/blocked/{b.BlockedId}"),
     };
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -347,6 +364,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         await theirs.Counter.ApplyAsync(
             theirs.CashierId, "cash.move", new { movementId = pendingId, kind = "out", reason = "Compra", amount = 5, needsPurchase = true });
         await theirs.Counter.ApplyAsync(theirs.CashierId, "attendance.mark", new { attendanceId, kind = "in" });
+        var (pickup, _) = await AddPickupsAsync(theirs);
 
         using var mine = await TestStore.CreateAsync(api, open: false, name: "Tienda A");
         var items = new[] { new { itemId, productId = theirs.ProductId, optionIds = new[] { theirs.OptionId }, unitPrice = 1 } };
@@ -368,6 +386,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             ["item.undoCancel"] = new { orderId, itemId },
             ["item.ackCancel"] = new { orderId, itemId },
             ["request.resolve"] = new { orderId, itemId, accepted = true },
+            ["pickup.accept"] = new { orderId = pickup.Id, folio = 1, minutes = 15 },
+            ["pickup.reject"] = new { orderId = pickup.Id, reason = "Robo" },
             ["payment.add"] = new { orderId, paymentId, kind = "payment", method = "cash", amount = 1 },
             ["payment.verify"] = new { paymentId, received = false },
             ["product.setAvailable"] = new { productId = theirs.ProductId, available = false },
@@ -489,6 +509,7 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             needsPurchase = true,
         });
         var (attendanceId, shiftId) = await AddSchedulesAsync(store);
+        var (pickup, blockedId) = await AddPickupsAsync(store);
         var (shop, owner) = (store.Shop, store.Owner);
         var (cashierId, username, _) = await api.HireAsync(owner, StaffRole.Cashier, ApiHost.Pin, $"{Mark} caja");
         await ApiHost.HireWithPinAsync(owner, StaffRole.Kitchen, name: $"{Mark} cocina");
@@ -515,6 +536,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             AlertId = alertId,
             AttendanceId = attendanceId,
             ShiftId = shiftId,
+            PickupToken = pickup.PublicToken,
+            BlockedId = blockedId,
         };
     }
 
@@ -535,6 +558,42 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
             return Task.CompletedTask;
         });
         return (attendance.Id, shift.Id);
+    }
+
+    /// <summary>Lo que alguien ordenó desde la app y nadie ha contestado, y un celular bloqueado.</summary>
+    private static async Task<(PickupRequest Pickup, Guid BlockedId)> AddPickupsAsync(TestStore store)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var customer = new Visitor { TokenHash = ApiHost.Unique("cliente"), LastSeenAt = now };
+        var blocked = new CustomerBlock
+        {
+            PhoneHash = ApiHost.Unique("bloqueado"),
+            CustomerName = $"{Mark} bloqueado",
+            CreatedAt = now,
+            CreatedBy = store.OwnerId,
+        };
+        var pickup = new PickupRequest
+        {
+            SalesDayId = store.DayId,
+            VisitorId = customer.Id,
+            PublicToken = ApiHost.Unique("solicitud"),
+            CustomerName = $"{Mark} cliente",
+            Phone = "8997654321",
+            PhoneHash = ApiHost.Unique("telefono"),
+            Items = [new NewItem(Guid.CreateVersion7(), store.ProductId, store.CategoryId, $"{Mark} elote", null, 50, [])],
+            Total = 50,
+            Status = PickupStatus.Pending,
+            CreatedAt = now,
+            ExpiresAt = now + PickupRequest.Patience,
+        };
+        await store.EditAsync(db =>
+        {
+            db.Add(customer);
+            db.Add(blocked);
+            db.Add(pickup);
+            return Task.CompletedTask;
+        });
+        return (pickup, blocked.Id);
     }
 
     /// <summary>Un insumo que se está acabando, con quien lo vende y ya anotado para comprarse.</summary>

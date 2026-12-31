@@ -101,6 +101,17 @@ li .button {
   text-decoration: line-through;
 }
 
+.app {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 6px;
+  padding: 10px 14px;
+  border-radius: var(--radius-m);
+  background: var(--agua-suave);
+  font-weight: 700;
+}
+
 .review {
   margin: 4px 0 8px;
   padding: 4px 14px;

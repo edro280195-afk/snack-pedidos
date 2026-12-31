@@ -62,7 +62,7 @@ import { Push } from './push';
   template: `
     @if (on()) {
       <p class="calm" role="status">
-        <al-icon name="bell" [size]="28" /> Te avisaremos cuando esté listo.
+        <al-icon name="bell" [size]="28" /> Te avisaremos {{ when() }}.
       </p>
       @if (isAndroid) {
         <p class="slow">
@@ -78,12 +78,12 @@ import { Push } from './push';
             [disabled]="busy()"
             (click)="turnOn()"
           >
-            <al-icon name="bell" [size]="26" /> Avísame cuando esté listo
+            <al-icon name="bell" [size]="26" /> Avísame {{ when() }}
           </button>
         }
         @case ('needs-home') {
           <button type="button" class="button button-primary" (click)="showSteps()">
-            <al-icon name="bell" [size]="26" /> Avísame cuando esté listo
+            <al-icon name="bell" [size]="26" /> Avísame {{ when() }}
           </button>
         }
         @case ('inside-app') {
@@ -116,6 +116,9 @@ import { Push } from './push';
 export class NoticeCard {
   readonly link = input.required<OrderLink>();
   readonly store = input.required<Store>();
+
+  /** Lo que está esperando. Con el mismo permiso le llega todo lo de este pedido. */
+  readonly when = input('cuando esté listo');
 
   /** La API ya sabe a dónde avisar a este cliente. */
   readonly active = input.required<boolean>();

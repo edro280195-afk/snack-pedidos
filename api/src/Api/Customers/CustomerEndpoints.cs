@@ -29,6 +29,8 @@ public static class CustomerEndpoints
     {
         var store = routes.MapGroup($"{BasePath}/{{business}}").AllowAnonymous().RequireCors(CorsPolicy).AddEndpointFilter<OpenLink>();
         store.MapGet("/orders/{token}", ReadAsync).RequireRateLimiting(RateLimits.CustomerRead);
+        store.MapPost("/pickups", PlacePickupAsync).RequireRateLimiting(RateLimits.CustomerWrite);
+        store.MapPost("/orders/{token}/cancel", CancelPickupAsync).RequireRateLimiting(RateLimits.CustomerWrite);
         store.MapPost("/orders/{token}/requests", AddMoreAsync).RequireRateLimiting(RateLimits.CustomerWrite);
         store.MapPost("/orders/{token}/push", SubscribeAsync).RequireRateLimiting(RateLimits.CustomerWrite);
         store.MapDelete("/orders/{token}/push", UnsubscribeAsync).RequireRateLimiting(RateLimits.CustomerWrite);
@@ -50,6 +52,22 @@ public static class CustomerEndpoints
             : await service.AddAsync(request, cancellationToken) is { } rejection
                 ? Problems.Conflict(rejection.Code, rejection.Reason)
                 : Results.NoContent();
+
+    private static async Task<IResult> PlacePickupAsync(PlacePickupRequest request, PickupService service, CancellationToken cancellationToken)
+    {
+        if (request.RequestId == Guid.Empty || request.Items.Any(item => item is null))
+        {
+            return Problems.Invalid("Revisa los datos");
+        }
+
+        var (token, rejection) = await service.PlaceAsync(request, cancellationToken);
+        return rejection is null ? Results.Ok(new PlacedPickup(token!)) : Problems.Conflict(rejection.Code, rejection.Reason);
+    }
+
+    private static async Task<IResult> CancelPickupAsync(PickupService service, CancellationToken cancellationToken) =>
+        await service.CancelAsync(cancellationToken) is { } rejection
+            ? Problems.Conflict(rejection.Code, rejection.Reason)
+            : Results.NoContent();
 
     private static async Task<IResult> SubscribeAsync(SubscribeRequest request, VisitorService visitors, CancellationToken cancellationToken)
     {
@@ -121,7 +139,7 @@ public static class CustomerEndpoints
     }
 
     private static IResult TooManyFollowers() =>
-        Problems.Conflict("too_many_followers", "Este pedido ya avisa a varios celulares");
+        Problems.Conflict("too_many_followers", "Este pedido ya le avisa a otro celular");
 }
 
 /// <param name="BaseUrl">Dirección pública de la página del cliente.</param>

@@ -47,6 +47,9 @@ public sealed class CommandScope(
 
     public bool CatalogChanged { get; set; }
 
+    /// <summary>Pedidos de la app que se contestaron aquí: hay que decírselo a cada cliente.</summary>
+    public HashSet<Guid> AnsweredPickups { get; } = [];
+
     /// <summary>Insumos que se acaban de comprar: si ya hay suficiente, su aviso termina.</summary>
     public IReadOnlyCollection<Guid> Restocked { get; set; } = [];
 

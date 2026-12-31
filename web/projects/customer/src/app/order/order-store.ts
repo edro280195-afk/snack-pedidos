@@ -19,6 +19,7 @@ export class OrderStore {
   private readonly menu = signal<{ readonly revision: number; readonly catalog: Catalog } | null>(
     null,
   );
+  private readonly offset = signal(0);
   private readonly lost = signal(false);
   private readonly missing = signal(false);
   private link: OrderLink | null = null;
@@ -28,7 +29,11 @@ export class OrderStore {
 
   readonly page = this.current.asReadonly();
   readonly order = computed(() => this.current()?.order ?? null);
+  readonly pickup = computed(() => this.current()?.pickup ?? null);
   readonly store = computed(() => this.current()?.store ?? null);
+
+  /** Lo que hay que sumarle al reloj de este celular para tener la hora de la tienda. */
+  readonly clockOffset = this.offset.asReadonly();
   readonly notFound = this.missing.asReadonly();
 
   /** No se pudo consultar. Se sigue mostrando lo último que se supo. */
@@ -128,6 +133,7 @@ export class OrderStore {
         this.menu.set({ revision: page.menuRevision, catalog: page.menu });
       }
 
+      this.offset.set(Date.parse(page.serverTime) - Date.now());
       this.current.set(page);
       this.lost.set(false);
     } catch (error) {
@@ -147,7 +153,7 @@ export class OrderStore {
 
   private moveTo(ahead: number): void {
     this.current.update((page) =>
-      page === null ? null : { ...page, order: { ...page.order, ahead } },
+      page?.order ? { ...page, order: { ...page.order, ahead } } : page,
     );
   }
 }

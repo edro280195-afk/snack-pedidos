@@ -18,6 +18,34 @@ export interface ShopState {
   readonly suppliers: readonly ShopSupplier[];
   /** Dinero que salió para comprar y nadie ha dicho en qué se gastó, aunque sea de otro día. */
   readonly pendingPurchases: readonly PendingPurchase[];
+  /** Lo que mandaron desde la app y falta contestar. */
+  readonly pickups: readonly Pickup[];
+}
+
+/** Lo que alguien ordenó desde la app. No es un pedido hasta que se acepta; entonces nace con este mismo identificador. */
+export interface Pickup {
+  readonly id: string;
+  readonly customerName: string | null;
+  /** Para confirmarlo antes de prepararlo. */
+  readonly phone: string | null;
+  /** Cuántos ha recogido ya en esta tienda con ese teléfono. */
+  readonly collected: number;
+  readonly total: number;
+  readonly createdAt: string;
+  /** Si nadie lo contesta antes, se cancela solo. */
+  readonly expiresAt: string;
+  readonly publicToken: string;
+  readonly items: readonly PickupItem[];
+}
+
+export interface PickupItem {
+  readonly id: string;
+  readonly productId: string;
+  readonly categoryId: string;
+  readonly productName: string;
+  readonly photoId: string | null;
+  readonly unitPrice: number;
+  readonly options: readonly ItemOption[];
 }
 
 /** Viene a surtir, o es una tienda a donde se va. */
@@ -175,6 +203,12 @@ export interface Order {
   readonly isPractice: boolean;
   readonly createdBy: string;
   readonly createdAt: string;
+  /** Quién lo armó: el mostrador, o el cliente desde la app. */
+  readonly source: 'counter' | 'customer';
+  /** A qué hora se le dijo al cliente que estaría. Solo en los de la app. */
+  readonly promisedAt: string | null;
+  /** El de quien lo ordenó desde la app, hasta el corte. Solo en el mostrador. */
+  readonly phone: string | null;
   readonly firstDoneAt: string | null;
   readonly readyAt: string | null;
   readonly deliveredAt: string | null;

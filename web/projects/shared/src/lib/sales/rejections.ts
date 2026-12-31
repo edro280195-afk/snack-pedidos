@@ -41,6 +41,10 @@ export const REJECTIONS = {
   request_pending: 'Primero responde lo que pidió el cliente',
   request_resolved: 'Esa solicitud ya se respondió',
 
+  pickup_not_found: 'No encontramos ese pedido de la app',
+  pickup_resolved: 'Ese pedido ya se contestó',
+  pickup_expired: 'Se pasó el tiempo para contestarlo',
+
   tendered_short: 'Lo que recibiste no alcanza',
   payment_exceeds_balance: 'Es más de lo que falta por cobrar',
   refund_exceeds_credit: 'Es más de lo que hay que devolver',

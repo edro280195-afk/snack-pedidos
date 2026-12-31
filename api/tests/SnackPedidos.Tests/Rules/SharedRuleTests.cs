@@ -91,13 +91,13 @@ public sealed class SharedRuleTests
     }
 
     [Fact]
-    public void Los_20_comandos_piden_lo_mismo_en_la_tableta()
+    public void Los_22_comandos_piden_lo_mismo_en_la_tableta()
     {
         var shared = RuleFiles.Read("commands.json").AsArray().Select(command => Describe(
             Read<string>(command!, "type"), Read<Permission?>(command!, "permission"), Read<DeviceRole[]>(command!, "devices")));
         var defined = CommandCatalog.All.Values.Select(command => Describe(command.Type, command.Permission, command.Devices));
 
-        Assert.Equal(20, CommandCatalog.All.Count);
+        Assert.Equal(22, CommandCatalog.All.Count);
         Assert.Equal(defined, shared);
     }
 

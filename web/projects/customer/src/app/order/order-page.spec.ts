@@ -3,12 +3,18 @@ import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { vi } from 'vitest';
 import { Phone } from '../notices/phone';
-import { CustomerHost, EXAMPLE_MENU, examplePage, pageItem } from '../testing/customer-host';
+import {
+  CustomerHost,
+  EXAMPLE_MENU,
+  EXAMPLE_ORDER,
+  examplePage,
+  pageItem,
+} from '../testing/customer-host';
 import { PageOrder } from './order-page.types';
 
 const URL = '/elotes-luna/p/enlace-12';
 const withOrder = (changes: Partial<PageOrder>): ReturnType<typeof examplePage> =>
-  examplePage({ order: { ...examplePage().order, ...changes } });
+  examplePage({ order: { ...EXAMPLE_ORDER, ...changes } });
 const openOn = (phone: Phone): Promise<CustomerHost> =>
   CustomerHost.open(URL, undefined, () => phone);
 

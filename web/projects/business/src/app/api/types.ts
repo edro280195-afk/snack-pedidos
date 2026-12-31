@@ -135,6 +135,17 @@ export interface Storefront {
   readonly phone: string | null;
   /** Su foto de portada, si puso una. */
   readonly coverId: string | null;
+  /** Se le puede ordenar desde la app y pasar a recoger. */
+  readonly takesOrders: boolean;
+}
+
+/** Un celular del que ya no se reciben pedidos por la app. */
+export interface BlockedCustomer {
+  readonly id: string;
+  /** Con el que ordenó la última vez. */
+  readonly name: string | null;
+  readonly blockedAt: string;
+  readonly blockedBy: string | null;
 }
 
 export interface StorefrontView {

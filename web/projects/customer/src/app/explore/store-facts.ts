@@ -36,6 +36,11 @@ import { ListedStore } from './store-status';
       background: var(--limon);
     }
 
+    .app {
+      color: var(--azul);
+      font-weight: 700;
+    }
+
     .more {
       display: flex;
       flex-wrap: wrap;
@@ -45,6 +50,9 @@ import { ListedStore } from './store-status';
   `,
   template: `
     <p class="status" [class.open]="listed().status.open">{{ listed().status.text }}</p>
+    @if (listed().store.takesOrders && listed().status.open) {
+      <p class="app">Pide y recoge</p>
+    }
     @if (far() !== null || from() !== null) {
       <p class="more">
         @if (far(); as text) {

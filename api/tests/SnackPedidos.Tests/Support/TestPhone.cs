@@ -21,6 +21,44 @@ public sealed class TestPhone(ApiHost api, string slug, CookieContainer? cookies
 
     public Task<OrderPage> OpenAsync(string publicToken) => ApiHost.ReadAsync<OrderPage>(Http.GetAsync(AddressOf(publicToken), Token));
 
+    public async Task<OrderPageView> OpenOrderAsync(string publicToken)
+    {
+        var page = await OpenAsync(publicToken);
+        Assert.Null(page.Pickup);
+        return page.Order!;
+    }
+
+    /// <summary>Lo que mandó desde la app y la tienda no ha aceptado.</summary>
+    public async Task<PickupPageView> OpenPickupAsync(string publicToken)
+    {
+        var page = await OpenAsync(publicToken);
+        Assert.Null(page.Order);
+        return page.Pickup!;
+    }
+
+    /// <summary>Con el que pide. Cada celular tiene el suyo.</summary>
+    public string Number { get; set; } = $"899{Random.Shared.Next(1_000_000, 9_999_999)}";
+
+    /// <summary>Manda un pedido desde la app.</summary>
+    /// <returns>Su enlace, o el código del rechazo.</returns>
+    public async Task<(string? Token, string? Code)> PlaceAsync(
+        decimal total, PickupItem[] items, string? name = "Luis", Guid? requestId = null)
+    {
+        using var response = await Http.PostAsJsonAsync(
+            $"/api/public/{slug}/pickups", new PlacePickupRequest(requestId ?? Guid.CreateVersion7(), name, Number, items, total), Token);
+        var body = (await response.Content.ReadFromJsonAsync<System.Text.Json.Nodes.JsonObject>(Token))!;
+        return response.IsSuccessStatusCode ? (body["token"]!.GetValue<string>(), null) : (null, body["code"]?.GetValue<string>() ?? "invalid");
+    }
+
+    /// <returns>El código del rechazo, o nulo si se canceló.</returns>
+    public async Task<string?> CancelAsync(string publicToken)
+    {
+        using var response = await Http.PostAsync(AddressOf(publicToken, "/cancel"), null, Token);
+        return response.IsSuccessStatusCode
+            ? null
+            : (await response.Content.ReadFromJsonAsync<System.Text.Json.Nodes.JsonObject>(Token))!["code"]!.GetValue<string>();
+    }
+
     /// <summary>Toca "Avísame cuando esté listo" y da permiso.</summary>
     public async Task SubscribeAsync(string publicToken)
     {

@@ -78,40 +78,7 @@ public static class CrossBusinessFunctions
         AllowOnlyRuntime(migration, "queued_notices()");
 
         // Los 90 días van fijos adentro: ni un error de la app podría borrar algo reciente.
-        migration.Sql(
-            """
-            CREATE FUNCTION forget_customers()
-            RETURNS void
-            LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
-            AS $$
-                UPDATE public.customer_order SET customer_name = NULL
-                WHERE customer_name IS NOT NULL AND created_at < now() - interval '90 days';
-
-                DELETE FROM public.notice n
-                WHERE n.send_after < now() - interval '90 days'
-                   OR EXISTS (
-                       SELECT 1 FROM public.push_subscription s
-                       JOIN public.visitor v ON v.id = s.visitor_id
-                       WHERE s.id = n.push_subscription_id
-                         AND (v.last_seen_at < now() - interval '90 days' OR s.disabled_at < now() - interval '90 days'));
-
-                DELETE FROM public.push_subscription s
-                USING public.visitor v
-                WHERE v.id = s.visitor_id
-                  AND (v.last_seen_at < now() - interval '90 days' OR s.disabled_at < now() - interval '90 days');
-
-                DELETE FROM public.visitor_link l
-                USING public.visitor v
-                WHERE v.id = l.visitor_id
-                  AND (v.last_seen_at < now() - interval '90 days' OR l.expires_at < now() - interval '1 day');
-
-                DELETE FROM public.order_follower f
-                USING public.visitor v
-                WHERE v.id = f.visitor_id AND v.last_seen_at < now() - interval '90 days';
-
-                DELETE FROM public.visitor WHERE last_seen_at < now() - interval '90 days';
-            $$;
-            """);
+        migration.Sql(ForgetCustomers(string.Empty));
         AllowOnlyRuntime(migration, "forget_customers()");
     }
 
@@ -179,6 +146,50 @@ public static class CrossBusinessFunctions
         AllowOnlyRuntime(migration, "listed_stores()");
     }
 
+    /// <summary>Lo que mandan desde la app: qué falta por contestar al arrancar, y borrar lo viejo.</summary>
+    public static void CreateForPickups(MigrationBuilder migration)
+    {
+        // Dice en qué negocio y a qué hora se vence, no de quién es ni qué pidió.
+        migration.Sql(
+            """
+            CREATE FUNCTION waiting_pickups()
+            RETURNS TABLE (business_id uuid, expires_at timestamptz)
+            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+            AS $$
+                SELECT p.business_id, max(p.expires_at) FROM public.pickup_request p
+                WHERE p.status = 'pending' GROUP BY p.business_id
+            $$;
+            """);
+        AllowOnlyRuntime(migration, "waiting_pickups()");
+
+        // Lo pedido desde la app se borra a los 90 días, con el nombre de quien lo pidió. La venta se queda. A quien la
+        // tienda ya no le recibe pedidos se le recuerda mientras siga regresando.
+        migration.Sql(ForgetCustomers(
+            """
+            DELETE FROM public.pickup_request WHERE created_at < now() - interval '90 days';
+
+            UPDATE public.pickup_request SET phone = NULL
+            WHERE phone IS NOT NULL AND created_at < now() - interval '2 days';
+
+            UPDATE public.pickup_request p SET visitor_id = NULL
+            FROM public.visitor v
+            WHERE v.id = p.visitor_id AND v.last_seen_at < now() - interval '90 days';
+
+            DELETE FROM public.customer_block WHERE created_at < now() - interval '1 year';
+
+            UPDATE public.customer_block b SET visitor_id = NULL
+            FROM public.visitor v
+            WHERE v.id = b.visitor_id AND v.last_seen_at < now() - interval '90 days';
+            """));
+        AllowOnlyRuntime(migration, "forget_customers()");
+    }
+
+    public static void DropForPickups(MigrationBuilder migration)
+    {
+        migration.Sql(ForgetCustomers(string.Empty));
+        migration.Sql("DROP FUNCTION waiting_pickups();");
+    }
+
     public static void DropForDirectory(MigrationBuilder migration) =>
         migration.Sql("DROP FUNCTION listed_stores();");
 
@@ -197,6 +208,43 @@ public static class CrossBusinessFunctions
         migration.Sql("DROP FUNCTION claim_pairing(uuid, text, text, timestamptz);");
         migration.Sql("DROP FUNCTION user_memberships(uuid);");
     }
+
+    /// <param name="extra">Lo que se agregó después, antes de borrar a los visitantes.</param>
+    private static string ForgetCustomers(string extra) =>
+        $"""
+        CREATE OR REPLACE FUNCTION forget_customers()
+        RETURNS void
+        LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+        AS $$
+            {extra}
+            UPDATE public.customer_order SET customer_name = NULL
+            WHERE customer_name IS NOT NULL AND created_at < now() - interval '90 days';
+
+            DELETE FROM public.notice n
+            WHERE n.send_after < now() - interval '90 days'
+               OR EXISTS (
+                   SELECT 1 FROM public.push_subscription s
+                   JOIN public.visitor v ON v.id = s.visitor_id
+                   WHERE s.id = n.push_subscription_id
+                     AND (v.last_seen_at < now() - interval '90 days' OR s.disabled_at < now() - interval '90 days'));
+
+            DELETE FROM public.push_subscription s
+            USING public.visitor v
+            WHERE v.id = s.visitor_id
+              AND (v.last_seen_at < now() - interval '90 days' OR s.disabled_at < now() - interval '90 days');
+
+            DELETE FROM public.visitor_link l
+            USING public.visitor v
+            WHERE v.id = l.visitor_id
+              AND (v.last_seen_at < now() - interval '90 days' OR l.expires_at < now() - interval '1 day');
+
+            DELETE FROM public.order_follower f
+            USING public.visitor v
+            WHERE v.id = f.visitor_id AND v.last_seen_at < now() - interval '90 days';
+
+            DELETE FROM public.visitor WHERE last_seen_at < now() - interval '90 days';
+        $$;
+        """;
 
     private static void AllowOnlyRuntime(MigrationBuilder migration, string function)
     {

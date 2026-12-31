@@ -10,6 +10,7 @@ namespace SnackPedidos.Api.Stores;
 /// <param name="Highlights">Hasta tres antojos, primero los que tienen foto.</param>
 /// <param name="CoverId">Su foto de portada, si puso una.</param>
 /// <param name="FromPrice">Lo más barato que tiene ahora. Vacío si no hay nada.</param>
+/// <param name="TakesOrders">Se le puede pedir desde la app y pasar a recoger.</param>
 public sealed record StoreCard(
     string Slug,
     string Name,
@@ -25,13 +26,15 @@ public sealed record StoreCard(
     IReadOnlyList<OpeningView> Upcoming,
     IReadOnlyList<StoreHighlight> Highlights,
     Guid? CoverId,
-    decimal? FromPrice);
+    decimal? FromPrice,
+    bool TakesOrders);
 
 /// <param name="ArtKey">Dibujo de su categoría, para cuando no hay foto.</param>
 public sealed record StoreHighlight(string Name, Guid? PhotoId, string? PhotoColor, string ArtKey);
 
 /// <summary>La página de una tienda, con su menú. Trae solo lo que hay ahora.</summary>
-public sealed record StorePage(StoreCard Store, string? Phone, CatalogView Menu);
+/// <param name="Receiving">Puede recibir un pedido en este momento: está en horario y hay alguien viendo el mostrador.</param>
+public sealed record StorePage(StoreCard Store, string? Phone, bool Receiving, CatalogView Menu);
 
 /// <summary>El alrededor de una persona: donde está o la dirección que escribió. Nunca se busca en todo el país.</summary>
 public sealed record StoreZone(double? Latitude, double? Longitude)
@@ -64,7 +67,12 @@ public sealed record StorePin(string Slug, string Name, decimal Latitude, decima
 
 /// <summary>Los datos que pone el dueño.</summary>
 public sealed record StorefrontData(
-    bool Listed, string Address, string State, string City, decimal? Latitude, decimal? Longitude, string? Phone, Guid? CoverId = null);
+    bool Listed, string Address, string State, string City, decimal? Latitude, decimal? Longitude, string? Phone, Guid? CoverId = null,
+    bool TakesOrders = false);
+
+/// <summary>Un celular del que la tienda ya no recibe pedidos.</summary>
+/// <param name="Name">El nombre que dio cuando no pasó por su pedido.</param>
+public sealed record BlockedCustomer(Guid Id, string? Name, DateTimeOffset BlockedAt, string BlockedBy);
 
 /// <param name="Store">Vacío si todavía no lo ha llenado.</param>
 /// <param name="Visibility">Si la gente la ve ahora, o por qué no.</param>

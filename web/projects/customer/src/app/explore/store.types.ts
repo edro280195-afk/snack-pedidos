@@ -21,6 +21,8 @@ export interface StoreCard {
   readonly coverId: string | null;
   /** Lo más barato que tiene ahora. Nulo si no hay nada. */
   readonly fromPrice: number | null;
+  /** Se le puede ordenar desde aquí y pasar a recoger. */
+  readonly takesOrders: boolean;
 }
 
 /** Un pedazo de las tiendas de una zona. */
@@ -62,6 +64,8 @@ export interface StorePageData {
   readonly store: StoreCard;
   /** Solo si el dueño quiere que le llamen. */
   readonly phone: string | null;
+  /** Hay alguien en el mostrador para contestar lo que se ordene desde aquí. */
+  readonly receiving: boolean;
   /** Solo lo que hay ahora. */
   readonly menu: Catalog;
 }

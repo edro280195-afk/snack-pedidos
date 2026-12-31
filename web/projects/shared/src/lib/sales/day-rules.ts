@@ -88,6 +88,8 @@ export function closeDay(
   return {
     ...state,
     day: null,
+    // El corte no se detiene por lo que falte de contestar: a cada quien se le dice que ya cerraron.
+    pickups: [],
     lastDay: {
       id: day.id,
       labelDate: day.labelDate,

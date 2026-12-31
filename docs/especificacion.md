@@ -459,6 +459,24 @@ Tarjeta y transferencia se comparan por separado: pagos menos devoluciones de ca
 - Solo se acepta si algún mostrador dio señal en el último minuto. Si no: "Pídelo en el mostrador".
 - En el historial del pedido aparece como "Desde su celular".
 
+### Pide y recoge
+
+Lo que alguien ordena desde la app es una **solicitud**, no un pedido. Vive aparte hasta que la tienda la acepta: no lleva número, no llega a cocina, no cuenta en la fila, en la caja ni en los reportes.
+
+`pending` → `accepted`, `rejected` (la tienda no pudo), `expired` (nadie contestó) o `cancelled` (el cliente se arrepintió).
+
+- **Se puede pedir solo si** la tienda aparece en Antojo Listo, el dueño encendió "Recibir pedidos por la app", está en horario, tiene la caja abierta y algún mostrador dio señal en el último minuto. En práctica no.
+- Lleva de 1 a 20 productos, un nombre y un **teléfono de 10 números, obligatorio**. El precio lo calcula el servidor; si no coincide con lo que vio el cliente, no se manda y se le enseña el nuevo.
+- **La tienda tiene 5 minutos.** Después se cancela sola y se le avisa al cliente. Al cortar la caja se rechazan las que falten: "La tienda ya cerró".
+- **Al aceptarla** se dice en cuántos minutos queda (de 5 a 120), toma el siguiente número y entra a cocina como cualquier pedido, con lo que falta por cobrar. Conserva el enlace, así que el cliente no cambia de página. Quien acepta queda como quien tomó el pedido.
+- **Antes de aceptar, la tienda puede llamar para confirmar.** Mostrador enseña el teléfono en grande, porque muchas tabletas no hacen llamadas y se marca desde otro aparato, y dice "Es la primera vez que te pide. Llámale para confirmar antes de aceptarlo" o "Ya te ha recogido 3 pedidos". Es un consejo, no un candado. No se manda un código por mensaje porque cada SMS cuesta.
+- Rechazar pide motivo de botón: "No contestaste el teléfono", "Hay mucha gente", "Se acabó algo", "Ya vamos a cerrar" u "Otro". El cliente lo lee. Si era broma, ahí mismo se le deja de recibir.
+- Se contesta en Mostrador y con internet: sin él, el cliente no se enteraría.
+- **Un pedido a la vez** por celular, por teléfono y por tienda, contando el que está por contestar y el que falta de entregar.
+- **Quien no llega o hace bromas:** al cancelar o rechazar un pedido de la app se puede marcar que ya no se le reciban. Vale para su celular y para su teléfono: cambiar de navegador, borrar sus datos o usar otro celular con el mismo número no lo quita. El dueño ve a los bloqueados en Ajustes y los desbloquea. En el mostrador se les atiende igual.
+- **El teléfono se borra con el corte de caja**, o a los dos días si la tienda no lo ha hecho. Solo lo ve Mostrador: nunca Cocina, la tele ni la página del pedido. Queda una huella por negocio, que no se puede leer ni comparar entre tiendas, para reconocer a quien ya vino. El bloqueo guarda esa huella y el nombre hasta un año.
+- **Antes de mandarlo, el cliente ve** quién le vende, dónde se recoge, el teléfono si lo hay y el total. Se paga al recoger.
+
 ---
 
 ## 6. Menú y fotos
@@ -844,7 +862,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `platform_action` | `kind` (`created`, `paid`, `suspended`, `resumed`, `owner_reset`), `actor`, `detail`, `amount`, `covered_until`, `created_at`. No se cambia ni se borra. |
 | `staff_member` | `user_id` opcional, `name`, `photo_key`, `color`, `role`, `pin_hash`, `can_run_sales_day`, `active` |
 | `staff_change` | `staff_member_id`, `changed_by_id`, `kind` (`added`, `role`, `sales_day_on`, `sales_day_off`, `access_on`, `access_off`), `old_role`, `new_role`, `created_at`. No se cambia ni se borra. |
-| `storefront` | `listed`, `address`, `state`, `city`, `latitude`, `longitude`, `phone`, `cover_id`, `updated_at`. Una por negocio. Es lo único que se le enseña a cualquiera, junto con nombre, logo, horario y menú |
+| `storefront` | `listed`, `takes_orders`, `address`, `state`, `city`, `latitude`, `longitude`, `phone`, `cover_id`, `updated_at`. Una por negocio. Es lo único que se le enseña a cualquiera, junto con nombre, logo, horario y menú |
 | `user_session` | `user_id`, `staff_member_id`, `device_id`, `method` (contraseña o PIN), `token_hash`, `expires_at`, `revoked_at` |
 | `pin_attempt` | `staff_member_id`, `device_id`, `failed_attempts`, `locked_until` |
 | `password_reset` | `user_id`, `token_hash`, `expires_at`, `used_at`. Sin `business_id`. |
@@ -905,9 +923,11 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | Tabla | Campos propios |
 |---|---|
 | `visitor` | `token_hash`, `last_seen_at` |
+| `customer_block` | `visitor_id`, `phone_hash`, `customer_name`, `created_at`, `created_by`. Lleva el identificador del pedido que lo causó, para poder deshacerlo |
 | `visitor_link` | `visitor_id`, `code_hash`, `sealed_token` (la identidad, cifrada), `expires_at`, `used_at` |
 | `order_follower` | `order_id`, `visitor_id` |
 | `push_subscription` | `visitor_id`, `endpoint`, `p256dh`, `auth`, `last_success_at`, `disabled_at` |
+| `pickup_request` | `sales_day_id`, `visitor_id`, `public_token`, `customer_name`, `phone` (hasta el corte), `phone_hash`, `items` (copia de lo pedido, con precios), `total`, `status`, `reject_reason`, `promised_at`, `expires_at`, `resolved_at`, `resolved_by`, `notified_at`. Al aceptarla, el pedido nace con su mismo identificador y su mismo enlace |
 | `notice` | `order_id`, `push_subscription_id`, `status` (`queued`, `sent`, `failed`, `cancelled`), `attempts`, `send_after`, `sent_at`, `last_error` |
 | `processed_command` | `command_id`, `device_id`, `staff_member_id`, `type`, `occurred_at`, `result`, `created_at` |
 | `connectivity_event` | `device_id`, `went_offline_at`, `came_back_at`, `pending_commands` |
@@ -954,7 +974,7 @@ Todo cambio de pedido o de caja viaja así:
 | `order.addItems` | `orderId`, `items[]`, `payments[]` | Está entregado o cancelado |
 | `order.deliver` | `orderId` | No está listo, o hay saldo pendiente o a favor |
 | `order.undoDeliver` | `orderId` | Pasaron más de 60 segundos o el día ya se cerró |
-| `order.cancel` | `orderId`, `reason` | Ya se entregó |
+| `order.cancel` | `orderId`, `reason`, `blockCustomer` (solo los de la app) | Ya se entregó |
 | `order.undoCancel` | `orderId` | Pasaron más de 60 segundos o ya se devolvió el dinero |
 | `item.setDone` | `orderId`, `itemId`, `done` | El producto no cuenta, o el pedido está entregado o cancelado |
 | `item.update` | `orderId`, `itemId`, `optionIds`, `unitPrice` | Ya está hecho o cancelado |
@@ -962,6 +982,8 @@ Todo cambio de pedido o de caja viaja así:
 | `item.undoCancel` | `orderId`, `itemId` | Pasaron más de 60 segundos, ya se devolvió el dinero o el pedido se entregó sin él |
 | `item.ackCancel` | `orderId`, `itemId` | No está cancelado |
 | `request.resolve` | `orderId`, `itemId`, `accepted`, `reason` | Ya se resolvió |
+| `pickup.accept` | `orderId` de la solicitud, `folio`, `folioLetter`, `minutes` | Ya se contestó, se venció o no hay día abierto |
+| `pickup.reject` | `orderId`, `reason`, `blockCustomer` | Ya se contestó o falta el motivo |
 | `payment.add` | `orderId`, `paymentId`, `kind`, `method`, `amount`, `tendered`, `verified` | El monto no es mayor que cero, pasa de lo que falta cobrar o devolver, lo recibido no alcanza, o es un cobro y el pedido está cancelado |
 | `payment.verify` | `paymentId`, `received` | No es transferencia pendiente |
 | `product.setAvailable` | `productId`, `available` | El producto está inactivo |
@@ -1035,6 +1057,7 @@ Reglas de aplicación:
 | `GET /api/admin/closings/{id}` | Un corte completo: quién, cuánto, cuándo y desde qué tableta |
 | `GET`, `PUT /api/admin/settings` | Ajustes, incluido el logo. Se sube como las demás fotos |
 | `GET`, `PUT /api/admin/storefront` | "Aparecer en Antojo Listo". Solo el dueño |
+| `GET /api/admin/storefront/blocked`, `DELETE …/blocked/{id}` | A quién ya no se le reciben pedidos por la app, y volver a recibirle. Solo el dueño |
 | `GET /api/admin/places?text=` | Busca una dirección o un lugar en México. Van primero los cercanos al negocio. 503 si el buscador no contesta |
 | `GET /api/admin/places/at?latitude=&longitude=` | Qué hay en ese punto. 204 si no se sabe |
 | `GET /api/admin/today` | Lo que muestra la sección "Hoy" |
@@ -1044,6 +1067,8 @@ Reglas de aplicación:
 | `PUT /api/admin/plan/onboarding`, `PUT /api/admin/plan/prices` | Avance del arranque guiado; confirma los precios |
 | `GET /api/public/{negocio}/orders/{token}` | Estado, productos, lugar en la fila y menú disponible |
 | `POST /api/public/{negocio}/orders/{token}/requests` | Pide agregar un producto |
+| `POST /api/public/{negocio}/pickups` | Manda un pedido para recoger. Regresa el enlace de siempre |
+| `POST /api/public/{negocio}/orders/{token}/cancel` | Se arrepiente antes de que la tienda conteste |
 | `POST`, `DELETE /api/public/{negocio}/orders/{token}/push` | Activa los avisos, o los quita y borra lo de ese teléfono |
 | `POST /api/public/{negocio}/orders/{token}/install` | Código de un solo uso para unir Safari con el icono |
 | `GET /api/public/{negocio}/hours` | Qué falta por abrir y los siete días que siguen. Vacío si no hay horario |
@@ -1139,7 +1164,7 @@ Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "
 - Los enlaces de subida de fotos valen para un solo archivo, con tipo y tamaño fijos.
 - Las llaves de avisos de cada negocio se guardan cifradas.
 - Los nombres de clientes se borran a los 90 días, y los visitantes y suscripciones sin uso también. Una tarea diaria lo hace.
-- **No se piden teléfonos ni correos a los clientes.**
+- **No se piden correos, y el teléfono solo a quien ordena desde la app** (sección 5). Se borra con el corte; lo que queda es una huella con la pimienta y el negocio.
 - **Lo público es solo lo que el dueño encendió.** La función `listed_stores` dice qué tiendas aparecen, dónde quedan, si hay alguien y cómo se llaman sus categorías y productos disponibles, para poder buscarlas. Nada más; su menú y horario se leen después, una por una, con el aislamiento de siempre. Una tienda apagada, en práctica o en pausa contesta igual que una que no existe.
 - La ubicación del cliente llega redondeada a un kilómetro, no se guarda y no se escribe en los registros. La dirección que busca tampoco.
 - Al ver un mapa, OpenFreeMap sabe qué parte se mira, pero no quién es ni qué pidió. El aviso de privacidad lo dice.
@@ -1359,7 +1384,7 @@ Secciones 3, 4.1, 14 y 16.
 
 ### Fase 2. Reglas y comandos
 Secciones 5 y 12.
-- Dominio completo, los 20 comandos, `snapshot`, `changes`, `ping` y el aviso en vivo a las pantallas del negocio.
+- Dominio completo, los comandos, `snapshot`, `changes`, `ping` y el aviso en vivo a las pantallas del negocio.
 - Casos de prueba en JSON compartidos entre C# y TypeScript.
 
 **Listo cuando:** repetir un lote no cambia nada; dos comandos simultáneos no duplican números; y la fórmula de caja coincide con 20 casos hechos a mano.
@@ -1432,6 +1457,15 @@ Secciones: 9 (una sola app, antojos cerca), 14 y 22. Se construye antes de la sa
 - Portada con sus pedidos en curso y las tiendas de su alrededor, en lista o en mapa, por antojo y con buscador; página de cada tienda con portada, menú, opciones, mapa, horario y cómo llegar.
 - El dueño sube su foto de portada, enciende "Aparecer en Antojo Listo", busca su dirección y deja el pin en su puerta. Las tiendas a donde va a surtirse se ponen igual.
 - **Lista cuando:** alguien guarda la app desde un pedido, dice dónde está, ve solo tiendas de su zona, encuentra una abierta por su nombre, por un antojo y en el mapa, y llega a ella; una tienda apagada, en práctica o en pausa no sale por ningún camino; y una prueba confirma que el directorio no lee pedidos, clientes ni costos.
+
+### Fase 14. Pide y recoge
+
+Secciones: 5 (pide y recoge), 9, 12, 14 y 22. Se construye y se prueba en staging. **Para abrirla al público falta** la revisión del abogado y del contador (sección 22).
+
+- El cliente arma su pedido en la página de la tienda, pone su nombre y su teléfono, lo manda y ve en vivo si lo aceptaron y a qué hora queda.
+- Mostrador recibe la solicitud con sonido en cualquier pantalla, ve el teléfono para confirmarla, la acepta con minutos o la rechaza con motivo.
+- El dueño enciende "Recibir pedidos por la app" y ve a quién bloqueó.
+- **Lista cuando:** un pedido hecho desde un celular llega a cocina solo después de aceptarlo, se cobra al recoger y el corte cuadra; una solicitud sin contestar se cancela sola y le avisa al cliente; dos mostradores no pueden aceptar la misma; un celular o un teléfono no puede tener dos pedidos en la misma tienda; a quien se bloquea no puede volver a pedir cambiando de celular ni borrando sus datos; el teléfono se borra con el corte; y una prueba confirma que una tienda nunca ve lo de otra.
 
 ### Fase 12. Salida con el primer negocio
 **Primero, simulación en local.** Robots que usan la app en Chrome como la usaría gente sin experiencia: varias personas por tienda y al menos 5 tiendas vendiendo a la vez durante 6 horas, con cortes de internet y reinicios del servidor. Un contador aparte revisa que el dinero cuadre y que nada se mezcle entre tiendas. Después de publicar se hace otra ronda en la página real.
@@ -1536,13 +1570,13 @@ Ninguno detiene las Fases 0 a 3. Cada uno ya tiene un valor inicial.
 | ¿Quien cobra ve la diferencia del corte? | Sí, configurable |
 | ¿Se muestran nombres en la tele? | Nombre y número, configurable |
 | ¿Quién compra las tabletas y el Google TV? | El negocio |
-| ¿Se construye "pide y recoge"? | No todavía. Explorar tiendas ya es la Fase 13; lo que sigue está en la sección 22 |
+| ¿Se construye "pide y recoge"? | Sí, es la Fase 14. Se prueba en staging y no se abre al público hasta la revisión legal y fiscal |
 
 ---
 
 ## 22. Fase futura: pedir y pagar desde el enlace
 
-**No se construye hasta definirla a detalle.** El cliente abriría el enlace de la tienda, armaría su pedido y pagaría sin hacer fila.
+"Pide y recoge" es la **Fase 14**. **Pagar en línea y a domicilio no se construyen hasta definirlos a detalle.**
 
 Reglas desde hoy:
 
@@ -1558,7 +1592,7 @@ Idea de Eduardo del 30 de diciembre de 2026: que la gente entre, vea qué tienda
 | Etapa | Qué hace el cliente | Qué necesita la tienda |
 |---|---|---|
 | 1. Antojos cerca (**Fase 13**) | Busca entre las tiendas de su zona, ve cuáles están abiertas, su menú y cómo llegar. Pide en el mostrador. | Encender "Aparecer en Antojo Listo" y poner su dirección |
-| 2. Pide y recoge | Ordena desde la app y paga al recoger | Encender "Recibir pedidos por la app" |
+| 2. Pide y recoge (**Fase 14**) | Ordena desde la app y paga al recoger | Encender "Recibir pedidos por la app" |
 | 3. A domicilio | Pide que se lo lleven | Encenderlo, y poner su zona, costo y pedido mínimo. Reparte con su propia gente. |
 | 4. Pago en línea | Paga antes de llegar | Conectar su cuenta |
 
@@ -1568,29 +1602,57 @@ Al principio habrá pocas tiendas en cada ciudad. Por eso la portada empieza con
 
 - **"Abierto" significa que hay alguien:** está en horario, la caja está abierta y la tienda recibe pedidos. Un horario escrito no basta.
 - **El pedido llega como solicitud.** Entra a la fila cuando la tienda lo acepta y dice en cuántos minutos. Si nadie contesta, se cancela solo y se le avisa al cliente.
-- **Contra pedidos falsos:** uno abierto a la vez por celular y tienda, y la tienda puede bloquear a quien no llegue.
+- **Contra pedidos falsos:** teléfono obligatorio para que la tienda confirme antes de preparar, uno abierto a la vez por celular y por teléfono, y la tienda puede bloquear a quien no llegue o haga bromas. Pagar en línea por adelantado sería el freno más fuerte.
 - **Los clientes no se mezclan.** El directorio solo lee lo que cada tienda decidió hacer público: nombre, foto, dirección, horario y menú. Lo que alguien pidió en una tienda, otra nunca lo ve.
 
 **Cómo nos protegemos en la entrega y con los datos:**
 
 - **No asignamos, rastreamos ni calificamos repartidores.** La Ley Federal del Trabajo trata como plataforma digital a quien asigna tareas a trabajadores y los supervisa por medio de un sistema (artículos 291-A y 291-B). Quien reparte es de la tienda y la tienda responde por él.
 - **Antes de confirmar, el cliente ve** quién vende, quién entrega, el costo total y a quién reclamarle: nombre, dirección y teléfono de la tienda. La Ley Federal de Protección al Consumidor pide esa información antes de comprar (artículo 76 Bis).
-- **Se piden los datos mínimos.** Para recoger, solo el nombre. Para domicilio, dirección y teléfono, que ve únicamente esa tienda, mientras el pedido está abierto. **Al entregar se borran**; en los reportes queda el pedido sin ellos.
+- **Se piden los datos mínimos.** Para recoger, nombre y teléfono. Para domicilio, también la dirección. Los ve únicamente esa tienda, mientras hacen falta. **El teléfono se borra con el corte y la dirección al entregar**; en los reportes queda el pedido sin ellos.
 - **La tienda es la responsable de los datos y nosotros los tratamos por su encargo.** Se firma en los términos al contratar, y el aviso de privacidad corto sale antes de pedir la dirección.
 - Nunca se guarda la ubicación en vivo del cliente. Para ver tiendas cerca, a la API solo le llega el punto redondeado a un kilómetro; la distancia se mide en su celular.
 
-**Falta antes de construirla:** que un abogado revise términos, aviso de privacidad y entrega; que un contador confirme si por anunciar ventas sin cobrarlas nos toca retener impuestos; y decidir si el directorio va incluido en la mensualidad.
+**Falta antes de abrirla al público:** que un abogado revise términos, aviso de privacidad y entrega; que un contador confirme lo fiscal de abajo; y decidir si el directorio va incluido en la mensualidad.
 
-### Pago: dos caminos por comparar
+**Lo fiscal, para el contador.** Leído el 30 de diciembre de 2026 en la LIVA (artículos 1o.-A BIS, 18-B y 18-J) y la LISR (113-A). No es asesoría:
 
-| | Transferencia a su CLABE | Cobro en línea conectado a su cuenta |
-|---|---|---|
-| Cómo | La página muestra la CLABE y una referencia | El negocio autoriza su propia cuenta de Mercado Pago, Stripe u otro |
-| Confirmación | Una persona revisa que cayó | Automática |
-| Comisión | Ninguna de nuestra parte | La del proveedor |
-| Riesgo principal | Comprobantes falsos y pedidos sin pagar | Aclaraciones y contracargos |
+- Quien acerca a vendedores y compradores por internet y cobra por ello cuenta como intermediario, aunque sea mexicano. Nosotros cobramos mensualidad.
+- La retención de IVA aplica **cuando la plataforma cobra el precio** por cuenta del vendedor. La de ISR, sobre lo que la persona física recibe por medio de la plataforma. Que el dinero caiga directo en la cuenta del negocio nos aleja de las dos.
+- **Aunque no cobremos**, la ley pide informar al SAT cada mes de los vendedores: nombre, RFC, CURP, domicilio, cuenta y monto. Si nos toca, habría que pedir esos datos al contratar.
 
-Por definir: si el pedido entra a cocina antes o después de pagar, qué pasa si se acabó algo ya pagado, devoluciones y límite de pedidos por hora.
+### Pago en línea: qué servicio
+
+Investigado el 30 de diciembre de 2026. Requisitos de Eduardo: que el dinero le caiga al negocio, que sea fácil, barato y que nosotros no pongamos nada. **Ninguno de los cuatro cobra renta ni alta.** La comisión la paga el negocio.
+
+| | Comisión con tarjeta | En una venta de $100 | En una de $50 | Cómo se conecta el negocio |
+|---|---|---:|---:|---|
+| **Clip** | 3.6% + IVA, sin cuota fija | **$4.18** | **$2.09** | Crea su llave en Clip y la pega en Ajustes |
+| Conekta | 3.4% + $3 + IVA por API | $7.42 | $5.45 | Pega su llave. Repartir cobros entre negocios se cotiza aparte |
+| Stripe | 3.6% + $3 + IVA | $7.66 | $5.57 | Se da de alta en un formulario de Stripe desde nuestra app |
+| Mercado Pago | 3.49% + $4 + IVA al instante; 2.95% a 30 días | $8.05 a $8.69 | $6.02 a $6.66 | Toca "Conectar" y autoriza con su cuenta |
+
+**Primero Clip.** En ventas chicas la cuota fija pesa más que el porcentaje, y es el único que no la tiene. El dueño se verifica con su INE y una selfie, acepta tarjeta y efectivo en OXXO, tiene ambiente de pruebas y dice depositar en 24 horas. **Mercado Pago, segundo:** es el más conocido y el más fácil de conectar, pero cuesta el doble. Su documentación se contradice sobre si con ese esquema se aceptan tarjetas: hay que preguntarles antes.
+
+Lo que hay que cuidar con Clip:
+
+- **La llave del negocio es un secreto.** Se guarda cifrada con la clave de esa tienda, como las de los avisos, nunca se vuelve a enseñar y nunca sale del servidor.
+- **Su aviso de pago no viene firmado.** Solo sirve para despertar: el estado se pregunta siempre a Clip con la llave del negocio, y se compara monto, moneda y pedido.
+- Los datos de la tarjeta se escriben en la página de Clip. Por nosotros nunca pasan.
+- Devuelve hasta 180 días después, pero solo si las ventas de ese día alcanzan a cubrirlo. Si no, el negocio devuelve en efectivo o al día siguiente.
+
+### Dónde entra el pago
+
+La Fase 14 deja el lugar listo: la solicitud ya nace en el servidor, con precio calculado por él, enlace propio, vencimiento y un solo intento por celular. Pagar sería **un paso entre aceptar y cocinar**, para no cobrar algo que la tienda no puede hacer y evitar devoluciones:
+
+1. La tienda acepta y dice los minutos.
+2. El cliente elige "Pagar ahora" o "Pagar al recoger". Si paga ahora, se abre la página del servicio.
+3. El servidor confirma con el servicio. El pago se registra en el pedido y entra a cocina.
+4. Si no paga en 10 minutos, se cancela sola.
+
+Lo que se agrega entonces: `payment_account` (servicio y llave cifrada de cada negocio) y `online_payment` (intento, estado y referencia del servicio). `payment` gana el método `online`, sin persona ni tableta, y **el corte lo suma aparte**: no pasó por la terminal ni por la caja. Cada servicio se conecta detrás de las mismas tres operaciones: crear cobro, consultar y devolver.
+
+También queda la **transferencia a su CLABE**, sin comisión, con la revisión manual que ya existe. Riesgo: comprobantes falsos.
 
 La versión 1 ya deja listo lo necesario: enlace por negocio, precios calculados en el servidor, horario, origen de cada producto y pagos separados del pedido.
 
@@ -1609,6 +1671,8 @@ Revisadas el 26 de diciembre de 2026. Los precios y requisitos cambian; se confi
 - Instancia gratuita de Render: [documentación](https://render.com/docs/free)
 - Uso comercial y precio de Vercel: [uso justo](https://vercel.com/docs/limits/fair-use-guidelines) y [plan Pro](https://vercel.com/docs/plans/pro-plan)
 - Cloudflare R2: [precios](https://developers.cloudflare.com/r2/pricing)
+- Cobro en línea, revisado el 30 de diciembre de 2026: Clip, [comisión](https://www.clip.mx/soluciones/checkout) y [documentación](https://developer.clip.mx/); Stripe, [tarifas de México](https://stripe.com/mx/pricing) y [Connect](https://stripe.com/en-mx/connect/pricing); [Conekta](https://www.conekta.com/pricing); Mercado Pago, [comisión](https://www.mercadopago.com.mx/herramientas-para-vender/check-out) y [cobrar con la cuenta de cada vendedor](https://www.mercadopago.com.mx/developers/es/docs/split-payments/split-1-1/integration-configuration/integrate-marketplace)
+- Plataformas e impuestos: [LIVA](https://www.diputados.gob.mx/LeyesBiblio/pdf/LIVA.pdf) y [LISR](https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf)
 - Conteo sin ver lo esperado y retiros: [Qamarero](https://qamarero.com/arqueo-caja-restaurantes/) y [Mercado Pago](https://www.mercadopago.com.mx/blog/cierre-de-caja-restaurante-sin-errores)
 - Leyes de la sección 22, consultadas el 30 de diciembre de 2026: [Federal del Trabajo](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf), [Protección al Consumidor](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf) y [Datos Personales](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf)
 - Mapas, consultados el 30 de diciembre de 2026: [términos](https://cloud.google.com/maps-platform/terms/maps-service-terms) y [precios](https://developers.google.com/maps/billing-and-pricing/pricing) de Google, [OpenFreeMap](https://openfreemap.org), [Photon](https://photon.komoot.io) y [crédito a OpenStreetMap](https://www.openstreetmap.org/copyright)

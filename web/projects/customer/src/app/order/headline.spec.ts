@@ -1,9 +1,11 @@
-import { examplePage } from '../testing/customer-host';
+import { EXAMPLE_ORDER, EXAMPLE_PLACE } from '../testing/customer-host';
 import { headlineOf, hintOf, paymentOf, stepsOf } from './headline';
 import { PageOrder } from './order-page.types';
 
+const NOW = Date.parse('2026-12-27T02:00:00Z');
+
 const order = (changes: Partial<PageOrder> = {}): PageOrder => ({
-  ...examplePage().order,
+  ...EXAMPLE_ORDER,
   ...changes,
 });
 
@@ -17,7 +19,14 @@ describe('Estado del pedido', () => {
     ['Pedido cancelado', { status: 'cancelled' }],
   ];
   it.each(cases)('dice "%s"', (text, changes) => {
-    expect(headlineOf(order(changes))).toBe(text);
+    expect(headlineOf(order(changes), NOW)).toBe(text);
+  });
+
+  it('a quien ordenó desde la app le dice la hora, no cuántos van antes', () => {
+    const promised = order({ ahead: 3, promisedAt: '2026-12-27T02:20:00Z' });
+    expect(headlineOf(promised, NOW)).toMatch(/^Listo como a las \d{1,2}:20 [ap]\.\s?m\.$/);
+    expect(headlineOf(promised, NOW + 21 * 60_000)).toBe('Ya casi está');
+    expect(hintOf(promised, EXAMPLE_PLACE)).toContain('Ya lo aceptaron');
   });
 
   const progress: readonly (readonly [string, Partial<PageOrder>, string])[] = [
@@ -41,9 +50,12 @@ describe('Estado del pedido', () => {
   });
 
   it('ya listo, dice dónde se recoge y si falta pagar', () => {
-    expect(hintOf(order({ status: 'ready', balance: 0 }))).toBe('Recógelo en el mostrador.');
-    expect(hintOf(order({ status: 'ready', balance: 55 }))).toBe(
+    expect(hintOf(order({ status: 'ready', balance: 0 }), null)).toBe('Recógelo en el mostrador.');
+    expect(hintOf(order({ status: 'ready', balance: 55 }), null)).toBe(
       'Recógelo en el mostrador. Pagas $55.',
+    );
+    expect(hintOf(order({ status: 'ready', balance: 55 }), EXAMPLE_PLACE)).toBe(
+      'Pasa por él a Hidalgo 120, Centro. Pagas $55.',
     );
   });
 });

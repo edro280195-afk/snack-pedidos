@@ -18,6 +18,7 @@ export const exampleStore = (changes: Partial<StoreCard> = {}): StoreCard => ({
   highlights: [{ name: 'Elote en vaso', photoId: null, photoColor: null, artKey: 'elote' }],
   coverId: null,
   fromPrice: 25,
+  takesOrders: false,
   ...changes,
 });
 
@@ -37,6 +38,7 @@ export const exampleList = (
 export const exampleStorePage = (changes: Partial<StorePageData> = {}): StorePageData => ({
   store: exampleStore(),
   phone: '8112345678',
+  receiving: false,
   menu: EXAMPLE_MENU,
   ...changes,
 });

@@ -9,8 +9,10 @@ export interface MyOrder {
   readonly business: string;
   readonly token: string;
   readonly storeName: string;
-  /** Nulo si no se pudo preguntar cómo va. */
+  /** Nulo si no se pudo preguntar cómo va, o si la tienda no lo ha aceptado. */
   readonly order: PageOrder | null;
+  /** Lo ordenó desde la app y falta que contesten. */
+  readonly asking: boolean;
 }
 
 /** Los más nuevos. Nadie espera más de cinco antojos a la vez. */
@@ -39,9 +41,10 @@ export class MyOrders {
     const latest = askLatest ? await this.api.latestOrder(business).catch(() => null) : null;
     const token = latest ?? known.token;
     try {
-      const { order, store } = await this.api.read({ business, token }, null);
-      return order.status === 'open' || order.status === 'ready'
-        ? { business, token, storeName: store.name, order }
+      const { order, pickup, store } = await this.api.read({ business, token }, null);
+      const asking = pickup?.status === 'pending';
+      return asking || order?.status === 'open' || order?.status === 'ready'
+        ? { business, token, storeName: store.name, order, asking }
         : null;
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
@@ -50,7 +53,7 @@ export class MyOrders {
       }
 
       return Date.now() - known.seenAt < FRESH_MS
-        ? { business, token, storeName: known.storeName, order: null }
+        ? { business, token, storeName: known.storeName, order: null, asking: false }
         : null;
     }
   }

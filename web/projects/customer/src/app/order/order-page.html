@@ -6,16 +6,25 @@
 } @else if (orders.page(); as page) {
   <header>
     <p class="store">{{ page.store.name }}</p>
-    <p class="number">
-      Pedido <strong>{{ page.order | orderNumber }}</strong>
-    </p>
-    <div aria-live="polite">
-      <h1>{{ headline() }}</h1>
-      @if (hint(); as text) {
-        <p class="hint">{{ text }}</p>
-      }
-    </div>
-    @if (page.order.status !== 'cancelled') {
+    @if (order(); as order) {
+      <p class="number">
+        Pedido <strong>{{ order | orderNumber }}</strong>
+      </p>
+      <div aria-live="polite">
+        <h1>{{ headline() }}</h1>
+        @if (hint(); as text) {
+          <p class="hint">{{ text }}</p>
+        }
+      </div>
+    } @else if (pickup(); as pickup) {
+      <app-pickup-answer
+        [pickup]="pickup"
+        [storeName]="page.store.name"
+        [clockOffset]="orders.clockOffset()"
+        (timedOut)="orders.reload()"
+      />
+    }
+    @if (steps().length > 0 && order()?.status !== 'cancelled') {
       <ol class="steps" aria-label="Avance del pedido">
         @for (step of steps(); track step.name) {
           <li [class]="step.state" [attr.aria-current]="step.state === 'current' ? 'step' : null">
@@ -38,9 +47,14 @@
       </p>
     }
 
-    @if (page.order.status === 'open') {
+    @if (refused()) {
+      <a class="button button-primary" [routerLink]="['/', business()]">Volver al menú</a>
+    }
+
+    @if (waits()) {
       <section class="card">
         <app-notice-card
+          [when]="asking() ? 'cuando contesten' : 'cuando esté listo'"
           [link]="link()"
           [store]="page.store"
           [active]="page.notices"
@@ -66,7 +80,7 @@
     <section #list class="card">
       <h2>Tu pedido</h2>
       <ul class="items" aria-live="polite">
-        @for (item of page.order.items; track item.id) {
+        @for (item of items(); track item.id) {
           <li [class.rejected]="item.requestState === 'rejected'">
             <al-product-photo
               sizes="72px"
@@ -93,13 +107,22 @@
           </li>
         }
       </ul>
-      @if (page.order.status !== 'cancelled' || page.order.balance < 0) {
+      @if (tone() !== 'cancelled' || (order()?.balance ?? 0) < 0) {
         <p class="total">
-          <span>Total</span> <strong>{{ money(page.order.total) }}</strong>
+          <span>Total</span> <strong>{{ money(total()) }}</strong>
         </p>
-        <p class="payment" [class.due]="page.order.balance > 0">{{ payment() }}</p>
+        <p class="payment" [class.due]="asking() || (order()?.balance ?? 0) > 0">
+          {{ payment() }}
+        </p>
       }
     </section>
+
+    @if (place(); as place) {
+      <app-place-card [name]="page.store.name" [place]="place" />
+    }
+    @if (asking()) {
+      <app-cancel-pickup [link]="link()" (answered)="orders.reload()" />
+    }
 
     @if (orders.catalog(); as catalog) {
       @if (catalog.products.length > 0) {

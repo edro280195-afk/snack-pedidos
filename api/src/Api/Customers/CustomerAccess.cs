@@ -2,11 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SnackPedidos.Api.Configuration;
 using SnackPedidos.Domain.Access;
+using SnackPedidos.Domain.Customers;
 using SnackPedidos.Domain.Sales;
 using SnackPedidos.Infrastructure.Persistence;
 
 namespace SnackPedidos.Api.Customers;
 
+/// <param name="OrderId">El pedido, o lo que se mandó desde la app mientras la tienda lo contesta: es el mismo.</param>
 public sealed record LinkedOrder(Guid BusinessId, Guid OrderId);
 
 /// <summary>
@@ -54,10 +56,18 @@ public sealed class OrderLinks(BusinessDatabase database, IMemoryCache cache, Ti
 
         await using var db = database.Open(businessId);
         var orderId = await db.InTransactionAsync(
-            token => Visible(db, clock.GetUtcNow())
-                .Where(order => order.PublicToken == publicToken)
-                .Select(order => (Guid?)order.Id)
-                .SingleOrDefaultAsync(token),
+            async token =>
+            {
+                var now = clock.GetUtcNow();
+                return await Visible(db, now)
+                    .Where(order => order.PublicToken == publicToken)
+                    .Select(order => (Guid?)order.Id)
+                    .SingleOrDefaultAsync(token)
+                    ?? await VisiblePickups(db, now)
+                        .Where(pickup => pickup.PublicToken == publicToken)
+                        .Select(pickup => (Guid?)pickup.Id)
+                        .SingleOrDefaultAsync(token);
+            },
             cancellationToken);
         return orderId is { } id ? new LinkedOrder(businessId, id) : null;
     }
@@ -66,6 +76,14 @@ public sealed class OrderLinks(BusinessDatabase database, IMemoryCache cache, Ti
     {
         var oldest = now - VisibleAfterClosing;
         return db.Set<CustomerOrder>().Where(order => (order.DeliveredAt ?? order.CancelledAt) == null || (order.DeliveredAt ?? order.CancelledAt) > oldest);
+    }
+
+    /// <summary>Lo que se mandó desde la app y todavía no es un pedido, o ya no lo fue. El enlace es el mismo.</summary>
+    public static IQueryable<PickupRequest> VisiblePickups(AppDbContext db, DateTimeOffset now)
+    {
+        var oldest = now - VisibleAfterClosing;
+        return db.Set<PickupRequest>()
+            .Where(pickup => pickup.Status != PickupStatus.Accepted && (pickup.ResolvedAt == null || pickup.ResolvedAt > oldest));
     }
 }
 

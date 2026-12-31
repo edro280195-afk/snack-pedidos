@@ -29,6 +29,7 @@ public sealed record LivePass(string Token);
 /// </summary>
 /// <param name="StockAlerts">Los insumos que se están acabando y nadie ha contestado. Siempre van todos.</param>
 /// <param name="Suppliers">A quién se le puede pagar. Vacío fuera del mostrador, igual que lo que falta anotar.</param>
+/// <param name="Pickups">Lo que mandaron desde la app y falta contestar. Siempre van todos, y solo al mostrador.</param>
 /// <param name="PendingPurchases">Dinero que salió para comprar y nadie ha dicho en qué se gastó, aunque sea de otro día.</param>
 public sealed record DeviceState(
     DateTimeOffset ServerTime,
@@ -41,7 +42,25 @@ public sealed record DeviceState(
     IReadOnlyList<OrderView> Orders,
     IReadOnlyList<StockAlertView> StockAlerts,
     IReadOnlyList<SupplierView> Suppliers,
-    IReadOnlyList<PendingPurchaseView> PendingPurchases);
+    IReadOnlyList<PendingPurchaseView> PendingPurchases,
+    IReadOnlyList<PickupView> Pickups);
+
+/// <param name="Phone">Para confirmarlo antes de prepararlo.</param>
+/// <param name="Collected">Cuántos ha recogido ya en esta tienda con ese teléfono. En cero, conviene llamarle.</param>
+/// <param name="ExpiresAt">Si nadie lo contesta antes, se cancela solo.</param>
+public sealed record PickupView(
+    Guid Id,
+    string? CustomerName,
+    string? Phone,
+    int Collected,
+    decimal Total,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset ExpiresAt,
+    string PublicToken,
+    IReadOnlyList<PickupItemView> Items);
+
+public sealed record PickupItemView(
+    Guid Id, Guid ProductId, Guid CategoryId, string ProductName, Guid? PhotoId, decimal UnitPrice, IReadOnlyList<ItemOptionView> Options);
 
 /// <param name="PhotosUrl">Carpeta de sus fotos. Cada una es "(carpeta)/(photoId)-320.webp", también en 160 y 640.</param>
 public sealed record BusinessView(
@@ -115,6 +134,8 @@ public sealed record ClosedDayTotals(
     decimal CountedTransfer,
     string? DifferenceReason);
 
+/// <param name="Source">Quién lo armó. En los de la app el cliente pasa a recoger y se le dijo una hora.</param>
+/// <param name="Phone">El de quien lo pidió desde la app, hasta el corte. Solo en el mostrador.</param>
 /// <param name="NoticeFailed">El cliente pidió que le avisaran y no se pudo: hay que llamarlo.</param>
 public sealed record OrderView(
     Guid Id,
@@ -128,6 +149,9 @@ public sealed record OrderView(
     bool IsPractice,
     Guid CreatedBy,
     DateTimeOffset CreatedAt,
+    ItemSource Source,
+    DateTimeOffset? PromisedAt,
+    string? Phone,
     DateTimeOffset? FirstDoneAt,
     DateTimeOffset? ReadyAt,
     DateTimeOffset? DeliveredAt,

@@ -2,6 +2,7 @@ using System.Buffers.Text;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Commands;
+using SnackPedidos.Api.Configuration;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Customers;
 using SnackPedidos.Domain.Platform;
@@ -24,9 +25,6 @@ public sealed class NoticeSender(
 {
     /// <summary>Si el servidor se apaga a medio envío, otro lo retoma después de esto.</summary>
     private static readonly TimeSpan Lease = TimeSpan.FromSeconds(30);
-
-    /// <summary>Los temporizadores cuentan milisegundos enteros: lo que falte de uno se redondea hacia arriba.</summary>
-    private static readonly TimeSpan TimerStep = TimeSpan.FromMilliseconds(1);
 
     private const string Expired = "expired";
 
@@ -84,13 +82,7 @@ public sealed class NoticeSender(
     {
         try
         {
-            // El temporizador puede despertar unos milisegundos antes: si aún no toca, se espera lo que falta. Sin esto el
-            // aviso se quedaba guardado y nadie volvía a intentarlo.
-            for (var wait = due - clock.GetUtcNow(); wait > TimeSpan.Zero; wait = due - clock.GetUtcNow())
-            {
-                await Task.Delay(wait + TimerStep, clock, cancellationToken);
-            }
-
+            await clock.WaitUntilAsync(due, cancellationToken);
             await SendDueAsync(businessId, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

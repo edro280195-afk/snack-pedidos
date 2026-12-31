@@ -1,10 +1,21 @@
-import { formatMoney } from 'shared';
-import { PageOrder } from './order-page.types';
+import { formatMoney, formatTime } from 'shared';
+import { PageOrder, StorePlace } from './order-page.types';
+
+/** La hora se lee en el celular de quien va por su pedido. */
+const timeHere = (at: string): string =>
+  formatTime(at, Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 /** Lo único que la mayoría viene a ver, en pocas palabras. */
-export function headlineOf(order: PageOrder): string {
+export function headlineOf(order: PageOrder, now: number): string {
   switch (order.status) {
     case 'open':
+      // A quien ordenó desde la app le importa a qué hora salir, no cuántos van antes.
+      if (order.promisedAt) {
+        return Date.parse(order.promisedAt) > now
+          ? `Listo como a las ${timeHere(order.promisedAt)}`
+          : 'Ya casi está';
+      }
+
       return order.ahead === 0
         ? '¡Sigues tú!'
         : order.ahead === 1
@@ -20,14 +31,18 @@ export function headlineOf(order: PageOrder): string {
 }
 
 /** Qué hacer ahora, si hay algo que hacer. */
-export function hintOf(order: PageOrder): string | null {
+export function hintOf(order: PageOrder, place: StorePlace | null): string | null {
   switch (order.status) {
-    case 'ready':
-      return order.balance > 0
-        ? `Recógelo en el mostrador. Pagas ${formatMoney(order.balance)}.`
-        : 'Recógelo en el mostrador.';
+    case 'open':
+      return order.promisedAt ? 'Ya lo aceptaron. Te avisamos aquí cuando esté listo.' : null;
+    case 'ready': {
+      const where = place ? `Pasa por él a ${place.address}.` : 'Recógelo en el mostrador.';
+      return order.balance > 0 ? `${where} Pagas ${formatMoney(order.balance)}.` : where;
+    }
     case 'cancelled':
-      return 'Si tienes dudas, pregunta en el mostrador.';
+      return place
+        ? 'La tienda lo canceló. Si tienes dudas, llámale.'
+        : 'Si tienes dudas, pregunta en el mostrador.';
     default:
       return null;
   }

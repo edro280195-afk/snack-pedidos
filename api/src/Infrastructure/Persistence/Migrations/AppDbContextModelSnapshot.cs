@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230204804_StorefrontCovers";
+    public override string LastMigrationId => "20261231072604_Pickups";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -309,6 +309,53 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("product_option_group");
             });
 
+        modelBuilder.Entity("SnackPedidos.Domain.Customers.CustomerBlock", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("BusinessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("business_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("CustomerName")
+                    .HasColumnType("text")
+                    .HasColumnName("customer_name");
+
+                b.Property<string>("PhoneHash")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("phone_hash");
+
+                b.Property<Guid?>("VisitorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("visitor_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_customer_block");
+
+                b.HasIndex("BusinessId", "CreatedBy")
+                    .HasDatabaseName("ix_customer_block_business_id_created_by");
+
+                b.HasIndex("BusinessId", "PhoneHash")
+                    .HasDatabaseName("ix_customer_block_business_id_phone_hash");
+
+                b.HasIndex("BusinessId", "VisitorId")
+                    .HasDatabaseName("ix_customer_block_business_id_visitor_id");
+
+                b.ToTable("customer_block");
+            });
+
         modelBuilder.Entity("SnackPedidos.Domain.Customers.Notice", b =>
             {
                 b.Property<Guid>("Id")
@@ -397,6 +444,114 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_order_follower_business_id_order_id_visitor_id");
 
                 b.ToTable("order_follower");
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Customers.PickupRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("BusinessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("business_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CustomerName")
+                    .HasColumnType("text")
+                    .HasColumnName("customer_name");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("Items")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("items");
+
+                b.Property<DateTimeOffset?>("NotifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("notified_at");
+
+                b.Property<string>("Phone")
+                    .HasColumnType("text")
+                    .HasColumnName("phone");
+
+                b.Property<string>("PhoneHash")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("phone_hash");
+
+                b.Property<DateTimeOffset?>("PromisedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("promised_at");
+
+                b.Property<string>("PublicToken")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("public_token");
+
+                b.Property<string>("RejectReason")
+                    .HasColumnType("text")
+                    .HasColumnName("reject_reason");
+
+                b.Property<DateTimeOffset?>("ResolvedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("resolved_at");
+
+                b.Property<Guid?>("ResolvedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("resolved_by");
+
+                b.Property<Guid>("SalesDayId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("sales_day_id");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.Property<decimal>("Total")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("numeric(10,2)")
+                    .HasColumnName("total");
+
+                b.Property<Guid?>("VisitorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("visitor_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_pickup_request");
+
+                b.HasIndex("BusinessId", "PhoneHash")
+                    .HasDatabaseName("ix_pickup_request_business_id_phone_hash");
+
+                b.HasIndex("BusinessId", "PublicToken")
+                    .IsUnique()
+                    .HasDatabaseName("ix_pickup_request_business_id_public_token");
+
+                b.HasIndex("BusinessId", "ResolvedBy")
+                    .HasDatabaseName("ix_pickup_request_business_id_resolved_by");
+
+                b.HasIndex("BusinessId", "SalesDayId")
+                    .HasDatabaseName("ix_pickup_request_business_id_sales_day_id");
+
+                b.HasIndex("BusinessId", "Status")
+                    .HasDatabaseName("ix_pickup_request_business_id_status");
+
+                b.HasIndex("BusinessId", "VisitorId")
+                    .HasDatabaseName("ix_pickup_request_business_id_visitor_id");
+
+                b.ToTable("pickup_request", t =>
+                    {
+                        t.HasCheckConstraint("ck_pickup_request_status", "status IN ('pending', 'accepted', 'rejected', 'expired', 'cancelled')");
+                    });
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Customers.PushSubscription", b =>
@@ -1166,6 +1321,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("state");
 
+                b.Property<bool>("TakesOrders")
+                    .HasColumnType("boolean")
+                    .HasColumnName("takes_orders");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
@@ -1508,6 +1667,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("is_practice");
 
+                b.Property<DateTimeOffset?>("PromisedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("promised_at");
+
                 b.Property<string>("PublicToken")
                     .IsRequired()
                     .HasColumnType("text")
@@ -1524,6 +1687,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("SalesDayId")
                     .HasColumnType("uuid")
                     .HasColumnName("sales_day_id");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("source");
 
                 b.Property<string>("Status")
                     .IsRequired()
@@ -1562,6 +1730,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("customer_order", t =>
                     {
                         t.HasCheckConstraint("ck_customer_order_folio_positive", "folio > 0");
+
+                        t.HasCheckConstraint("ck_customer_order_source", "source IN ('counter', 'customer')");
 
                         t.HasCheckConstraint("ck_customer_order_status", "status IN ('open', 'ready', 'delivered', 'cancelled')");
                     });
@@ -2945,6 +3115,31 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_product_option_group_product_business_id_product_id");
             });
 
+        modelBuilder.Entity("SnackPedidos.Domain.Customers.CustomerBlock", b =>
+            {
+                b.HasOne("SnackPedidos.Domain.Platform.Business", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_customer_block_business_business_id");
+
+                b.HasOne("SnackPedidos.Domain.Platform.StaffMember", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "CreatedBy")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_customer_block_staff_member_business_id_created_by");
+
+                b.HasOne("SnackPedidos.Domain.Customers.Visitor", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "VisitorId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_customer_block_visitor_business_id_visitor_id");
+            });
+
         modelBuilder.Entity("SnackPedidos.Domain.Customers.Notice", b =>
             {
                 b.HasOne("SnackPedidos.Domain.Platform.Business", null)
@@ -2995,6 +3190,38 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_order_follower_visitor_business_id_visitor_id");
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Customers.PickupRequest", b =>
+            {
+                b.HasOne("SnackPedidos.Domain.Platform.Business", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_pickup_request_business_business_id");
+
+                b.HasOne("SnackPedidos.Domain.Platform.StaffMember", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "ResolvedBy")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_pickup_request_staff_member_business_id_resolved_by");
+
+                b.HasOne("SnackPedidos.Domain.Sales.SalesDay", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "SalesDayId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_pickup_request_sales_day_business_id_sales_day_id");
+
+                b.HasOne("SnackPedidos.Domain.Customers.Visitor", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "VisitorId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_pickup_request_visitor_business_id_visitor_id");
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Customers.PushSubscription", b =>

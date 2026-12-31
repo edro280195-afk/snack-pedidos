@@ -1,0 +1,421 @@
+[
+  {
+    "name": "Lo que mandan desde la app no es un pedido hasta aceptarlo",
+    "setup": ["day", "pickup"],
+    "steps": [],
+    "then": {
+      "orders": [],
+      "pickups": [
+        {
+          "id": "@app",
+          "customerName": "Luis",
+          "phone": "8991234567",
+          "collected": 0,
+          "total": 75.5,
+          "createdAt": "20:10:00",
+          "expiresAt": "20:15:00",
+          "items": [
+            {
+              "id": "@a1",
+              "unitPrice": 55
+            },
+            {
+              "id": "@a2",
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "Al aceptarlo entra a cocina, con hora para recoger y sin cobrar",
+    "setup": ["day", "order", "pickup"],
+    "steps": [
+      {
+        "at": "20:12:00",
+        "type": "pickup.accept",
+        "payload": {
+          "orderId": "@app",
+          "folio": 2,
+          "minutes": 20
+        }
+      }
+    ],
+    "then": {
+      "pickups": [],
+      "orders": [
+        {
+          "id": "@o1",
+          "source": "counter",
+          "promisedAt": null,
+          "phone": null
+        },
+        {
+          "id": "@app",
+          "folio": 2,
+          "customerName": "Luis",
+          "status": "open",
+          "source": "customer",
+          "createdBy": "@cashier",
+          "createdAt": "20:12:00",
+          "promisedAt": "20:32:00",
+          "phone": "8991234567",
+          "total": 75.5,
+          "balance": 75.5,
+          "payments": [],
+          "items": [
+            {
+              "id": "@a1",
+              "source": "customer",
+              "requestState": "none",
+              "addedLater": false,
+              "createdAt": "20:12:00"
+            },
+            {
+              "id": "@a2",
+              "unitPrice": 20.5
+            }
+          ]
+        }
+      ],
+      "ahead": {
+        "@o1": 0,
+        "@app": 1
+      }
+    }
+  },
+  {
+    "name": "Se paga al recoger y se entrega como cualquiera",
+    "setup": ["day", "pickup"],
+    "steps": [
+      {
+        "at": "20:12:00",
+        "type": "pickup.accept",
+        "payload": {
+          "orderId": "@app",
+          "folio": 1,
+          "minutes": 20
+        }
+      },
+      {
+        "at": "20:20:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": {
+          "orderId": "@app",
+          "itemId": "@a1",
+          "done": true
+        }
+      },
+      {
+        "at": "20:21:00",
+        "by": "@cook",
+        "from": "kitchen",
+        "type": "item.setDone",
+        "payload": {
+          "orderId": "@app",
+          "itemId": "@a2",
+          "done": true
+        }
+      },
+      {
+        "at": "20:30:00",
+        "type": "order.deliver",
+        "payload": {
+          "orderId": "@app"
+        },
+        "expect": "balance_due"
+      },
+      {
+        "at": "20:31:00",
+        "type": "payment.add",
+        "payload": {
+          "orderId": "@app",
+          "paymentId": "@p9",
+          "kind": "payment",
+          "method": "cash",
+          "amount": 75.5,
+          "tendered": 100
+        }
+      },
+      {
+        "at": "20:32:00",
+        "type": "order.deliver",
+        "payload": {
+          "orderId": "@app"
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "id": "@app",
+          "status": "delivered",
+          "balance": 0
+        }
+      ]
+    }
+  },
+  {
+    "name": "Rechazarlo pide un motivo",
+    "setup": ["day", "pickup"],
+    "steps": [
+      {
+        "at": "20:11:00",
+        "type": "pickup.reject",
+        "payload": {
+          "orderId": "@app",
+          "reason": " "
+        },
+        "expect": "reason_missing"
+      },
+      {
+        "at": "20:12:00",
+        "type": "pickup.reject",
+        "payload": {
+          "orderId": "@app",
+          "reason": "No contestaste el teléfono",
+          "blockCustomer": true
+        }
+      }
+    ],
+    "then": {
+      "orders": [],
+      "pickups": []
+    }
+  },
+  {
+    "name": "No se contesta dos veces",
+    "setup": ["day", "pickup"],
+    "steps": [
+      {
+        "at": "20:11:00",
+        "type": "pickup.accept",
+        "payload": {
+          "orderId": "@app",
+          "folio": 1,
+          "minutes": 20
+        }
+      },
+      {
+        "at": "20:12:00",
+        "type": "pickup.accept",
+        "payload": {
+          "orderId": "@app",
+          "folio": 2,
+          "minutes": 20
+        },
+        "expect": "pickup_resolved"
+      },
+      {
+        "at": "20:12:00",
+        "type": "pickup.reject",
+        "payload": {
+          "orderId": "@app",
+          "reason": "Se acabó algo"
+        },
+        "expect": "pickup_resolved"
+      }
+    ],
+    "then": {
+      "pickups": [],
+      "orders": [
+        {
+          "id": "@app",
+          "folio": 1,
+          "promisedAt": "20:31:00"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Después de cinco minutos ya no se puede contestar",
+    "setup": ["day", "pickup"],
+    "steps": [
+      {
+        "at": "20:15:00",
+        "type": "pickup.accept",
+        "payload": {
+          "orderId": "@app",
+          "folio": 2,
+          "minutes": 20
+        },
+        "expect": "pickup_expired"
+      },
+      {
+        "at": "20:16:00",
+        "type": "pickup.reject",
+        "payload": {
+          "orderId": "@app",
+          "reason": "Hay mucha gente"
+        },
+        "expect": "pickup_expired"
+      }
+    ],
+    "then": {
+      "orders": [],
+      "pickups": [
+        {
+          "id": "@app"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Los minutos van de 5 a 120",
+    "only": "server",
+    "setup": ["day", "pickup"],
+    "steps": [
+      {
+        "at": "20:11:00",
+        "type": "pickup.accept",
+        "payload": {
+          "orderId": "@app",
+          "folio": 2,
+          "minutes": 4
+        },
+        "expect": "invalid_payload"
+      },
+      {
+        "at": "20:11:00",
+        "type": "pickup.accept",
+        "payload": {
+          "orderId": "@app",
+          "folio": 2,
+          "minutes": 121
+        },
+        "expect": "invalid_payload"
+      },
+      {
+        "at": "20:11:00",
+        "type": "pickup.accept",
+        "payload": {
+          "orderId": "@app",
+          "folio": 1,
+          "minutes": 120
+        }
+      }
+    ],
+    "then": {
+      "pickups": [],
+      "orders": [
+        {
+          "id": "@app",
+          "promisedAt": "22:11:00"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Uno que no existe",
+    "setup": ["day"],
+    "steps": [
+      {
+        "at": "20:11:00",
+        "type": "pickup.accept",
+        "payload": {
+          "orderId": "@app",
+          "folio": 2,
+          "minutes": 20
+        },
+        "expect": "pickup_not_found"
+      },
+      {
+        "at": "20:11:00",
+        "type": "pickup.reject",
+        "payload": {
+          "orderId": "@app",
+          "reason": "Hay mucha gente"
+        },
+        "expect": "pickup_not_found"
+      }
+    ],
+    "then": {
+      "orders": [],
+      "pickups": []
+    }
+  },
+  {
+    "name": "Solo se contesta en el mostrador",
+    "setup": ["day", "pickup"],
+    "steps": [
+      {
+        "at": "20:11:00",
+        "type": "pickup.accept",
+        "payload": {
+          "orderId": "@app",
+          "folio": 2,
+          "minutes": 20
+        },
+        "by": "@cook",
+        "from": "kitchen",
+        "expect": "wrong_device"
+      }
+    ],
+    "then": {
+      "orders": [],
+      "pickups": [
+        {
+          "id": "@app"
+        }
+      ]
+    }
+  },
+  {
+    "name": "El corte no se detiene por lo que falte de contestar",
+    "setup": ["day", "pickup"],
+    "steps": [
+      {
+        "at": "20:12:00",
+        "type": "day.close",
+        "payload": {
+          "salesDayId": "@day",
+          "countedCash": 500,
+          "countedCard": 0,
+          "countedTransfer": 0,
+          "leftForNext": 500
+        }
+      }
+    ],
+    "then": {
+      "day": null,
+      "pickups": []
+    }
+  },
+  {
+    "name": "Cancelar uno aceptado, y dejar de recibirle, lo saca de la fila",
+    "setup": ["day", "pickup"],
+    "steps": [
+      {
+        "at": "20:11:00",
+        "type": "pickup.accept",
+        "payload": {
+          "orderId": "@app",
+          "folio": 1,
+          "minutes": 20
+        }
+      },
+      {
+        "at": "20:50:00",
+        "type": "order.cancel",
+        "payload": {
+          "orderId": "@app",
+          "reason": "No pasó por él",
+          "blockCustomer": true
+        }
+      }
+    ],
+    "then": {
+      "orders": [
+        {
+          "id": "@app",
+          "status": "cancelled",
+          "cancelReason": "No pasó por él",
+          "balance": 0
+        }
+      ]
+    }
+  }
+]

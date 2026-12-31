@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Schedules;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Catalog;
@@ -66,7 +67,13 @@ public sealed class StoreDirectory(
     {
         await using var db = database.Open(businessId);
         return await db.InTransactionAsync(
-            async token => await ReadCardAsync(db, token) is var (card, phone, menu) ? new StorePage(card, phone, menu) : null,
+            async token => await ReadCardAsync(db, token) is var (card, front, business, menu)
+                ? new StorePage(
+                    card,
+                    front.Phone,
+                    await PickupGate.FindProblemAsync(db, business, front, terms, clock.GetUtcNow(), card.Upcoming, token) is null,
+                    menu)
+                : null,
             cancellationToken);
     }
 
@@ -138,7 +145,8 @@ public sealed class StoreDirectory(
         return cache.Set(CardKey(businessId), card, CacheAge);
     }
 
-    private async Task<(StoreCard Card, string? Phone, CatalogView Menu)?> ReadCardAsync(AppDbContext db, CancellationToken cancellationToken)
+    private async Task<(StoreCard Card, Storefront Front, Business Business, CatalogView Menu)?> ReadCardAsync(
+        AppDbContext db, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var business = await db.Set<Business>().AsNoTracking().SingleAsync(cancellationToken);
@@ -170,8 +178,9 @@ public sealed class StoreDirectory(
                     .Select(product => new StoreHighlight(product.Name, product.PhotoId, product.PhotoColor, art[product.CategoryId])),
             ],
             front.CoverId,
-            menu.Products.Min(product => (decimal?)product.BasePrice));
-        return (card, front.Phone, menu);
+            menu.Products.Min(product => (decimal?)product.BasePrice),
+            front.TakesOrders);
+        return (card, front, business, menu);
     }
 
     private static (Type, Guid) CardKey(Guid businessId) => (typeof(StoreDirectory), businessId);

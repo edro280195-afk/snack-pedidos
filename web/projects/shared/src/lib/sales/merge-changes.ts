@@ -18,5 +18,6 @@ export function mergeChanges(state: ShopState, changes: ShopChanges): ShopState 
     stockAlerts: changes.stockAlerts,
     suppliers: changes.suppliers,
     pendingPurchases: changes.pendingPurchases,
+    pickups: changes.pickups,
   };
 }

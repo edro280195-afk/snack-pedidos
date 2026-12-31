@@ -26,7 +26,7 @@ public sealed class AddMoreTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Null(await phone.AskForMoreAsync(token, store.ProductId, [store.OptionId], requestId));
         Assert.Null(await phone.AskForMoreAsync(token, store.ProductId, [store.OptionId], requestId));
 
-        var waiting = (await phone.OpenAsync(token)).Order;
+        var waiting = await phone.OpenOrderAsync(token);
         Assert.Equal(0, waiting.Balance);
         var asked = Assert.Single(waiting.Items, item => item.RequestState == RequestState.Pending);
         Assert.Equal(60, asked.UnitPrice);
@@ -35,7 +35,7 @@ public sealed class AddMoreTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Contains(order["items"]!.AsArray(), item => item!["requestState"]!.GetValue<string>() == "pending" && item["source"]!.GetValue<string>() == "customer");
         await store.Counter.ApplyAsync(store.CashierId, "request.resolve", new { orderId, itemId = asked.Id, accepted = true });
 
-        var accepted = (await phone.OpenAsync(token)).Order;
+        var accepted = await phone.OpenOrderAsync(token);
         Assert.Equal((110m, 60m), (accepted.Total, accepted.Balance));
         var history = await ApiHost.ReadAsync<JsonArray>(store.Counter.Http.GetAsync($"/api/device/orders/{orderId}/history", Token));
         Assert.Contains(history, entry => entry!["summary"]!.GetValue<string>().StartsWith("El cliente pidió", StringComparison.Ordinal));
@@ -49,10 +49,10 @@ public sealed class AddMoreTests(ApiHost api) : IClassFixture<ApiHost>
         var token = await store.TokenOfAsync(orderId);
         using var phone = new TestPhone(api, store.Shop.Slug);
         await phone.AskForMoreAsync(token, store.ProductId);
-        var itemId = (await phone.OpenAsync(token)).Order.Items.Single(item => item.RequestState == RequestState.Pending).Id;
+        var itemId = (await phone.OpenOrderAsync(token)).Items.Single(item => item.RequestState == RequestState.Pending).Id;
         await store.Counter.ApplyAsync(store.CashierId, "request.resolve", new { orderId, itemId, accepted = false, reason = "Ya no hay" });
 
-        var order = (await phone.OpenAsync(token)).Order;
+        var order = await phone.OpenOrderAsync(token);
         Assert.Equal("Ya no hay", order.Items.Single(item => item.Id == itemId).RejectReason);
         Assert.Equal((50m, 0m), (order.Total, order.Balance));
     }
@@ -81,7 +81,7 @@ public sealed class AddMoreTests(ApiHost api) : IClassFixture<ApiHost>
         // La opción existe, pero ese producto no la ofrece.
         await store.EditAsync(db => db.Set<ProductOptionGroup>().ExecuteDeleteAsync(Token));
         Assert.Equal("options_invalid", await phone.AskForMoreAsync(token, store.ProductId, [store.OptionId]));
-        Assert.Single((await phone.OpenAsync(token)).Order.Items);
+        Assert.Single((await phone.OpenOrderAsync(token)).Items);
     }
 
     [Fact]

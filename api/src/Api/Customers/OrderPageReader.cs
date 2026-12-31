@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Catalog;
+using SnackPedidos.Domain.Customers;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
 using SnackPedidos.Infrastructure.Persistence;
@@ -20,13 +21,20 @@ public sealed class OrderPageReader(AppDbContext db, CustomerAccess access, Phot
             async token =>
             {
                 var business = await db.Set<Business>().AsNoTracking().SingleAsync(token);
-                var ticket = await TicketStore.FindAsync(db, access.OrderId, token)
-                    ?? throw new InvalidOperationException("El pedido se borró mientras se leía.");
-                var canAddMore = business.AllowCustomerAddons && ticket.Order.Status == OrderStatus.Open;
+                var ticket = await TicketStore.FindAsync(db, access.OrderId, token);
+                var pickup = ticket is null
+                    ? await db.Set<PickupRequest>().AsNoTracking().SingleAsync(entity => entity.Id == access.OrderId, token)
+                    : null;
+                var canAddMore = business.AllowCustomerAddons && ticket is { Order.Status: OrderStatus.Open };
                 return new OrderPage(
                     clock.GetUtcNow(),
-                    new StoreView(business.Name, photos.PublicFolder(business.Id), business.VapidPublicKey),
-                    await ShowAsync(ticket, token),
+                    new StoreView(
+                        business.Name,
+                        photos.PublicFolder(business.Id),
+                        business.VapidPublicKey,
+                        ticket is null or { Order.Source: ItemSource.Customer } ? await ReadPlaceAsync(token) : null),
+                    ticket is null ? null : await ShowAsync(ticket, token),
+                    pickup is null ? null : await ShowAsync(pickup, token),
                     notices,
                     canAddMore,
                     business.CatalogRevision,
@@ -47,14 +55,8 @@ public sealed class OrderPageReader(AppDbContext db, CustomerAccess access, Phot
     {
         var order = ticket.Order;
         var items = ticket.Items.Where(line => line.Item.CancelledAt is null).ToList();
-        var categoryIds = items.Select(line => line.Item.CategoryId).Distinct().ToList();
-        var art = await db.Set<Category>()
-            .Where(category => categoryIds.Contains(category.Id))
-            .ToDictionaryAsync(category => category.Id, category => category.ArtKey, cancellationToken);
-        var photoIds = items.Select(line => line.Item.PhotoId).OfType<Guid>().Distinct().ToList();
-        var colors = await db.Set<Photo>()
-            .Where(photo => photoIds.Contains(photo.Id))
-            .ToDictionaryAsync(photo => photo.Id, photo => photo.DominantColor, cancellationToken);
+        var pictures = await ReadPicturesAsync(
+            items.Select(line => line.Item.CategoryId), items.Select(line => line.Item.PhotoId), cancellationToken);
         return new OrderPageView(
             order.Folio,
             order.FolioLetter,
@@ -62,6 +64,7 @@ public sealed class OrderPageReader(AppDbContext db, CustomerAccess access, Phot
             order.Status == OrderStatus.Open ? await CountAheadAsync(db, order, cancellationToken) : 0,
             order.FirstDoneAt is not null,
             order.ReadyAt,
+            order.PromisedAt,
             ticket.Total,
             ticket.Balance,
             [
@@ -69,12 +72,61 @@ public sealed class OrderPageReader(AppDbContext db, CustomerAccess access, Phot
                     line.Item.Id,
                     line.Item.ProductName,
                     line.Item.PhotoId,
-                    line.Item.PhotoId is { } photoId ? colors.GetValueOrDefault(photoId) : null,
-                    art[line.Item.CategoryId],
+                    pictures.ColorOf(line.Item.PhotoId),
+                    pictures.Art[line.Item.CategoryId],
                     line.Item.UnitPrice,
                     line.Item.RequestState,
                     line.Item.RejectReason,
                     [.. line.Options.Select(option => new OrderPageOption(option.Name, option.Kind))])),
             ]);
+    }
+
+    private async Task<PickupPageView> ShowAsync(PickupRequest pickup, CancellationToken cancellationToken)
+    {
+        var pictures = await ReadPicturesAsync(
+            pickup.Items.Select(item => item.CategoryId), pickup.Items.Select(item => item.PhotoId), cancellationToken);
+        return new PickupPageView(
+            pickup.Status,
+            pickup.CustomerName,
+            pickup.ExpiresAt,
+            pickup.RejectReason,
+            pickup.Total,
+            [
+                .. pickup.Items.Select(item => new OrderPageItem(
+                    item.Id,
+                    item.ProductName,
+                    item.PhotoId,
+                    pictures.ColorOf(item.PhotoId),
+                    pictures.Art[item.CategoryId],
+                    item.UnitPrice,
+                    RequestState.None,
+                    null,
+                    [.. item.Options.Select(option => new OrderPageOption(option.Name, option.Kind))])),
+            ]);
+    }
+
+    /// <summary>Lo mismo que enseña su página, aunque la tienda se haya quitado de la lista: ya le pidieron y hay que llegar.</summary>
+    private Task<StorePlace?> ReadPlaceAsync(CancellationToken cancellationToken) =>
+        db.Set<Storefront>()
+            .Select(front => new StorePlace(front.Address, front.City, front.State, front.Latitude, front.Longitude, front.Phone))
+            .SingleOrDefaultAsync(cancellationToken);
+
+    private async Task<Pictures> ReadPicturesAsync(IEnumerable<Guid> categories, IEnumerable<Guid?> photosUsed, CancellationToken cancellationToken)
+    {
+        var categoryIds = categories.Distinct().ToList();
+        var photoIds = photosUsed.OfType<Guid>().Distinct().ToList();
+        return new Pictures(
+            await db.Set<Category>()
+                .Where(category => categoryIds.Contains(category.Id))
+                .ToDictionaryAsync(category => category.Id, category => category.ArtKey, cancellationToken),
+            await db.Set<Photo>()
+                .Where(photo => photoIds.Contains(photo.Id))
+                .ToDictionaryAsync(photo => photo.Id, photo => photo.DominantColor, cancellationToken));
+    }
+
+    /// <summary>El dibujo de cada categoría y el color que se ve mientras carga cada foto.</summary>
+    private sealed record Pictures(IReadOnlyDictionary<Guid, string> Art, IReadOnlyDictionary<Guid, string?> Colors)
+    {
+        public string? ColorOf(Guid? photoId) => photoId is { } id ? Colors.GetValueOrDefault(id) : null;
     }
 }

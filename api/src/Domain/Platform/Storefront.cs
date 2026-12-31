@@ -8,6 +8,9 @@ namespace SnackPedidos.Domain.Platform;
 public sealed class Storefront : BusinessEntity
 {
     public bool Listed { get; set; }
+    /// <summary>Recibe pedidos por la app para pasar a recogerlos.</summary>
+    public bool TakesOrders { get; set; }
+
     public required string Address { get; set; }
     public required string State { get; set; }
     public required string City { get; set; }

@@ -51,7 +51,13 @@ export class ReadyAlert {
     }
   }
 
-  nameTab(order: PageOrder, store: Store): void {
+  /** Antes de que lo acepten todavía no hay número que enseñar. */
+  nameTab(order: PageOrder | null, store: Store): void {
+    if (order === null) {
+      this.title.setTitle(`Tu pedido · ${store.name}`);
+      return;
+    }
+
     const number = orderNumber(order);
     this.title.setTitle(
       order.status === 'ready' ? `¡Listo! Pedido ${number}` : `Pedido ${number} · ${store.name}`,

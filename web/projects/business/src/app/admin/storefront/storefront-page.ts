@@ -11,6 +11,7 @@ import { PageHeader } from '../../ui/page-header';
 import { ProblemNote } from '../../ui/problem-note';
 import { Placed } from '../place/place.types';
 import { PlaceFinder } from '../place/place-finder';
+import { BlockedList } from './blocked-list';
 import { CoverField } from './cover-field';
 
 const EMPTY: Storefront = {
@@ -22,6 +23,7 @@ const EMPTY: Storefront = {
   longitude: null,
   phone: null,
   coverId: null,
+  takesOrders: false,
 };
 
 /** Cómo lo ve la gente ahora, dicho sin rodeos. */
@@ -35,7 +37,7 @@ const STATUS: Readonly<Record<StoreVisibility, string>> = {
 /** Donde el dueño decide si cualquiera puede encontrar su negocio, y dice cómo llegar. */
 @Component({
   selector: 'app-storefront-page',
-  imports: [CoverField, FormsModule, Help, Icon, PageHeader, PlaceFinder, ProblemNote],
+  imports: [BlockedList, CoverField, FormsModule, Help, Icon, PageHeader, PlaceFinder, ProblemNote],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin-page.css',
   styles: `
@@ -109,6 +111,23 @@ const STATUS: Readonly<Record<StoreVisibility, string>> = {
         <p class="soft">
           Cualquier persona verá tu nombre, logo, dirección, horario y menú con precios. Nunca tus
           ventas, tus costos ni tus clientes.
+        </p>
+        <label class="check key">
+          <input
+            type="checkbox"
+            name="takesOrders"
+            [disabled]="!draft().listed"
+            [ngModel]="draft().takesOrders"
+            (ngModelChange)="change({ takesOrders: $event })"
+          />
+          Recibir pedidos por la app
+        </label>
+        <p class="soft">
+          {{
+            draft().listed
+              ? 'Te avisa en Mostrador con el teléfono del cliente, para que confirmes antes de prepararlo. Tú dices en cuánto queda y te paga al recoger. Solo pueden pedir con la caja abierta y una tableta encendida.'
+              : 'Primero enciende que la gente encuentre tu negocio.'
+          }}
         </p>
         <app-cover-field
           [photosUrl]="view.value().photosUrl"
@@ -201,6 +220,7 @@ const STATUS: Readonly<Record<StoreVisibility, string>> = {
           </button>
         </div>
       </form>
+      <app-blocked-list />
     } @else {
       <p role="status">Cargando…</p>
     }

@@ -45,6 +45,9 @@
   } @else {
     <main><app-open-day /></main>
   }
+  @if (state.day !== null) {
+    <app-pickup-bar />
+  }
 } @else {
   <app-shop-cover />
 }

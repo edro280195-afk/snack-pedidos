@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { formatMoney, isActive, Order, OrderNumberPipe } from 'shared';
+import { formatMoney, formatTime, isActive, Order, OrderNumberPipe } from 'shared';
 import { ItemPhoto } from '../../shop/item-photo';
 import { minutesSince } from '../../shop/minutes';
 import { pendingRequests } from '../../shop/requests';
 import { ShopStore } from '../../shop/shop-store';
 import { findPendingTransfers } from '../cash/pending-transfers';
+import { isLate } from '../pickups/pickups';
 import { nextStep, OrderStep, progressOf } from './open-orders';
 
 const STEP_NAMES: Readonly<Record<OrderStep, string>> = {
@@ -112,7 +113,7 @@ export class OrderCard {
   protected readonly late = computed(
     () =>
       this.order().status === 'open' &&
-      this.minutes() >= (this.shop.state()?.business.lateMinutes ?? Infinity),
+      isLate(this.order(), this.shop.state()?.business.lateMinutes ?? Infinity, this.shop.time()),
   );
   private readonly sinceReady = computed(() => {
     const readyAt = this.order().readyAt;
@@ -135,7 +136,11 @@ export class OrderCard {
         }
 
         const { done, total } = progressOf(order);
-        return `${String(this.minutes())} min · ${String(done)} de ${String(total)} listos`;
+        const when =
+          order.promisedAt === null
+            ? `${String(this.minutes())} min`
+            : `App, para las ${formatTime(order.promisedAt, this.shop.state()?.business.timezone ?? 'UTC')}`;
+        return `${when} · ${String(done)} de ${String(total)} listos`;
       }
     }
   });

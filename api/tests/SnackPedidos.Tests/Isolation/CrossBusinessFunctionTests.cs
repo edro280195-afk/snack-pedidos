@@ -32,7 +32,9 @@ public sealed class CrossBusinessFunctionTests(DatabaseFixture database)
             found.Add((reader.GetString(0), reader.GetBoolean(1), reader.GetBoolean(2), reader.GetBoolean(3)));
         }
 
-        string[] reviewed = ["claim_pairing", "find_business", "forget_customers", "listed_stores", "platform_businesses", "queued_notices", "user_memberships"];
+        string[] reviewed = [
+            "claim_pairing", "find_business", "forget_customers", "listed_stores", "platform_businesses", "queued_notices", "user_memberships",
+            "waiting_pickups"];
         Assert.Equal(reviewed.Select(name => (name, true, false, true)), found);
     }
 }

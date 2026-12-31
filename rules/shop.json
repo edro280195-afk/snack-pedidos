@@ -212,7 +212,8 @@
     "orders": [],
     "stockAlerts": [],
     "suppliers": [{ "id": "@beto", "name": "Don Beto", "kind": "visits" }],
-    "pendingPurchases": []
+    "pendingPurchases": [],
+    "pickups": []
   },
   "setups": {
     "day": [
@@ -262,6 +263,20 @@
           "method": "cash",
           "amount": 95,
           "tendered": 100
+        }
+      }
+    ],
+    "pickup": [
+      {
+        "at": "20:10:00",
+        "type": "customer.pickup",
+        "payload": {
+          "orderId": "@app",
+          "customerName": "Luis",
+          "items": [
+            { "itemId": "@a1", "productId": "@corn", "unitPrice": 55 },
+            { "itemId": "@a2", "productId": "@water", "unitPrice": 20.5 }
+          ]
         }
       }
     ],

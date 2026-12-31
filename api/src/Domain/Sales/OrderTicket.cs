@@ -55,6 +55,21 @@ public sealed class OrderTicket(CustomerOrder order, IEnumerable<TicketItem> ite
         [],
         []);
 
+    /// <summary>El pedido que nace al aceptar lo que alguien ordenó desde la app. Se paga al recoger.</summary>
+    public static OrderTicket StartPickup(NewOrder data, IReadOnlyList<NewItem> items, DateTimeOffset promisedAt, Actor actor)
+    {
+        var ticket = Start(data, actor);
+        ticket.Order.Source = ItemSource.Customer;
+        ticket.Order.PromisedAt = promisedAt;
+        foreach (var item in items)
+        {
+            ticket.Append(item, ItemSource.Customer, RequestState.None, addedLater: false, actor.At);
+        }
+
+        ticket.Settle(actor.At);
+        return ticket;
+    }
+
     /// <summary>Un producto cuenta si no está cancelado y no es una solicitud sin aceptar.</summary>
     public bool Counts(OrderItem item) => Order.Status != OrderStatus.Cancelled && IsActive(item);
 

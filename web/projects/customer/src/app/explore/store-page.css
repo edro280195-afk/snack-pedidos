@@ -143,6 +143,20 @@ h2 {
   margin: 4px 0 18px;
 }
 
+/* Se puede pedir desde aquí: es lo que cambia todo, así que se nota. */
+.how.app {
+  padding: 12px 16px;
+  border-radius: var(--radius-m);
+  background: var(--azul);
+  color: var(--blanco);
+  font-weight: 700;
+}
+
+.full {
+  margin-top: 16px;
+  font-weight: 700;
+}
+
 app-menu-list {
   --menu-side: var(--side);
   --menu-paper: var(--piso);

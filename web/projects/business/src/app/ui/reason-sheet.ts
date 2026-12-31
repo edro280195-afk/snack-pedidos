@@ -19,6 +19,8 @@ import { ReasonPicker } from './reason-picker';
       <div class="body">
         <ng-content />
         <app-reason-picker [question]="question()" [reasons]="reasons()" [(reason)]="reason" />
+        <!-- Lo que se puede marcar además del motivo. -->
+        <ng-content select="label" />
         <app-problem-note [message]="problem()" />
       </div>
       <div class="sheet-foot">

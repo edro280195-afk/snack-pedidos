@@ -170,6 +170,7 @@ internal static class DayCommands
         day.DifferenceReason = expected == counted ? null : differenceReason;
         day.LeftForNext = payload.LeftForNext;
         AddCounts(scope, day.Id, CashCountKind.Closing, payload.Counts);
+        await PickupCommands.CloseAsync(scope, cancellationToken);
         return null;
     }
 

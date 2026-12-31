@@ -14,6 +14,17 @@ export interface OrderLink {
   readonly token: string;
 }
 
+export interface WantedPickup {
+  /** Si se corta la señal y se repite, no se pide dos veces. */
+  readonly requestId: string;
+  readonly customerName: string;
+  /** La tienda le marca para confirmar. */
+  readonly phone: string;
+  readonly items: readonly { readonly productId: string; readonly optionIds: readonly string[] }[];
+  /** Lo que se le enseñó. Si la tienda cambió un precio, primero se le dice. */
+  readonly total: number;
+}
+
 export interface MoreItem {
   /** Si se corta la señal y se repite, no se pide dos veces. */
   readonly requestId: string;
@@ -36,6 +47,20 @@ export class OrderApi {
         params: knownMenu === null ? {} : { menu: knownMenu },
       }),
     );
+  }
+
+  /** Ordena para pasar a recoger. @returns El enlace para seguirlo. */
+  async placePickup(business: string, pickup: WantedPickup): Promise<string> {
+    const { token } = await this.post<{ readonly token: string }>(
+      `${this.storeUrl(business)}/pickups`,
+      pickup,
+    );
+    return token;
+  }
+
+  /** Se arrepintió antes de que la tienda contestara. */
+  cancelPickup(link: OrderLink): Promise<unknown> {
+    return this.post(`${this.orderUrl(link)}/cancel`, null);
   }
 
   askForMore(link: OrderLink, item: MoreItem): Promise<unknown> {
@@ -114,6 +139,15 @@ export class OrderApi {
   private post<T>(url: string, body: unknown): Promise<T> {
     return firstValueFrom(this.http.post<T>(url, body, { withCredentials: true }));
   }
+}
+
+/** @returns El motivo, para decidir qué ofrecer. Nulo si ni siquiera hubo respuesta. */
+export function problemCode(error: unknown): string | null {
+  const code: unknown =
+    error instanceof HttpErrorResponse
+      ? (error.error as { readonly code?: unknown } | null)?.code
+      : null;
+  return typeof code === 'string' ? code : null;
 }
 
 /** Lo que salió mal, listo para mostrarse. La API ya lo dice en español. */
