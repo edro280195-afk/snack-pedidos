@@ -7,9 +7,11 @@
   <header>
     <p class="store">{{ page.store.name }}</p>
     @if (order(); as order) {
-      <p class="number">
-        Pedido <strong>{{ order | orderNumber }}</strong>
-      </p>
+      @if (!pass() || order.status === 'open') {
+        <p class="number">
+          Pedido <strong>{{ order | orderNumber }}</strong>
+        </p>
+      }
       <div aria-live="polite">
         <h1>{{ headline() }}</h1>
         @if (hint(); as text) {
@@ -75,6 +77,10 @@
           }
         </app-notice-card>
       </section>
+    }
+
+    @if (pass(); as number) {
+      <app-pickup-pass [link]="link()" [number]="number" />
     }
 
     <section #list class="card">

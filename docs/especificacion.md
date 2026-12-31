@@ -265,6 +265,11 @@ Se cierran con "Siguiente pedido" o solas, a los 20 segundos. Recién abiertas n
 - Si el negocio no tiene pantalla de cocina, el mostrador marca los pedidos con "Ya está listo". Con cocina, ese botón no aparece.
 - Un pedido cancelado que ya estaba pagado **sigue aquí** hasta registrar la devolución.
 - **"Terminados"** guarda los entregados y cancelados del día, con el último primero. Desde ahí se deshace una entrega o se devuelve un producto.
+- **"Escanear QR"** abre la cámara y, al leer el código que enseña el cliente, abre su pedido con lo que falta cobrar y "Entregar". Es para quien ordenó desde la app, pero lee el enlace de cualquier pedido. Escanear no cambia nada del pedido: entregar y cobrar siguen siendo un toque aparte.
+  - Reconoce el pedido con lo que la tableta ya tiene, así que funciona sin internet.
+  - Si no se puede abrir lo dice y sigue mirando, sin tocar nada: "Ya se entregó a las 7:40 p.m. Lo entregó Caro.", "Está cancelado" y el motivo, "todavía espera respuesta", "No está entre los pedidos de hoy" o "Ese pedido no es de esta tienda". De otra tienda no enseña ni el nombre.
+  - Trae "Cambiar cámara" si hay más de una, y cada tableta recuerda la suya. Se apaga tras un minuto sin leer nada, al cerrar y al salir de la app.
+  - **Nunca es obligatorio:** sin cámara o sin permiso, el pedido se busca por su número, como siempre. En una pantalla sin cámara el botón no aparece.
 - Si el negocio no tiene pantalla de cocina, o se quedó sin conexión, las solicitudes de clientes se contestan aquí.
 
 ### 4.7 Editar un pedido ya enviado
@@ -476,6 +481,7 @@ Lo que alguien ordena desde la app es una **solicitud**, no un pedido. Vive apar
 - **Quien no llega o hace bromas:** al cancelar o rechazar un pedido de la app se puede marcar que ya no se le reciban. Vale para su celular y para su teléfono: cambiar de navegador, borrar sus datos o usar otro celular con el mismo número no lo quita. El dueño ve a los bloqueados en Ajustes y los desbloquea. En el mostrador se les atiende igual.
 - **El teléfono se borra con el corte de caja**, o a los dos días si la tienda no lo ha hecho. Solo lo ve Mostrador: nunca Cocina, la tele ni la página del pedido. Queda una huella por negocio, que no se puede leer ni comparar entre tiendas, para reconocer a quien ya vino. El bloqueo guarda esa huella y el nombre hasta un año.
 - **Antes de mandarlo, el cliente ve** quién le vende, dónde se recoge, el teléfono si lo hay y el total. Se paga al recoger.
+- **Para recogerlo enseña un QR.** Al aceptarle el pedido, su página muestra el código con su número en grande, hasta que se entrega. Lleva solo el enlace de su pedido, sin nombre ni teléfono. El mostrador lo escanea (4.6) y no se le da a otra persona que se llame igual.
 
 ---
 
@@ -648,6 +654,7 @@ Dirección `/{negocio}/p/{token}`. Se abre con el QR, sin cuenta, y muestra el n
 
 - Estado principal, enorme: "4 van antes que tú", "¡Sigues tú!", "¡Antojo listo!" o "Entregado. ¡Provecho!".
 - **Su número de pedido siempre está arriba.** Al estar listo llena una placa blanca: basta con enseñar el teléfono en el mostrador. Si falta pagar, ahí mismo dice cuánto: "Recógelo en el mostrador. Pagas $55."
+- **Si lo ordenó desde la app, el número va en un boleto con su QR** para enseñarlo al recoger, desde que se lo aceptan hasta que se lo entregan. Se queda en pantalla aunque se pierda la señal.
 - Pasos: Recibido, Preparando, Listo.
 - Su pedido con fotos, total y, si aplica, "Pagas $55 al recoger".
 - "¿Se te antojó algo más?" con cuatro tarjetas y "Ver todo el menú", que lo abre por categorías. Tocar una lleva a su parte del menú. Al pedir queda en "Cocina lo está revisando"; después dice "Cocina lo aceptó" o "No se pudo" con el motivo.
@@ -1175,6 +1182,7 @@ Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "
 - **No se piden correos, y el teléfono solo a quien ordena desde la app** (sección 5). Se borra con el corte; lo que queda es una huella con la pimienta y el negocio.
 - **Lo público es solo lo que el dueño encendió.** La función `listed_stores` dice qué tiendas aparecen, dónde quedan, si hay alguien y cómo se llaman sus categorías y productos disponibles, para poder buscarlas. Nada más; su menú y horario se leen después, una por una, con el aislamiento de siempre. Una tienda apagada, en práctica o en pausa contesta igual que una que no existe.
 - La ubicación del cliente llega redondeada a un kilómetro, no se guarda y no se escribe en los registros. La dirección que busca tampoco.
+- **La cámara del mostrador solo lee el código.** La imagen no se guarda ni sale de la tableta. En la app instalada, Android pide el permiso la primera vez.
 - Al ver un mapa, OpenFreeMap sabe qué parte se mira, pero no quién es ni qué pidió. El aviso de privacidad lo dice.
 - La página del cliente enlaza un aviso de privacidad breve. Un abogado debe revisarlo antes de cobrarle al segundo negocio.
 - Ningún secreto en el repositorio. Los registros no incluyen credenciales, PIN ni cadenas de conexión.
@@ -1474,6 +1482,14 @@ Secciones: 5 (pide y recoge), 9, 12, 14 y 22. Se construye y se prueba en stagin
 - Mostrador recibe la solicitud con sonido en cualquier pantalla, ve el teléfono para confirmarla, la acepta con minutos o la rechaza con motivo.
 - El dueño enciende "Recibir pedidos por la app" y ve a quién bloqueó.
 - **Lista cuando:** un pedido hecho desde un celular llega a cocina solo después de aceptarlo, se cobra al recoger y el corte cuadra; una solicitud sin contestar se cancela sola y le avisa al cliente; dos mostradores no pueden aceptar la misma; un celular o un teléfono no puede tener dos pedidos en la misma tienda; a quien se bloquea no puede volver a pedir cambiando de celular ni borrando sus datos; el teléfono se borra con el corte; y una prueba confirma que una tienda nunca ve lo de otra.
+
+### Fase 15. Recoger con QR
+
+Secciones: 4.6, 5 (pide y recoge), 9 y 14.
+
+- El cliente enseña el QR y el número de su pedido; Mostrador lo escanea y abre justo ese.
+- El lector es el del equipo (`BarcodeDetector`), que en Android es el más rápido. Donde no existe o falla, como en iPhone, entra uno propio (`jsqr`) que se baja solo al usarlo.
+- **Lista cuando:** se escanea la pantalla de un celular y se abre su pedido, también sin internet; uno ya entregado dice quién y a qué hora; el de otra tienda no enseña nada; la cámara queda apagada al terminar; y una tableta sin cámara o sin permiso sigue entregando por número.
 
 ### Fase 12. Salida con el primer negocio
 **Primero, simulación en local.** Robots que usan la app en Chrome como la usaría gente sin experiencia: varias personas por tienda y al menos 5 tiendas vendiendo a la vez durante 6 horas, con cortes de internet y reinicios del servidor. Un contador aparte revisa que el dinero cuadre y que nada se mezcle entre tiendas. Después de publicar se hace otra ronda en la página real.

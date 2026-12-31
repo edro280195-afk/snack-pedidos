@@ -9,7 +9,14 @@ import {
   ShopState,
   workedMinutes,
 } from 'shared';
-import { AttendanceKind, AttendanceReceipt, CountResult, Me, SupplyShelf } from '../api/types';
+import {
+  AttendanceKind,
+  AttendanceReceipt,
+  CountResult,
+  Me,
+  OrderHistoryEntry,
+  SupplyShelf,
+} from '../api/types';
 import { OtherCounter } from '../shop/shop-vault';
 import { device, me, person } from './people';
 import example from '../../../../../../rules/shop.json';
@@ -51,6 +58,16 @@ export class FakeShop {
   shelf: SupplyShelf = { supplies: [], suppliers: [], shoppingList: [] };
   /** Cómo queda un insumo después de contarlo. */
   counted: CountResult = { level: null, alertId: null, onShoppingList: false };
+  /** Quién hizo qué en el pedido que se llama "pedido". */
+  history: readonly OrderHistoryEntry[] = [
+    {
+      id: 'uno',
+      at: '2026-12-27T01:10:00Z',
+      person: 'Caro',
+      device: 'Barra',
+      summary: '1 producto por $40. Cobró $40 en efectivo',
+    },
+  ];
   /** Lo que se contó y lo que se contestó. */
   readonly stockCalls: { readonly path: string; readonly body: unknown }[] = [];
 
@@ -247,15 +264,7 @@ export class FakeShop {
       case '/api/auth/me':
         return this.whoIsHere();
       case '/api/device/orders/pedido/history':
-        return [
-          {
-            id: 'uno',
-            at: '2026-12-27T01:10:00Z',
-            person: 'Caro',
-            device: 'Barra',
-            summary: '1 producto por $40. Cobró $40 en efectivo',
-          },
-        ];
+        return this.history;
       default:
         throw new Error(`La prueba no esperaba ${path}`);
     }

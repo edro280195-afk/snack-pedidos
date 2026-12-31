@@ -17,6 +17,7 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "projects/business/src/main.ts",
+            "allowedCommonJsDependencies": ["jsqr"],
             "tsConfig": "projects/business/tsconfig.app.json",
             "assets": [
               {

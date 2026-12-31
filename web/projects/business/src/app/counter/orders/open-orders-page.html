@@ -17,6 +17,11 @@
     >
       Terminados {{ finished().length }}
     </button>
+    @if (canScan) {
+      <button type="button" class="button scan" (click)="scanning.set(true)">
+        <al-icon name="qr" [size]="24" /> Escanear QR
+      </button>
+    }
   </div>
   @if (requests().length > 0) {
     <app-request-list [requests]="requests()" />
@@ -108,4 +113,8 @@
       }
     }
   }
+}
+
+@if (scanning()) {
+  <app-scanner-sheet (found)="openScanned($event)" (closed)="scanning.set(false)" />
 }

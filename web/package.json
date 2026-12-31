@@ -29,6 +29,7 @@
     "@capacitor/file-transfer": "^3.0.2",
     "@capacitor/filesystem": "^9.0.0",
     "@microsoft/signalr": "^11.0.0",
+    "jsqr": "1.4.0",
     "maplibre-gl": "^6.23.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",

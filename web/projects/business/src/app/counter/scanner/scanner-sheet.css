@@ -1,0 +1,91 @@
+/* El visor: lo que ve la cámara, con las esquinas que dicen dónde poner el código. */
+.view {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  height: clamp(200px, 46dvh, 440px);
+  border-radius: var(--radius-l);
+  background: var(--tinta);
+}
+
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* La de la pantalla se ve como espejo: si no, el celular se mueve al revés de la mano. */
+.mirrored video {
+  transform: scaleX(-1);
+}
+
+.corners {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: 74%;
+  margin: auto;
+  fill: none;
+  stroke: var(--blanco);
+  stroke-width: 3;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 16px;
+  place-content: center;
+  justify-items: center;
+  padding: 20px;
+  background: var(--tinta);
+  color: var(--blanco);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.wait .button {
+  color: var(--tinta);
+}
+
+/* Lo que contesta va siempre en el mismo lugar y con el mismo alto: nada brinca mientras se escanea. */
+.answer {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 104px;
+  margin: 16px 0;
+  padding: 14px 18px;
+  border-radius: var(--radius-m);
+  background: var(--agua-suave);
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.answer.attention {
+  background: var(--elote);
+}
+
+.answer al-icon {
+  flex: none;
+}
+
+.answer strong {
+  display: block;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.tools .button {
+  flex: 1 1 200px;
+  min-height: 60px;
+}

@@ -1,14 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Order, OrderItem } from 'shared';
+import { Icon, Order, OrderItem, orderNumber } from 'shared';
 import { RequestList } from '../../shop/request-list';
 import { pendingRequests } from '../../shop/requests';
 import { ShopStore } from '../../shop/shop-store';
+import { Notices } from '../../ui/notices';
 import { WideScreen } from '../../ui/wide-screen';
+import { canUseCamera } from '../scanner/camera';
+import { ScannerSheet } from '../scanner/scanner-sheet';
 import { BalanceSheet } from './balance-sheet';
 import { CancelSheet } from './cancel-sheet';
 import { HistorySheet } from './history-sheet';
-import { groupOpen, OrderGroup, OrderStep, sortFinished } from './open-orders';
+import { groupOpen, needsAttention, OrderGroup, OrderStep, sortFinished } from './open-orders';
 import { OrderActions } from './order-actions';
 import { OrderCard } from './order-card';
 import { DetailStep, OrderDetail } from './order-detail';
@@ -22,12 +25,14 @@ import { ReturnSheet } from './return-sheet';
     BalanceSheet,
     CancelSheet,
     HistorySheet,
+    Icon,
     OrderCard,
     OrderDetail,
     RefundSheet,
     RequestList,
     ReturnSheet,
     RouterLink,
+    ScannerSheet,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './open-orders-page.css',
@@ -36,6 +41,7 @@ import { ReturnSheet } from './return-sheet';
 export class OpenOrdersPage {
   private readonly shop = inject(ShopStore);
   private readonly actions = inject(OrderActions);
+  private readonly notices = inject(Notices);
   protected readonly screen = inject(WideScreen);
 
   protected readonly showsFinished = signal(false);
@@ -72,10 +78,23 @@ export class OpenOrdersPage {
   protected readonly returning = signal<OrderItem | null>(null);
   protected readonly busyId = signal<string | null>(null);
 
+  /** Quien ordenó desde la app llega con un QR: abre su pedido sin buscarlo. */
+  protected readonly canScan = canUseCamera();
+  protected readonly scanning = signal(false);
+
   protected show(order: Order, sheet: 'detail' | DetailStep): void {
     this.returning.set(null);
     this.sheet.set(sheet);
     this.selectedId.set(order.id);
+  }
+
+  protected openScanned(order: Order): void {
+    this.scanning.set(false);
+    this.showsFinished.set(!needsAttention(order));
+    this.show(order, 'detail');
+    if (order.status === 'open') {
+      this.notices.show(`El pedido ${orderNumber(order)} todavía se está preparando`);
+    }
   }
 
   /** Al terminar algo en tableta, el pedido sigue a un lado. En celular se regresa a la lista. */

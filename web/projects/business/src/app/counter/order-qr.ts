@@ -1,31 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { encode } from 'uqr';
+import { QrCode } from 'shared';
 import { CUSTOMER_PAGE_URL, orderLink } from '../customer-url';
 import { ShopStore } from '../shop/shop-store';
 
-/** Zona blanca que piden los lectores alrededor del código. */
-const BORDER = 3;
-
-/** El QR con el que el cliente sigue su pedido. Va sobre blanco. */
+/** El QR con el que el cliente sigue su pedido. */
 @Component({
   selector: 'app-order-qr',
+  imports: [QrCode],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    svg {
-      display: block;
-      width: 100%;
-    }
-  `,
-  template: `
-    <svg
-      role="img"
-      aria-label="Código QR del pedido"
-      shape-rendering="crispEdges"
-      [attr.viewBox]="'0 0 ' + code().size + ' ' + code().size"
-    >
-      <path fill="#000" [attr.d]="code().path" />
-    </svg>
-  `,
+  template: `<al-qr label="Código QR del pedido" [text]="link()" />`,
 })
 export class OrderQr {
   readonly token = input.required<string>();
@@ -33,15 +16,7 @@ export class OrderQr {
   private readonly pageUrl = inject(CUSTOMER_PAGE_URL);
   private readonly shop = inject(ShopStore);
 
-  protected readonly code = computed(() => {
-    const slug = this.shop.state()?.business.slug ?? '';
-    const { data, size } = encode(orderLink(this.pageUrl, slug, this.token()), {
-      ecc: 'M',
-      border: BORDER,
-    });
-    const path = data
-      .flatMap((row, y) => row.map((dark, x) => (dark ? `M${String(x)} ${String(y)}h1v1h-1z` : '')))
-      .join('');
-    return { size, path };
-  });
+  protected readonly link = computed(() =>
+    orderLink(this.pageUrl, this.shop.state()?.business.slug ?? '', this.token()),
+  );
 }

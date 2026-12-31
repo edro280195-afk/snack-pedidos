@@ -18,6 +18,7 @@ import {
   formatMoney,
   Icon,
   keepAwake,
+  orderNumber,
   OrderNumberPipe,
   ProductPhoto,
 } from 'shared';
@@ -29,6 +30,7 @@ import { READ_PHONE } from '../notices/phone';
 import { CancelPickup } from '../pickup/cancel-pickup';
 import { Cart } from '../pickup/cart';
 import { PickupAnswer } from '../pickup/pickup-answer';
+import { PickupPass } from '../pickup/pickup-pass';
 import { PlaceCard } from '../pickup/place-card';
 import { NoticePage } from '../notice-page/notice-page';
 import { rememberOrder } from './last-order';
@@ -55,6 +57,7 @@ const MINUTE_MS = 60_000;
     NoticePage,
     OrderNumberPipe,
     PickupAnswer,
+    PickupPass,
     PlaceCard,
     ProductPhoto,
     RouterLink,
@@ -95,6 +98,13 @@ export class OrderPage {
   protected readonly hint = computed(() => {
     const order = this.order();
     return order === null ? null : hintOf(order, this.orders.store()?.place ?? null);
+  });
+
+  /** Su número, mientras tenga un QR que enseñar: ordenó desde la app, ya lo aceptaron y falta que lo recoja. */
+  protected readonly pass = computed(() => {
+    const order = this.order();
+    const waits = order?.status === 'open' || order?.status === 'ready';
+    return waits && order.promisedAt !== null ? orderNumber(order) : null;
   });
 
   /** Lo mismo se ve antes y después de que lo acepten. */

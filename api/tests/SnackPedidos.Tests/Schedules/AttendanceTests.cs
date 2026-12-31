@@ -38,7 +38,9 @@ public sealed class AttendanceTests(ApiHost api) : IClassFixture<ApiHost>
 
         var left = await ApiHost.ReadAsync<AttendanceReceipt>(MarkAsync(store.Counter.Http, friend, AttendanceKind.Out));
 
-        Assert.Equal((entered.CheckInAt, 0), (left.CheckInAt, left.Minutes));
+        Assert.Equal(entered.CheckInAt, left.CheckInAt);
+        // Cuentan los minutos que se ven en pantalla: si las pruebas corren justo al cambiar de minuto, ya es uno.
+        Assert.InRange(left.Minutes!.Value, 0, 1);
         Assert.Null(await CheckedInAtAsync(store, friend));
         Assert.Equal("not_checked_in", await ApiHost.ExpectAsync(HttpStatusCode.Conflict, MarkAsync(store.Counter.Http, friend, AttendanceKind.Out)));
     }

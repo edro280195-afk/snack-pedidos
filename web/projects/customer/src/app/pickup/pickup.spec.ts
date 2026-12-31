@@ -228,6 +228,7 @@ describe('Pide y recoge', () => {
       expect(host.text).toContain('Hidalgo 120, Centro, Monterrey');
       expect(host.text).toContain('Avísame cuando contesten');
       expect(host.text).not.toMatch(/Pedido \d/);
+      expect(host.element.querySelector('app-pickup-pass')).toBeNull();
       expect(TestBed.inject(Title).getTitle()).toBe('Tu pedido · Elotes Luna');
     });
 
@@ -247,6 +248,44 @@ describe('Pide y recoge', () => {
       expect(host.text).toContain('Avísame cuando esté listo');
       expect(host.text).not.toContain('Cancelar pedido');
       expect(vibrate).toHaveBeenCalledTimes(1);
+    });
+
+    it('ya aceptado enseña su QR y su número hasta que lo recoge', async () => {
+      const pass = (): Element | null => host.element.querySelector('app-pickup-pass');
+      const promisedAt = new Date(Date.now() + 900_000).toISOString();
+      const host = await open();
+      for (const status of ['open', 'ready'] as const) {
+        host.page = {
+          ...waiting,
+          pickup: null,
+          order: { ...EXAMPLE_ORDER, promisedAt, status },
+        };
+        await host.announce(true);
+        expect(pass()?.textContent).toMatch(/Pedido\s*12\s*Enséñalo al recoger/);
+        expect(pass()?.querySelector('svg')?.getAttribute('aria-label')).toContain('QR');
+      }
+
+      // Aunque se vaya la señal al llegar, sigue ahí.
+      host.network = 'down';
+      await host.announce(true);
+      expect(pass()).not.toBeNull();
+
+      host.network = 'ok';
+      host.page = {
+        ...waiting,
+        pickup: null,
+        order: { ...EXAMPLE_ORDER, promisedAt, status: 'delivered' },
+      };
+      await host.announce(true);
+      expect(pass()).toBeNull();
+    });
+
+    it('quien pidió en el mostrador ya está ahí: no necesita QR', async () => {
+      const host = await CustomerHost.open('/elotes-luna/p/enlace-luis', (it) => {
+        it.page = { ...waiting, pickup: null, order: { ...EXAMPLE_ORDER, status: 'ready' } };
+      });
+      expect(host.element.querySelector('app-pickup-pass')).toBeNull();
+      expect(host.text).toContain('Pedido 12');
     });
 
     it.each([

@@ -39,6 +39,7 @@ export {
 export { OptionPicker } from './lib/menu/option-picker';
 export { DRAWINGS, drawingFor, flavorOf } from './lib/product-photo/drawings';
 export type { Drawing } from './lib/product-photo/drawings';
+export { QrCode } from './lib/qr/qr-code';
 export { feelTouches } from './lib/ui/touch-feel';
 export { PHOTO_WIDTHS, ProductPhoto } from './lib/product-photo/product-photo';
 export { applyCommand } from './lib/sales/apply-command';
