@@ -10,9 +10,11 @@ using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Configuration;
+using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Devices;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
@@ -124,7 +126,23 @@ public sealed class ApiHost : IAsyncDisposable
             host.UseSetting(PhotoStorageSettings.UploadsBucketName, storage.UploadsBucket);
             host.UseSetting(PhotoStorageSettings.PhotosBucketName, storage.PhotosBucket);
             host.UseSetting(PhotoStorageSettings.PublicBaseUrlName, storage.PublicBaseUrl);
+            host.ConfigureTestServices(DoNotResumeOnStart);
         });
+    }
+
+    /// <summary>
+    /// Todas las pruebas comparten la base y cada una arranca su servidor. Al arrancar, uno de verdad retoma lo pendiente de
+    /// todos los negocios: aquí le cancelaría el pedido a otra prueba. ResumeTests lo comprueba aparte.
+    /// </summary>
+    private static void DoNotResumeOnStart(IServiceCollection services)
+    {
+        Type[] resumers = [typeof(NoticeSender), typeof(PickupWatch)];
+        var found = services
+            .Where(service => service.ServiceType == typeof(IHostedService)
+                && service.ImplementationFactory is { } create && resumers.Contains(create.GetType().GenericTypeArguments[1]))
+            .ToList();
+        Assert.Equal(resumers.Length, found.Count);
+        found.ForEach(service => services.Remove(service));
     }
 
     public static string Unique(string prefix) => $"{prefix}-{Interlocked.Increment(ref _lastNumber).ToString(CultureInfo.InvariantCulture)}";

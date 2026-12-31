@@ -330,21 +330,6 @@ public sealed class NoticeTests(ApiHost api) : IClassFixture<ApiHost>
         Assert.Equal(0, await store.QueryAsync(db => db.Set<Visitor>().CountAsync(Token)));
     }
 
-    [Fact]
-    public async Task Lo_que_quedo_pendiente_se_retoma_al_arrancar()
-    {
-        using var store = await TestStore.CreateAsync(api);
-        var (order, phone) = await FollowAsync(store);
-        using (phone)
-        {
-            await store.FinishAsync(order.Id, order.ItemId);
-            api.Clock.Advance(TimeSpan.FromSeconds(11));
-            await api.Services.GetRequiredService<NoticeSender>().StartAsync(Token);
-            await WaitForAsync(phone, 1, TimeSpan.FromSeconds(5));
-            Assert.Single(phone.Push.Received);
-        }
-    }
-
     /// <summary>En iPhone, el icono de inicio no comparte cookies con Safari: el código lleva la identidad una sola vez.</summary>
     [Fact]
     public async Task El_icono_de_inicio_es_la_misma_persona_que_safari()

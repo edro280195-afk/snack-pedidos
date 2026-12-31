@@ -112,28 +112,6 @@ public sealed class PickupTests(ApiHost api) : IClassFixture<ApiHost>
     }
 
     [Fact]
-    public async Task Se_vence_sin_que_nadie_lo_empuje_y_se_retoma_al_arrancar()
-    {
-        using var store = await OpenAsync();
-        using var phone = new TestPhone(api, store.Shop.Slug);
-        var token = await PlaceAsync(phone, store);
-        await store.EditAsync(async db =>
-        {
-            var pickup = await db.Set<PickupRequest>().SingleAsync(Token);
-            pickup.ExpiresAt = api.Clock.GetUtcNow().AddSeconds(1);
-        });
-
-        // Lo mismo que hace un servidor que acaba de arrancar.
-        await api.Services.GetRequiredService<PickupWatch>().StartAsync(Token);
-        for (var tries = 0; tries < 100 && (await phone.OpenPickupAsync(token)).Status == PickupStatus.Pending; tries++)
-        {
-            await Task.Delay(100, Token);
-        }
-
-        Assert.Equal(PickupStatus.Expired, (await phone.OpenPickupAsync(token)).Status);
-    }
-
-    [Fact]
     public async Task Al_rechazarlo_el_cliente_lee_por_que()
     {
         using var store = await OpenAsync();
