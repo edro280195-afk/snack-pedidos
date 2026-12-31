@@ -59,10 +59,12 @@ public sealed class ApiHost : IAsyncDisposable
     {
         var keys = NewKeys();
         var hasher = new SecretHasher(keys, FewIterations);
-        _factory = Create(database.AppConnection, keys, photos).WithWebHostBuilder(host =>
-            host.ConfigureTestServices(services => services
+        _factory = Create(database.AppConnection, keys, photos).WithWebHostBuilder(host => host
+            .UseSetting(TabletPushSettings.Name, TabletInbox.Account)
+            .ConfigureTestServices(services => services
                 .Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock))
                 .Replace(ServiceDescriptor.Singleton(new PushTransport(Push)))
+                .Replace(ServiceDescriptor.Singleton(new TabletPushTransport(Tablets)))
                 .Replace(ServiceDescriptor.Singleton(new PlaceSearchTransport(Places, new Uri("https://lugares.prueba.test"))))
                 .Replace(ServiceDescriptor.Singleton(hasher))));
 
@@ -89,6 +91,9 @@ public sealed class ApiHost : IAsyncDisposable
 
     /// <summary>Quien reparte los avisos: los recibe, los revisa como un navegador y no los manda a internet.</summary>
     public PushInbox Push { get; } = new();
+
+    /// <summary>Hace de Firebase: entrega lo que se le manda a la app instalada en una tableta.</summary>
+    public TabletInbox Tablets { get; } = new();
 
     /// <summary>El buscador de direcciones de las pruebas: nunca se sale a internet.</summary>
     public PlaceBook Places { get; } = new();

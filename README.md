@@ -200,6 +200,25 @@ $env:API_BASE_URL = 'http://localhost:5080'; $env:CUSTOMER_URL = 'http://localho
 adb reverse tcp:5080 tcp:5080; adb reverse tcp:9100 tcp:9100; adb install -r dist/antojo-listo-0.11.0-prueba.apk
 ```
 
+### Avisar con la tableta apagada
+
+Para que la tableta suene cuando piden desde la app aunque tenga la pantalla apagada, hace falta un proyecto de [Firebase](https://console.firebase.google.com). No cuesta. Sin él la app funciona igual, pero solo avisa mientras se ve.
+
+1. Crea el proyecto **sin organización**. Las organizaciones de Google no dejan crear la llave del paso 3.
+2. Agrega una app de Android con el nombre de paquete `mx.antojolisto.negocio`. Con los datos de su `google-services.json` crea `web/android/firebase.properties`, que git ignora, y vuelve a generar la app:
+
+```text
+projectId=      project_info.project_id
+senderId=       project_info.project_number
+appId=          client.client_info.mobilesdk_app_id
+apiKey=         client.api_key.current_key
+```
+
+3. En **Configuración del proyecto → Cuentas de servicio**, genera una clave privada. Ese archivo permite mandar avisos en nombre de la app: guárdalo en `docs/firebase.json`, que git ignora, y no lo compartas.
+4. En Render, pega el archivo completo en `Firebase__ServiceAccount`.
+
+El sonido sale de `web/scripts/alert-sound.mjs`. Android guarda el sonido con el que se instaló la app: si lo cambias, también cambia el nombre del canal en `OrderAlerts.java`.
+
 ### En Google TV
 
 Es el mismo archivo de las tabletas. Se necesita el control remoto solo esta vez:
@@ -240,6 +259,7 @@ Todos tienen que volver a entrar, las tabletas y teles se vinculan otra vez, y l
 - `App__AllowedOrigins`: la dirección de la app del negocio, sin diagonal al final. La página del cliente no va aquí.
 - `App__CustomerBaseUrl`: la dirección de la página del cliente, sin diagonal al final. Debe ser la misma que `CUSTOMER_URL`.
 - El precio y los días de prueba y de gracia ya vienen en [render.yaml](render.yaml), en `Plan__…`. Si los cambias, también cambia lo que ven los dueños.
+- `Firebase__ServiceAccount` (opcional): para que la tableta suene con la pantalla apagada. Pega completo el archivo `.json` de la cuenta de servicio, como se explica en [Avisar con la tableta apagada](#avisar-con-la-tableta-apagada). Sin él todo funciona, pero la app solo avisa mientras se ve.
 - `Push__ContactUrl`: una página o correo de contacto tuyo, como `https://ejemplo.com` o `mailto:hola@ejemplo.com`. Google y Apple lo piden para avisarte si algo falla con los envíos.
 
 **Las dos apps y la API deben colgar del mismo dominio**, por ejemplo `negocio.ejemplo.com`, `pedido.ejemplo.com` y `api.ejemplo.com`. Con las direcciones gratuitas `vercel.app` y `onrender.com` el navegador no manda la sesión y nadie puede entrar.

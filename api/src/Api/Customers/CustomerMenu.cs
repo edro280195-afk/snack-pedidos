@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Domain.Catalog;
+using SnackPedidos.Domain.Customers;
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Domain.Sales;
 using SnackPedidos.Infrastructure.Persistence;
@@ -12,11 +13,31 @@ internal static class CustomerMenu
     /// <summary>Los mostradores dan señal cada 10 segundos. Con más de esto, nadie vería lo que pidió.</summary>
     private static readonly TimeSpan CounterPatience = TimeSpan.FromMinutes(1);
 
+    /// <summary>La señal no se guarda cada vez: justo al abrir caja la última puede ser de unos segundos antes.</summary>
+    private const double SignalMargin = 1;
+
+    /// <summary>Hay alguien viendo el mostrador en este momento.</summary>
     public static Task<bool> IsCounterThereAsync(AppDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var lastSignal = now - CounterPatience;
         return db.Set<Device>().AnyAsync(
             device => device.Role == DeviceRole.Counter && device.RevokedAt == null && device.LastSeenAt >= lastSignal, cancellationToken);
+    }
+
+    /// <summary>
+    /// Hay alguien viendo el mostrador o se le puede despertar. Una tableta dormida cuenta si ya se usó en este día de venta y
+    /// desde entonces no ha dejado a nadie sin contestar: si se quedó sin pila o sin internet, solo le pasa a un cliente.
+    /// </summary>
+    public static Task<bool> CanCounterAnswerAsync(AppDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var lastSignal = now - CounterPatience;
+        return db.Set<Device>().AnyAsync(
+            device => device.Role == DeviceRole.Counter && device.RevokedAt == null
+                && (device.LastSeenAt >= lastSignal
+                    || (device.AlertToken != null
+                        && db.Set<SalesDay>().Any(day => day.ClosedAt == null && day.OpenedAt <= device.LastSeenAt!.Value.AddMinutes(SignalMargin))
+                        && !db.Set<PickupRequest>().Any(pickup => pickup.Status == PickupStatus.Expired && pickup.ResolvedAt > device.LastSeenAt))),
+            cancellationToken);
     }
 
     /// <summary>

@@ -51,6 +51,20 @@
             </intent-filter>
         </receiver>
 
+        <!-- Por aquí llama el servidor cuando piden desde la app y la tableta está dormida. -->
+        <service
+            android:name=".OrderAlertsService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Solo se registra en Google la tableta que enciende sus avisos: una tele nunca. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -63,6 +77,11 @@
     </application>
 
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Para avisar de un pedido de la app con la pantalla apagada, y encenderla. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <!-- Un golpecito al tocar, para sentir el botón sin tener que verlo. -->
     <uses-permission android:name="android.permission.VIBRATE" />

@@ -22,6 +22,9 @@ services:
         sync: false
       - key: Push__ContactUrl
         sync: false
+      # Opcional: para que la tableta suene con la pantalla apagada.
+      - key: Firebase__ServiceAccount
+        sync: false
       - key: Auth__SigningKey
         sync: false
       - key: Auth__TokenPepper

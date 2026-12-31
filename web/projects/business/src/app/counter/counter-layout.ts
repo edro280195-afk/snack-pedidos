@@ -14,6 +14,7 @@ import { SuppliesSheet } from '../supplies/supplies-sheet';
 import { OpenDay } from './cash/open-day';
 import { LongDay } from './long-day';
 import { needsAttention } from './orders/open-orders';
+import { AlertsOff } from './pickups/alerts-off';
 import { PickupBar } from './pickups/pickup-bar';
 import { Draft } from './sell/draft';
 
@@ -45,6 +46,7 @@ const SECTIONS: readonly {
 @Component({
   selector: 'app-counter-layout',
   imports: [
+    AlertsOff,
     ConnectionBar,
     Icon,
     LongDay,

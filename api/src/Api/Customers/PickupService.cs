@@ -2,6 +2,7 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Commands;
+using SnackPedidos.Api.Devices;
 using SnackPedidos.Api.Schedules;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Customers;
@@ -27,6 +28,7 @@ public sealed class PickupService(
     DeviceNotifier notifier,
     OrderPageUpdates pages,
     PickupWatch watch,
+    CounterCalls calls,
     TimeProvider clock)
 {
     /// <summary>Con tantos sin contestar, uno más no se vería. También detiene a quien quiera llenar la pantalla de una tienda.</summary>
@@ -37,6 +39,7 @@ public sealed class PickupService(
     /// <param name="PhoneHash">Con él se reconoce a la misma persona en otro celular.</param>
     private sealed record Customer(string Name, string Phone, string PhoneHash);
 
+    /// <param name="Revision">Nulo si ya se había guardado y solo se está repitiendo.</param>
     private sealed record Placed(PickupRequest? Pickup = null, long? Revision = null, Rejection? Rejection = null);
 
     /// <returns>El enlace para seguirlo, o el motivo por el que no se pudo.</returns>
@@ -68,6 +71,7 @@ public sealed class PickupService(
         {
             await notifier.ChangedAsync(access.BusinessId, revision, []);
             watch.Schedule(access.BusinessId, pickup.ExpiresAt);
+            calls.Ring(access.BusinessId, pickup.Id, pickup.ExpiresAt);
         }
 
         return (placed.Pickup?.PublicToken, placed.Rejection);
@@ -100,6 +104,7 @@ public sealed class PickupService(
         {
             await notifier.ChangedAsync(access.BusinessId, changed, []);
             pages.Changed(access.BusinessId, [access.OrderId]);
+            calls.Hush(access.BusinessId, [access.OrderId]);
         }
 
         return rejection;

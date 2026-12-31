@@ -79,6 +79,10 @@ builder.Services.AddSingleton(new CustomerPages(settings.CustomerUrl));
 builder.Services.AddSingleton(settings.Push);
 builder.Services.AddSingleton(_ => new PushTransport());
 builder.Services.AddSingleton<PushClient>();
+builder.Services.AddSingleton(_ => new TabletPushTransport());
+builder.Services.AddSingleton(services => new TabletPushClient(
+    services.GetRequiredService<TabletPushTransport>(), settings.TabletPush, services.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton<CounterCalls>();
 builder.Services.AddSingleton<OrderLinks>();
 builder.Services.AddSingleton<OrderPageConnections>();
 builder.Services.AddSingleton<OrderPageUpdates>();

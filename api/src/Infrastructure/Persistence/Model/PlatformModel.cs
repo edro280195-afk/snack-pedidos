@@ -80,7 +80,11 @@ internal static class PlatformModel
             device.HasIndex(entity => entity.TokenHash).IsUnique();
             // Dos mostradores con la misma letra darían dos pedidos "B12".
             device.HasIndex(entity => new { entity.BusinessId, entity.Letter }).IsUnique().HasFilter("revoked_at IS NULL");
-            device.ToTable(table => table.HasCheckConstraint("ck_device_letter_counter", "(role = 'counter') = (letter IS NOT NULL)"));
+            device.ToTable(table =>
+            {
+                table.HasCheckConstraint("ck_device_letter_counter", "(role = 'counter') = (letter IS NOT NULL)");
+                table.HasCheckConstraint("ck_device_alert_token_counter", "alert_token IS NULL OR (role = 'counter' AND revoked_at IS NULL)");
+            });
         });
 
         modelBuilder.Entity<PairingRequest>(pairing =>

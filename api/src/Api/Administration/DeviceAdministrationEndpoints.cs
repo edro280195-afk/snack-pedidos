@@ -8,7 +8,8 @@ using SnackPedidos.Infrastructure.Persistence;
 
 namespace SnackPedidos.Api.Administration;
 
-public sealed record DeviceListItem(Guid Id, string Name, DeviceRole Role, DateTimeOffset? LastSeenAt, bool IsThisDevice);
+/// <param name="Alerts">Avisa de los pedidos de la app aunque tenga la pantalla apagada.</param>
+public sealed record DeviceListItem(Guid Id, string Name, DeviceRole Role, DateTimeOffset? LastSeenAt, bool IsThisDevice, bool Alerts);
 
 public sealed record ApprovePairingRequest(string Code);
 
@@ -32,7 +33,7 @@ public static class DeviceAdministrationEndpoints
             token => db.Set<Device>()
                 .Where(device => device.RevokedAt == null)
                 .OrderBy(device => device.CreatedAt)
-                .Select(device => new DeviceListItem(device.Id, device.Name, device.Role, device.LastSeenAt, device.Id == current))
+                .Select(device => new DeviceListItem(device.Id, device.Name, device.Role, device.LastSeenAt, device.Id == current, device.AlertToken != null))
                 .ToListAsync(token),
             cancellationToken));
     }

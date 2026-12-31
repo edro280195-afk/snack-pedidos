@@ -176,7 +176,7 @@ const STATUS: Readonly<Record<StoreVisibility, string>> = {
         <p class="soft">
           {{
             draft().listed
-              ? 'Te avisa en Mostrador con el teléfono del cliente, para que confirmes antes de prepararlo. Tú dices en cuánto queda y te paga al recoger. Solo pueden pedir con la caja abierta y una tableta encendida.'
+              ? 'Te avisa en Mostrador con el teléfono del cliente, para que confirmes antes de prepararlo. Tú dices en cuánto queda y te paga al recoger. Solo pueden pedir con la caja abierta. En la tableta con la app instalada suena aunque la pantalla esté apagada.'
               : 'Primero enciende que la gente encuentre tu negocio.'
           }}
         </p>

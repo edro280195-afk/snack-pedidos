@@ -4,4 +4,10 @@
     <string name="title_activity_main">Antojo Listo</string>
     <string name="package_name">mx.antojolisto.negocio</string>
     <string name="custom_url_scheme">mx.antojolisto.negocio</string>
+    <string name="alert_channel">Pedidos de la app</string>
+    <string name="alert_channel_detail">Suena cuando alguien pide desde la app, aunque la pantalla esté apagada.</string>
+    <string name="alert_waiting">Pidieron por la app</string>
+    <string name="alert_waiting_detail">Toca para contestar</string>
+    <string name="alert_missed">Se quedó un pedido sin contestar</string>
+    <string name="alert_missed_detail">Abre la app para seguir recibiendo pedidos</string>
 </resources>

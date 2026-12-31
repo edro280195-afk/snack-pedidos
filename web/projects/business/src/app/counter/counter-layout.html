@@ -37,6 +37,9 @@
 
 <app-practice-strip [practicing]="shop.practicing()" />
 <app-connection-bar screen="counter" />
+@if (shop.state()?.day) {
+  <app-alerts-off />
+}
 
 @if (shop.state(); as state) {
   @if (state.day !== null || closing()) {

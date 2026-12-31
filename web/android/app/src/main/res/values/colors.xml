@@ -3,4 +3,5 @@
 <resources>
     <color name="agua">#85CED1</color>
     <color name="noche">#16213D</color>
+    <color name="alert">#2A3FE0</color>
 </resources>

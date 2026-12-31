@@ -131,6 +131,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["GET /api/device/changes"] = _ => Harmless("/api/device/changes", query: "since=0"),
 
         ["POST /api/device/live-pass"] = _ => Harmless("/api/device/live-pass"),
+        ["PUT /api/device/alerts"] = _ => Harmless("/api/device/alerts", new AlertsRequest(new string('a', 60))),
+        ["DELETE /api/device/alerts"] = _ => Harmless("/api/device/alerts"),
         ["POST /api/device/connectivity"] = _ => Harmless("/api/device/connectivity", new ConnectivityRequest(
             [new(Guid.CreateVersion7(), DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow, 3)])),
 

@@ -2,6 +2,7 @@ import { effect, inject } from '@angular/core';
 import { DeviceRole } from 'shared';
 import { OfflineAccess } from '../session/offline-access';
 import { Session } from '../session/session';
+import { OrderAlerts } from '../counter/pickups/order-alerts';
 import { ShopStore } from '../shop/shop-store';
 import { TabletPhotos } from './tablet-photos';
 
@@ -12,6 +13,8 @@ export function runTablet(photos: TabletPhotos): void {
   const session = inject(Session);
   const shop = inject(ShopStore);
   const offline = inject(OfflineAccess);
+  // En la tele no existe.
+  inject(OrderAlerts, { optional: true });
 
   let running: string | null = null;
   effect(() => {

@@ -216,6 +216,13 @@ export class PickupBar {
         this.desk.shown.set(null);
       }
     });
+    effect(() => {
+      const asked = this.desk.asked();
+      if (asked !== null && this.canAnswer()) {
+        this.desk.shown.set(asked);
+        this.desk.forgetAsked();
+      }
+    });
     inject(DestroyRef).onDestroy(() => {
       this.desk.shown.set(null);
     });

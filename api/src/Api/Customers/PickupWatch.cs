@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Configuration;
+using SnackPedidos.Api.Devices;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Customers;
 using SnackPedidos.Domain.Platform;
@@ -19,8 +20,8 @@ namespace SnackPedidos.Api.Customers;
 /// avisos de "listo", y al arrancar retoma lo que quedó pendiente.
 /// </summary>
 public sealed class PickupWatch(
-    BusinessDatabase database, SecretBox secrets, PushClient push, DeviceNotifier notifier, OrderPageUpdates pages, TimeProvider clock,
-    IHostApplicationLifetime lifetime, ILogger<PickupWatch> logger)
+    BusinessDatabase database, SecretBox secrets, PushClient push, DeviceNotifier notifier, OrderPageUpdates pages, CounterCalls calls,
+    TimeProvider clock, IHostApplicationLifetime lifetime, ILogger<PickupWatch> logger)
     : IHostedService
 {
     private sealed record Answer(Guid SubscriptionId, PushTarget Target, VapidKeys Keys, PushMessage Message);
@@ -75,6 +76,7 @@ public sealed class PickupWatch(
         {
             await notifier.ChangedAsync(businessId, revision, []);
             pages.Changed(businessId, expired);
+            calls.TellMissed(businessId, expired);
             await SendAnswersAsync(businessId, cancellationToken);
         }
     }

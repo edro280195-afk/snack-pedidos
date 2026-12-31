@@ -5,6 +5,11 @@ docs/r2.txt
 docs/keys.txt
 keys.txt
 r2.txt
+docs/firebase*
+firebase*.json
+firebase*.txt
+google-services.json
+*service-account*.json
 .env
 .env.*
 !.env.example

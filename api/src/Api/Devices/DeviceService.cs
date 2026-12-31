@@ -67,6 +67,25 @@ public sealed class DeviceService(
             cancellationToken);
     }
 
+    /// <param name="alertToken">Nulo si se apagaron sus avisos.</param>
+    /// <returns>Falso si ese equipo no es un mostrador.</returns>
+    public Task<bool> SetAlertsAsync(Guid deviceId, string? alertToken, CancellationToken cancellationToken) => db.InTransactionAsync(
+        async token =>
+        {
+            if (alertToken is not null)
+            {
+                // La misma tableta vinculada otra vez: que no suene dos veces.
+                await db.Set<Device>()
+                    .Where(device => device.AlertToken == alertToken && device.Id != deviceId)
+                    .ExecuteUpdateAsync(set => set.SetProperty(device => device.AlertToken, (string?)null), token);
+            }
+
+            return await db.Set<Device>()
+                .Where(device => device.Id == deviceId && device.Role == DeviceRole.Counter && device.RevokedAt == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(device => device.AlertToken, alertToken), token) == 1;
+        },
+        cancellationToken);
+
     /// <summary>"Mostrador", "Mostrador 2"… El dueño puede cambiarlo después.</summary>
     public async Task<string> SuggestNameAsync(DeviceRole role, CancellationToken cancellationToken)
     {
@@ -103,6 +122,7 @@ public sealed class DeviceService(
             .ExecuteUpdateAsync(set => set.SetProperty(session => session.RevokedAt, now), cancellationToken);
         return await db.Set<Device>()
             .Where(device => device.Id == deviceId && device.RevokedAt == null)
-            .ExecuteUpdateAsync(set => set.SetProperty(device => device.RevokedAt, now), cancellationToken) == 1;
+            .ExecuteUpdateAsync(
+                set => set.SetProperty(device => device.RevokedAt, now).SetProperty(device => device.AlertToken, (string?)null), cancellationToken) == 1;
     }
 }

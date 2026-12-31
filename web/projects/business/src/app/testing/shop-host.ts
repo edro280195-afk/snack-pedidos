@@ -28,6 +28,7 @@ export class ShopHost {
       /** La app instalada: se vende sin internet. */
       readonly tablet?: Tablet;
       readonly shop?: FakeShop;
+      readonly takesPickups?: boolean;
     } = {},
   ): Promise<ShopHost> {
     const state = { ...EXAMPLE_SHOP, ...options.state };
@@ -52,6 +53,7 @@ export class ShopHost {
     );
     const shop = options.shop ?? new FakeShop(app.http, state, role);
     shop.http = app.http;
+    shop.takesPickups = options.takesPickups ?? true;
     const host = new ShopHost(app, shop);
     if (options.tablet) {
       // En la app instalada los pedidos están al día desde que se abre, antes de que alguien entre.

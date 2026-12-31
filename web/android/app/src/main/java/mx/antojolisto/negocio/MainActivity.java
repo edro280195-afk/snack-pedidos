@@ -17,11 +17,19 @@ import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
 
+    private static volatile boolean visible;
+
     private final BackToFront backToFront = new BackToFront();
+
+    /** La app se está viendo, así que ella misma avisa. Con la pantalla apagada ya no cuenta. */
+    static boolean isVisible() {
+        return visible;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(TelevisionPlugin.class);
+        registerPlugin(OrderAlertsPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 
@@ -48,6 +56,20 @@ public class MainActivity extends BridgeActivity {
         if (bridge != null) {
             bridge.addWebViewListener(new ReopenWhenLost());
         }
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        visible = true;
+        OrderAlerts.opened(this);
+    }
+
+    @Override
+    public void onStop() {
+        visible = false;
+        OrderAlerts.takeOver(this);
+        super.onStop();
     }
 
     @Override

@@ -11,19 +11,38 @@ if (signingFile.exists()) {
     signingFile.withInputStream { signing.load(it) }
 }
 
+// A qué proyecto de Firebase pertenece la app, para avisar con la pantalla apagada. De dónde sale está en el README. Sin
+// este archivo la app se arma igual, pero solo avisa mientras se ve.
+def firebaseFile = rootProject.file('firebase.properties')
+def firebase = new Properties()
+if (firebaseFile.exists()) {
+    firebaseFile.withInputStream { firebase.load(it) }
+}
+
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def firebaseMessagingVersion = rootProject.ext.firebaseMessagingVersion
 
 android {
     namespace = "mx.antojolisto.negocio"
     compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures {
+        resValues = true
+    }
     defaultConfig {
         applicationId "mx.antojolisto.negocio"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode
         versionName appVersion
+        if (firebaseFile.exists()) {
+            // Con estos nombres los busca Firebase al abrir la app.
+            resValue 'string', 'google_app_id', firebase.appId
+            resValue 'string', 'google_api_key', firebase.apiKey
+            resValue 'string', 'gcm_defaultSenderId', firebase.senderId
+            resValue 'string', 'project_id', firebase.projectId
+        }
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -54,6 +73,7 @@ dependencies {
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "com.google.firebase:firebase-messaging:$firebaseMessagingVersion"
     implementation project(':capacitor-android')
 }
 

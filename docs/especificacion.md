@@ -478,7 +478,13 @@ Lo que alguien ordena desde la app es una **solicitud**, no un pedido. Vive apar
 - Rechazar pide motivo de botón: "No contestaste el teléfono", "Hay mucha gente", "Se acabó algo", "Ya vamos a cerrar" u "Otro". El cliente lo lee. Si era broma, ahí mismo se le deja de recibir.
 - Se contesta en Mostrador y con internet: sin él, el cliente no se enteraría.
 - **El aviso sale y suena en toda la tableta de Mostrador**, no solo al vender: en Inicio, en Administrar y en "¿Quién eres?". Va al pie de la página sin tapar nada, y se contesta ahí mismo sin perder lo que se estaba haciendo. Con la tableta en reposo dice "Pidieron por la app", sin nombre ni teléfono, y hay que entrar para contestar.
-- **Con la caja abierta la pantalla no se apaga sola** mientras la app esté a la vista. Si alguien la apaga o se va a otra app, la tableta deja de dar señal y al minuto los clientes ya no pueden ordenar.
+- **Con la caja abierta la pantalla no se apaga sola** mientras la app esté a la vista.
+- **Con la pantalla apagada, en otra aplicación o con la app cerrada, la tableta suena igual** (solo la app instalada, con Firebase Cloud Messaging). Se porta como una llamada: prende la pantalla, repite el timbre hasta que alguien contesta o se acaban los 5 minutos, y el letrero se queda arriba aunque estén en otra aplicación. Al tocarlo se abre ese pedido. Si el pedido llegó con la app a la vista y dejan de verla sin contestar, el timbre sigue en la tableta. Si nadie había entrado, primero pide el PIN. Cuando otro equipo contesta o el cliente se arrepiente, se calla.
+- **Por Google solo pasa que hay un pedido**, el número interno y cuántos segundos quedan. Nunca el nombre, el teléfono, los productos, el dinero ni la tienda. El aviso tampoco los enseña, porque se ve con la pantalla bloqueada.
+- **La tienda sigue recibiendo pedidos con la tableta dormida** si tiene sus avisos encendidos y ya se usó en este día de venta. Si uno se vence sin que nadie conteste, deja de recibir hasta que alguien abra la app, y la tableta lo dice: "Se quedó un pedido sin contestar". Así una tableta sin pila o sin internet solo le falla a un cliente. "Pedir algo más" sí necesita a alguien viendo el mostrador, porque se agrega sin preguntar.
+- **Se encienden solos** al vincular el Mostrador. Desde Android 13 hay que permitirlo: si la tienda recibe pedidos por la app y no está permitido, Mostrador lo dice con "Activar avisos". En "Pantallas" se ve cuáles avisan apagadas.
+- **Cada aviso lleva el equipo al que va.** Una tableta que cambió de tienda no hace caso de lo que le manden a la anterior, y al desvincularla su dirección se borra también en Google.
+- En un navegador no se puede: ahí avisa mientras la página esté abierta, y al minuto sin señal los clientes ya no pueden ordenar.
 - **Un pedido a la vez** por celular, por teléfono y por tienda, contando el que está por contestar y el que falta de entregar.
 - **Quien no llega o hace bromas:** al cancelar o rechazar un pedido de la app se puede marcar que ya no se le reciban. Vale para su celular y para su teléfono: cambiar de navegador, borrar sus datos o usar otro celular con el mismo número no lo quita. El dueño ve a los bloqueados en Ajustes y los desbloquea. En el mostrador se les atiende igual.
 - **El teléfono se borra con el corte de caja**, o a los dos días si la tienda no lo ha hecho. Solo lo ve Mostrador: nunca Cocina, la tele ni la página del pedido. Queda una huella por negocio, que no se puede leer ni comparar entre tiendas, para reconocer a quien ya vino. El bloqueo guarda esa huella y el nombre hasta un año.
@@ -883,7 +889,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `user_session` | `user_id`, `staff_member_id`, `device_id`, `method` (contraseña o PIN), `token_hash`, `expires_at`, `revoked_at` |
 | `pin_attempt` | `staff_member_id`, `device_id`, `failed_attempts`, `locked_until` |
 | `password_reset` | `user_id`, `token_hash`, `expires_at`, `used_at`. Sin `business_id`. |
-| `device` | `name`, `role`, `letter`, `token_hash`, `last_seen_at`, `revoked_at` |
+| `device` | `name`, `role`, `letter`, `token_hash`, `last_seen_at`, `revoked_at`, `alert_token` (solo un mostrador con sus avisos encendidos) |
 | `pairing_request` | `code_hash`, `secret_hash`, `expires_at`, `approved_at`, `claimed_at`, `device_id`. Su `business_id` es nulo hasta que se aprueba. |
 
 ### Menú
@@ -1493,6 +1499,15 @@ Secciones: 4.6, 5 (pide y recoge), 9 y 14.
 - El lector es el del equipo (`BarcodeDetector`), que en Android es el más rápido. Donde no existe o falla, como en iPhone, entra uno propio (`jsqr`) que se baja solo al usarlo.
 - **Lista cuando:** se escanea la pantalla de un celular y se abre su pedido, también sin internet; uno ya entregado dice quién y a qué hora; el de otra tienda no enseña nada; la cámara queda apagada al terminar; y una tableta sin cámara o sin permiso sigue entregando por número.
 
+### Fase 16. Avisar con la tableta apagada
+
+Secciones: 5 (pide y recoge) y 14.
+
+- La app instalada registra a dónde llamarle y suena aunque no se vea. En un navegador todo sigue igual.
+- El servidor llama a los mostradores al llegar un pedido, los calla al contestarse y avisa si se quedó uno sin contestar.
+- Una tableta dormida cuenta para recibir pedidos solo mientras responda.
+- **Lista cuando:** en una tableta real, con la pantalla apagada y después con la app cerrada, un pedido la hace sonar en segundos; al tocarlo se abre; al contestarlo en otro equipo se calla; y ninguna tienda hace sonar a otra.
+
 ### Fase 12. Salida con el primer negocio
 **Primero, simulación en local.** Robots que usan la app en Chrome como la usaría gente sin experiencia: varias personas por tienda y al menos 5 tiendas vendiendo a la vez durante 6 horas, con cortes de internet y reinicios del servidor. Un contador aparte revisa que el dinero cuadre y que nada se mezcle entre tiendas. Después de publicar se hace otra ronda en la página real.
 
@@ -1535,6 +1550,7 @@ Auth__TokenPepper                 secreto para las huellas de credenciales
 Auth__SigningKey                  firma de sesiones
 Secrets__EncryptionKey            cifra las llaves de avisos de cada negocio
 Push__ContactUrl                  dirección de contacto que exige Web Push
+Firebase__ServiceAccount          opcional: el archivo completo de la cuenta de servicio, para avisar con la tableta apagada
 R2__Endpoint                      https://(cuenta).r2.cloudflarestorage.com
 R2__AccessKeyId
 R2__SecretAccessKey
@@ -1596,7 +1612,7 @@ Ninguno detiene las Fases 0 a 3. Cada uno ya tiene un valor inicial.
 | ¿Quien cobra ve la diferencia del corte? | Sí, configurable |
 | ¿Se muestran nombres en la tele? | Nombre y número, configurable |
 | ¿Quién compra las tabletas y el Google TV? | El negocio |
-| ¿Cómo avisa un pedido de la app con la tableta apagada? | Por definir. Propuesta: Firebase Cloud Messaging, sin costo, en la app instalada. La tienda seguiría recibiendo pedidos con la tableta dormida |
+| ¿Cómo avisa un pedido de la app con la tableta apagada? | Con Firebase Cloud Messaging, sin costo, en la app instalada. La tienda sigue recibiendo pedidos con la tableta dormida |
 | ¿Se construye "pide y recoge"? | Sí, es la Fase 14. Se prueba en staging y no se abre al público hasta la revisión legal y fiscal |
 
 ---

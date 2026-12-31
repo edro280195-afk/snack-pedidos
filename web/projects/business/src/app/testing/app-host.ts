@@ -7,7 +7,9 @@ import { apiInterceptor } from '../api/api.interceptor';
 import { Me } from '../api/types';
 import { API_URL } from '../api-base-url';
 import { routes } from '../app.routes';
+import { OrderAlerts } from '../counter/pickups/order-alerts';
 import { CUSTOMER_PAGE_URL } from '../customer-url';
+import { ALERTS_PLUGIN, AlertsPlugin, InstalledAlerts } from '../native/installed-alerts';
 import { TabletVault } from '../native/tablet-vault';
 import { SafeStore } from '../session/safe-store';
 import { Session } from '../session/session';
@@ -26,6 +28,8 @@ export const API = 'https://api.ejemplo.test';
 export interface Tablet {
   readonly safe: MemorySafe;
   readonly databases: NodeDatabases;
+  /** Los avisos con la pantalla apagada. */
+  readonly alerts?: AlertsPlugin;
   /** Se abre sin internet. */
   readonly offline?: boolean;
 }
@@ -66,6 +70,12 @@ export class AppHost {
           : [
               { provide: SafeStore, useValue: tablet.safe },
               { provide: ShopVault, useValue: new TabletVault(tablet.databases.open) },
+            ]),
+        ...(tablet?.alerts === undefined
+          ? []
+          : [
+              { provide: ALERTS_PLUGIN, useValue: tablet.alerts },
+              { provide: OrderAlerts, useClass: InstalledAlerts },
             ]),
         {
           provide: LiveChanges,

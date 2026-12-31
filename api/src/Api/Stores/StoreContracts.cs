@@ -33,7 +33,7 @@ public sealed record StoreCard(
 public sealed record StoreHighlight(string Name, Guid? PhotoId, string? PhotoColor, string ArtKey);
 
 /// <summary>La página de una tienda, con su menú. Trae solo lo que hay ahora.</summary>
-/// <param name="Receiving">Puede recibir un pedido en este momento: está en horario y hay alguien viendo el mostrador.</param>
+/// <param name="Receiving">Puede recibir un pedido en este momento: está en horario y hay alguien viendo el mostrador, o se le puede llamar.</param>
 public sealed record StorePage(StoreCard Store, string? Phone, bool Receiving, CatalogView Menu);
 
 /// <summary>El alrededor de una persona: donde está o la dirección que escribió. Nunca se busca en todo el país.</summary>

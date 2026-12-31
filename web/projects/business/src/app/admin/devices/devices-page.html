@@ -17,6 +17,9 @@
             @if (row.device.isThisDevice) {
               <span class="tag">Esta pantalla</span>
             }
+            @if (row.device.alerts) {
+              <span class="soft">Avisa de los pedidos de la app aunque esté apagada</span>
+            }
           </span>
           <al-icon name="edit" [size]="22" />
         </button>

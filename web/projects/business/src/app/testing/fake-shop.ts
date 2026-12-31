@@ -71,6 +71,11 @@ export class FakeShop {
   /** Lo que se contó y lo que se contestó. */
   readonly stockCalls: { readonly path: string; readonly body: unknown }[] = [];
 
+  /** A dónde llamar a esta tableta con la pantalla apagada. Nulo: Android ya no la deja avisar. */
+  readonly alertCalls: (string | null)[] = [];
+  /** Recibe pedidos por la app. */
+  takesPickups = true;
+
   /** De quién es la sesión que el servidor tiene abierta en esta pantalla. */
   signedIn: string | null = null;
 
@@ -243,6 +248,11 @@ export class FakeShop {
       case '/api/device/connectivity':
         this.outages.push(...(body as { events: FakeShop['outages'] }).events);
         return null;
+      case '/api/device/alerts': {
+        const token = (body as { token: string } | null)?.token ?? null;
+        this.alertCalls.push(token);
+        return token === null ? { wanted: this.takesPickups } : { on: true };
+      }
       case '/api/device/attendance':
         return this.markAttendance(body as AttendanceCall, serverTime);
       case '/api/auth/confirm':

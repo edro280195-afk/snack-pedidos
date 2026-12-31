@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Customers;
+using SnackPedidos.Api.Devices;
 using SnackPedidos.Api.Supplies;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Platform;
@@ -23,6 +24,7 @@ public sealed class CommandProcessor(
     OrderPageUpdates pages,
     NoticeSender notices,
     PickupWatch pickups,
+    CounterCalls calls,
     PlanTerms terms,
     TimeProvider clock,
     ILogger<CommandProcessor> logger)
@@ -92,6 +94,7 @@ public sealed class CommandProcessor(
         if (outcome.AnsweredPickups.Count > 0)
         {
             pickups.TellAnswers(access.BusinessId);
+            calls.Hush(access.BusinessId, [.. outcome.AnsweredPickups]);
         }
 
         return result;

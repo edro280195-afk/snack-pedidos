@@ -12,7 +12,7 @@ internal static class PickupGate
 {
     /// <summary>
     /// Pide lo mismo que promete su página: que la tienda se vea, que reciba pedidos, que esté en horario y que haya
-    /// alguien viendo el mostrador. Sin eso, el cliente esperaría una respuesta que nadie va a dar.
+    /// alguien viendo el mostrador o que se pueda despertar. Sin eso, el cliente esperaría una respuesta que nadie va a dar.
     /// </summary>
     /// <returns>Nulo si puede, o el motivo por el que no.</returns>
     public static async Task<Rejection?> FindProblemAsync(
@@ -28,7 +28,7 @@ internal static class PickupGate
         var isOpen = upcoming.Count == 0 || upcoming[0].OpensAt <= now;
         return isOpen
             && await db.Set<SalesDay>().AnyAsync(day => day.ClosedAt == null && !day.IsPractice, cancellationToken)
-            && await CustomerMenu.IsCounterThereAsync(db, now, cancellationToken)
+            && await CustomerMenu.CanCounterAnswerAsync(db, now, cancellationToken)
                 ? null
                 : Rejections.PickupsAway;
     }

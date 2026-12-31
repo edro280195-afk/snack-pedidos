@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231072604_Pickups";
+    public override string LastMigrationId => "20261231185555_CounterAlerts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -873,6 +873,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<string>("AlertToken")
+                    .HasColumnType("text")
+                    .HasColumnName("alert_token");
+
                 b.Property<Guid>("BusinessId")
                     .HasColumnType("uuid")
                     .HasColumnName("business_id");
@@ -925,6 +929,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("device", t =>
                     {
+                        t.HasCheckConstraint("ck_device_alert_token_counter", "alert_token IS NULL OR (role = 'counter' AND revoked_at IS NULL)");
+
                         t.HasCheckConstraint("ck_device_letter_counter", "(role = 'counter') = (letter IS NOT NULL)");
 
                         t.HasCheckConstraint("ck_device_role", "role IN ('counter', 'kitchen', 'tv', 'admin')");

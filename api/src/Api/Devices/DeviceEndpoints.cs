@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SnackPedidos.Api.Access;
 using SnackPedidos.Api.Configuration;
@@ -17,13 +18,27 @@ public sealed record PairingStarted(Guid Id, string Code, string Secret, DateTim
 
 public sealed record PairingClaimed(bool Linked);
 
-public static class DeviceEndpoints
+/// <param name="Token">El que Firebase le dio a la app en esa tableta.</param>
+public sealed record AlertsRequest(string Token);
+
+/// <param name="On">Falso si este servidor no puede despertar tabletas: la app sigue avisando mientras esté abierta.</param>
+public sealed record AlertsAnswer(bool On);
+
+/// <param name="Wanted">La tienda recibe pedidos por la app y aquí nadie se va a enterar con la pantalla apagada: hay que decirlo.</param>
+public sealed record AlertsOffAnswer(bool Wanted);
+
+public static partial class DeviceEndpoints
 {
+    [GeneratedRegex("^[A-Za-z0-9_:-]{20,1024}$")]
+    private static partial Regex AlertToken { get; }
+
     public static void MapDevices(this IEndpointRouteBuilder routes)
     {
         var device = routes.MapGroup("/api/device");
         device.MapPost("/link", LinkAsync).RequirePermission(Permission.ManageBusiness);
         device.MapGet("/people", PeopleAsync).RequireDevice();
+        device.MapPut("/alerts", TurnAlertsOnAsync).RequireDevice();
+        device.MapDelete("/alerts", TurnAlertsOffAsync).RequireDevice();
         device.MapPost("/pairing", StartPairingAsync).AllowAnonymous().RequireRateLimiting(RateLimits.PairingStart);
         device.MapPost("/pairing/{id:guid}/claim", ClaimPairingAsync).AllowAnonymous().RequireRateLimiting(RateLimits.PairingClaim);
     }
@@ -88,6 +103,26 @@ public static class DeviceEndpoints
                 .ToListAsync(token),
             cancellationToken);
         return Results.Ok(people);
+    }
+
+    private static async Task<IResult> TurnAlertsOnAsync(
+        AlertsRequest request, CurrentAccess access, DeviceService devices, CounterCalls calls, CancellationToken cancellationToken)
+    {
+        if (!AlertToken.IsMatch(request.Token))
+        {
+            return Problems.Invalid("No se entendió el registro");
+        }
+
+        return Results.Ok(new AlertsAnswer(
+            calls.IsOn && await devices.SetAlertsAsync(access.RequiredDevice.Id, request.Token, cancellationToken)));
+    }
+
+    private static async Task<AlertsOffAnswer> TurnAlertsOffAsync(
+        CurrentAccess access, DeviceService devices, CounterCalls calls, AppDbContext db, CancellationToken cancellationToken)
+    {
+        var isCounter = await devices.SetAlertsAsync(access.RequiredDevice.Id, null, cancellationToken);
+        return new AlertsOffAnswer(isCounter && calls.IsOn && await db.InTransactionAsync(
+            token => db.Set<Storefront>().AnyAsync(front => front.Listed && front.TakesOrders, token), cancellationToken));
     }
 
     private static async Task<IResult> StartPairingAsync(PairingService pairing, CancellationToken cancellationToken) =>

@@ -16,6 +16,7 @@ public sealed record ApiSettings(
     AccessKeys Keys,
     PhotoStorageSettings Photos,
     PushSettings Push,
+    TabletPushSettings? TabletPush,
     PlanTerms Plan,
     Uri PlaceSearch,
     string? ClientIpHeader)
@@ -57,6 +58,7 @@ public sealed record ApiSettings(
 
         var keys = AccessKeys.Read(name => configuration[name], problems);
         var photos = PhotoStorageSettings.Read(configuration, problems);
+        var tabletPush = TabletPushSettings.Read(configuration, problems);
         var plan = PlanSettings.Read(configuration, problems);
         var clientIpHeader = configuration["App:ClientIpHeader"] is { Length: > 0 } header ? header : null;
 
@@ -74,7 +76,7 @@ public sealed record ApiSettings(
         }
 
         return problems.Count == 0
-            ? new ApiSettings(connection!, origins, customerUrl!, keys!, photos!, new PushSettings(contactUrl!), plan, placeSearch, clientIpHeader)
+            ? new ApiSettings(connection!, origins, customerUrl!, keys!, photos!, new PushSettings(contactUrl!), tabletPush, plan, placeSearch, clientIpHeader)
             : throw new InvalidOperationException(
                 "La API no puede arrancar:" + Environment.NewLine + string.Join(Environment.NewLine, problems.Select(problem => $"- {problem}")));
     }

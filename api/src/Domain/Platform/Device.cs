@@ -16,4 +16,9 @@ public sealed class Device : BusinessEntity
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastSeenAt { get; set; }
     public DateTimeOffset? RevokedAt { get; set; }
+
+    /// <summary>
+    /// Solo en un mostrador con la app instalada y sus avisos encendidos. Con esto se le llama aunque esté dormido.
+    /// </summary>
+    public string? AlertToken { get; set; }
 }

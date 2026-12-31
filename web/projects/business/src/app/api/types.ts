@@ -102,6 +102,8 @@ export interface DeviceListItem {
   readonly role: DeviceRole;
   readonly lastSeenAt: string | null;
   readonly isThisDevice: boolean;
+  /** Avisa de los pedidos de la app aunque tenga la pantalla apagada. */
+  readonly alerts: boolean;
 }
 
 export interface BusinessSettings {
