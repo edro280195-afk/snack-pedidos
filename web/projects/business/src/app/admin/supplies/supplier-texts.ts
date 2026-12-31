@@ -26,10 +26,12 @@ export function describeVisits({ kind, visitDays }: AdminSupplier): string {
 export const todayText = ({ kind }: AdminSupplier): string =>
   kind === 'store' ? 'Hoy te toca ir' : 'Hoy viene';
 
-/** Busca la tienda en el mapa del teléfono. Nulo si no han escrito dónde queda. */
-export const mapLink = ({ name, address }: AdminSupplier): string | null =>
-  address &&
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${address}`)}`;
+/** Cómo llegar a la tienda. Con el pin, justo a la puerta; si no, se busca por su nombre. Nulo si no se sabe dónde queda. */
+export const mapLink = ({ name, address, latitude, longitude }: AdminSupplier): string | null =>
+  latitude !== null && longitude !== null
+    ? `https://www.google.com/maps/dir/?api=1&destination=${String(latitude)},${String(longitude)}`
+    : address &&
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${address}`)}`;
 
 /** Abre el WhatsApp de quien toca, con el mensaje escrito. Un número de 10 dígitos es de México. */
 export function whatsappLink(phone: string, message: string): string {

@@ -8,11 +8,13 @@ import {
   output,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Help, SupplierKind, WEEK } from 'shared';
+import { Help, MapPoint, SupplierKind, WEEK } from 'shared';
 import { AdminSupplier } from '../../api/types';
 import { Action } from '../../ui/action';
 import { Notices } from '../../ui/notices';
 import { ProblemNote } from '../../ui/problem-note';
+import { Placed } from '../place/place.types';
+import { PlaceFinder } from '../place/place-finder';
 import { SupplierPaymentsList } from './supplier-payments';
 import { SuppliesStore } from './supplies-store';
 
@@ -27,6 +29,9 @@ const KINDS: readonly {
 
 /** Las de siempre se ponen de un toque. Las demás se escriben. */
 const COMMON_STORES = ['City Club', 'Sam’s Club', 'Costco', 'Central de abastos', 'Mercado'];
+
+const MAX_NAME = 40;
+const MAX_ADDRESS = 160;
 
 /** Cada pregunta, dicha según si vienen o si hay que ir. */
 const TEXTS = {
@@ -48,7 +53,7 @@ const TEXTS = {
 
 @Component({
   selector: 'app-supplier-form',
-  imports: [FormsModule, Help, ProblemNote, SupplierPaymentsList],
+  imports: [FormsModule, Help, PlaceFinder, ProblemNote, SupplierPaymentsList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../admin-page.css', '../../supplies/chips.css'],
   styles: `
@@ -138,12 +143,20 @@ const TEXTS = {
         }
       </div>
       @if (kind() === 'store') {
+        <app-place-finder
+          ask="¿Dónde queda?"
+          help="Busca la sucursal por su nombre y ciudad, o la dirección. Con el pin, tu lista de compras te lleva justo a la puerta."
+          example="City Club Reynosa"
+          pinHeading="Deja el pin en la entrada"
+          [point]="point()"
+          (placed)="place($event)"
+        />
         <div class="field">
           <div class="ask">
-            <label for="supplier-address">¿Dónde queda?</label>
+            <label for="supplier-address">Dirección</label>
             <al-help
-              about="Dónde queda"
-              text="La sucursal o la dirección. Con eso la abres en el mapa desde tu lista de compras."
+              about="Dirección"
+              text="Se llena sola al buscar. Puedes corregirla o escribirla tú, por ejemplo con el pasillo del mercado."
             />
           </div>
           <input
@@ -151,7 +164,7 @@ const TEXTS = {
             id="supplier-address"
             name="address"
             autocomplete="off"
-            maxlength="120"
+            maxlength="160"
             placeholder="Opcional"
             [(ngModel)]="address"
           />
@@ -291,6 +304,12 @@ export class SupplierForm {
   protected readonly name = linkedSignal(() => this.supplier()?.name ?? '');
   protected readonly address = linkedSignal(() => this.supplier()?.address ?? '');
   protected readonly note = linkedSignal(() => this.supplier()?.note ?? '');
+  protected readonly point = linkedSignal((): MapPoint | null => {
+    const known = this.supplier();
+    return known === null || known.latitude === null || known.longitude === null
+      ? null
+      : { latitude: known.latitude, longitude: known.longitude };
+  });
 
   /** Solo al agregar una tienda y mientras no tenga nombre. Las que ya se guardaron no se repiten. */
   protected readonly suggestions = computed(() => {
@@ -306,6 +325,23 @@ export class SupplierForm {
     () => this.supplier()?.supplies.map((item) => item.supplyId) ?? [],
   );
 
+  /** Al buscar una sucursal se llena su dirección y, si no tenía, su nombre. */
+  protected place({ point, place, searched }: Placed): void {
+    this.point.set(point);
+    if (place !== null && (searched || !this.address().trim())) {
+      const where = [place.address || place.title, place.city];
+      this.address.set(
+        [...new Set(where)]
+          .filter((part) => part)
+          .join(', ')
+          .slice(0, MAX_ADDRESS),
+      );
+      if (searched && place.kind === 'spot' && !this.name().trim()) {
+        this.name.set(place.title.slice(0, MAX_NAME));
+      }
+    }
+  }
+
   protected toggleDay(day: number): void {
     this.days.update((days) => toggle(days, day));
   }
@@ -316,11 +352,15 @@ export class SupplierForm {
 
   protected async save(active: boolean): Promise<void> {
     const kind = this.kind();
+    const address = (kind === 'store' && this.address().trim()) || null;
+    const point = address === null ? null : this.point();
     const saved = await this.action.run(() =>
       this.store.saveSupplier(this.supplier(), {
         name: this.name().trim(),
         kind,
-        address: (kind === 'store' && this.address().trim()) || null,
+        address,
+        latitude: point?.latitude ?? null,
+        longitude: point?.longitude ?? null,
         note: this.note().trim() || null,
         contactName: (kind === 'visits' && this.contact().trim()) || null,
         phone: this.phone().trim() || null,

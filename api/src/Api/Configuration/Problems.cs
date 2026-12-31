@@ -17,6 +17,9 @@ public static class Problems
 
     public static IResult TooManyAttempts(string message) => Create(StatusCodes.Status429TooManyRequests, "too_many_attempts", message);
 
+    /// <summary>Falló un servicio de fuera. Lo demás sigue funcionando.</summary>
+    public static IResult Unavailable(string message) => Create(StatusCodes.Status503ServiceUnavailable, "unavailable", message);
+
     private static IResult Create(int status, string code, string message) =>
         Results.Problem(title: message, statusCode: status, extensions: new Dictionary<string, object?> { [CodeKey] = code });
 }

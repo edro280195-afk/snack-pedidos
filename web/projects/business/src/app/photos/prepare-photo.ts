@@ -5,6 +5,10 @@ const MIN_SIDE = 600;
 const MAX_SIDE = 1200;
 /** Un logo casi siempre llega chico: el de una red social mide 200. En la tele se ve de 120. */
 const MIN_LOGO_SIDE = 160;
+/** La portada va a lo ancho. Debajo de esta medida la API la rechaza y en una computadora se vería borrosa. */
+const MIN_COVER_WIDTH = 1080;
+const MAX_COVER_WIDTH = 1600;
+const COVER_SHAPE = 16 / 9;
 const MAX_READY = 400 * 1024;
 const SAMPLE_SIDE = 400;
 const QUALITIES = [0.82, 0.7, 0.55, 0.4] as const;
@@ -29,7 +33,7 @@ export async function preparePhoto(original: File): Promise<PreparedPhoto> {
       throw new PhotoProblem('La foto es muy chica. Toma otra.');
     }
 
-    const canvas = crop(picture, side, Math.min(side, MAX_SIDE));
+    const canvas = square(picture, side, Math.min(side, MAX_SIDE));
     return { file: await compress(canvas), warning: review(canvas) };
   } finally {
     picture.close();
@@ -45,7 +49,25 @@ export async function prepareLogo(original: File): Promise<Blob> {
       throw new PhotoProblem('El logo es muy chico. Elige otro.');
     }
 
-    return await compress(crop(picture, side, Math.min(Math.max(side, MIN_SIDE), MAX_SIDE)));
+    return await compress(square(picture, side, Math.min(Math.max(side, MIN_SIDE), MAX_SIDE)));
+  } finally {
+    picture.close();
+  }
+}
+
+/** La franja de en medio, a lo ancho. También sirve una foto tomada con el celular parado. */
+export async function prepareCover(original: File): Promise<Blob> {
+  const picture = await open(original);
+  try {
+    const across = Math.floor(Math.min(picture.width, picture.height * COVER_SHAPE));
+    if (across < MIN_COVER_WIDTH) {
+      throw new PhotoProblem('La foto es muy chica. Toma otra.');
+    }
+
+    const width = Math.min(across, MAX_COVER_WIDTH);
+    return await compress(
+      crop(picture, [across, across / COVER_SHAPE], [width, Math.round(width / COVER_SHAPE)]),
+    );
   } finally {
     picture.close();
   }
@@ -64,14 +86,18 @@ async function open(original: File): Promise<ImageBitmap> {
 }
 
 /** Un cuadro del centro. Si es más grande que la imagen, lo que sobra queda en blanco. */
-function crop(
+const square = (
   picture: ImageBitmap | HTMLCanvasElement,
   side: number,
   size: number,
-): HTMLCanvasElement {
+): HTMLCanvasElement => crop(picture, [side, side], [size, size]);
+
+type Size = readonly [width: number, height: number];
+
+/** Un pedazo del centro, llevado a la medida que se pide. */
+function crop(picture: ImageBitmap | HTMLCanvasElement, from: Size, to: Size): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  [canvas.width, canvas.height] = to;
   const brush = canvas.getContext('2d');
   if (!brush) {
     throw new PhotoProblem('Este equipo no puede preparar fotos. Usa otro.');
@@ -79,24 +105,22 @@ function crop(
 
   // Una imagen transparente se vería negra en JPG.
   brush.fillStyle = '#fff';
-  brush.fillRect(0, 0, size, size);
+  brush.fillRect(0, 0, ...to);
   brush.imageSmoothingQuality = 'high';
   brush.drawImage(
     picture,
-    (picture.width - side) / 2,
-    (picture.height - side) / 2,
-    side,
-    side,
+    (picture.width - from[0]) / 2,
+    (picture.height - from[1]) / 2,
+    ...from,
     0,
     0,
-    size,
-    size,
+    ...to,
   );
   return canvas;
 }
 
 function review(canvas: HTMLCanvasElement): PhotoWarning | null {
-  const sample = crop(canvas, canvas.width, SAMPLE_SIDE);
+  const sample = square(canvas, canvas.width, SAMPLE_SIDE);
   const pixels = sample.getContext('2d')?.getImageData(0, 0, SAMPLE_SIDE, SAMPLE_SIDE).data;
   return pixels ? reviewPixels(pixels, SAMPLE_SIDE) : null;
 }

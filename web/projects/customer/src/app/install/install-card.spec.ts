@@ -2,8 +2,8 @@ import { Phone } from '../notices/phone';
 import { CustomerHost } from '../testing/customer-host';
 
 const URL = '/elotes-luna/p/enlace-12';
-const ANDROID: Phone = { way: 'ready', isApple: false, delaysNotices: true };
-const IPHONE: Phone = { way: 'needs-home', isApple: true, delaysNotices: false };
+const ANDROID: Phone = { way: 'ready', isApple: false, isAndroid: true };
+const IPHONE: Phone = { way: 'needs-home', isApple: true, isAndroid: false };
 
 /** Lo que manda Chrome cuando la página ya se puede guardar. */
 function offerInstall(): ReturnType<typeof vi.fn> {
@@ -15,7 +15,7 @@ function offerInstall(): ReturnType<typeof vi.fn> {
 const manifest = (): string | undefined =>
   document.head.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.href;
 
-describe('Guardar la tienda en el celular', () => {
+describe('Guardar Antojo Listo en el celular', () => {
   beforeEach(() => {
     localStorage.clear();
     document.head.querySelector('link[rel="manifest"]')?.remove();
@@ -28,29 +28,15 @@ describe('Guardar la tienda en el celular', () => {
 
   it('en Android sale cuando Chrome lo permite, y abre su ventana', async () => {
     const host = await CustomerHost.open(URL, undefined, () => ANDROID);
-    expect(manifest()).toBe(
-      'https://api.ejemplo.test/api/public/elotes-luna/manifest?order=enlace-12',
-    );
+    expect(manifest()).toBeUndefined(); // Le basta el fijo, que ya viene en la página.
     expect(host.text).not.toContain('en tu celular');
 
     const prompt = offerInstall();
     await host.settle();
-    expect(host.text).toContain('Guarda Elotes Luna en tu celular');
+    expect(host.text).toContain('Guarda Antojo Listo en tu celular');
     await host.tap('Guardar');
     expect(prompt).toHaveBeenCalledOnce();
-    expect(host.text).not.toContain('Guarda Elotes Luna en tu celular');
-  });
-
-  it('el manifiesto entra a la página ya completo, o Chrome no lo toma en cuenta', async () => {
-    const added: (string | null)[] = [];
-    const append = vi.spyOn(document.head, 'append').mockImplementation((...nodes) => {
-      added.push(...nodes.map((node) => (node as Element).getAttribute('href')));
-    });
-    await CustomerHost.open(URL, undefined, () => ANDROID);
-    append.mockRestore();
-    expect(added).toContain(
-      'https://api.ejemplo.test/api/public/elotes-luna/manifest?order=enlace-12',
-    );
+    expect(host.text).not.toContain('Guarda Antojo Listo en tu celular');
   });
 
   it('en iPhone enseña los pasos y hasta entonces gasta el código', async () => {
@@ -66,15 +52,29 @@ describe('Guardar la tienda en el celular', () => {
     expect(manifest()).toContain('/elotes-luna/manifest?order=enlace-12');
   });
 
-  it('"Ahora no" se respeta en esa tienda y no en las demás', async () => {
+  it('"Ahora no" se respeta en todas las tiendas y en la portada', async () => {
     const host = await CustomerHost.open(URL, undefined, () => IPHONE);
     await host.tap('Ahora no');
-    expect(host.text).not.toContain('Guarda Elotes Luna');
+    expect(host.text).not.toContain('Guarda Antojo Listo');
 
     await host.visit(URL);
-    expect(host.text).not.toContain('Guarda Elotes Luna');
+    expect(host.text).not.toContain('Guarda Antojo Listo');
     await host.visit('/papas-sol/p/enlace-40');
-    expect(host.text).toContain('en tu celular');
+    expect(host.text).not.toContain('en tu celular');
+    await host.visit('/');
+    expect(host.text).not.toContain('en tu celular');
+  });
+
+  it('también se ofrece en la portada, con el icono fijo', async () => {
+    localStorage.setItem(
+      'zona',
+      JSON.stringify({ name: 'Centro', latitude: 25.67, longitude: -100.31 }),
+    );
+    const host = await CustomerHost.open('/', undefined, () => IPHONE);
+    await host.tap('Guardar');
+    expect(host.text).toContain('2. Elige Agregar a inicio');
+    expect(host.callsTo('POST', '/install')).toEqual([]);
+    expect(manifest()).toBeUndefined();
   });
 
   it('dentro de Instagram no se ofrece, porque ahí no se puede', async () => {

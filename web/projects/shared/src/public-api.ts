@@ -23,6 +23,11 @@ export { openingText } from './lib/format/opening-text';
 export type { Opening } from './lib/format/opening-text';
 export { Icon } from './lib/icon/icon';
 export type { IconName } from './lib/icon/icons';
+export { MapCanvas } from './lib/map/map';
+export { mapUrl, readMapPoint, round } from './lib/map/map-point';
+export type { MapPoint } from './lib/map/map-point';
+export { OPEN_MAP } from './lib/map/open-map';
+export type { LiveMap, MapArea, MapPin, MapSetup, MapView } from './lib/map/open-map';
 export { groupsOf, priceOf } from './lib/menu/menu';
 export {
   defaultChoice,

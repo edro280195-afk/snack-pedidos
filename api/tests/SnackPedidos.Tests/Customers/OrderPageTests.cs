@@ -119,7 +119,7 @@ public sealed class OrderPageTests(ApiHost api) : IClassFixture<ApiHost>
     }
 
     [Fact]
-    public async Task El_icono_de_inicio_lleva_el_nombre_y_la_direccion_de_su_tienda()
+    public async Task El_icono_de_inicio_es_Antojo_Listo_y_recuerda_desde_que_pedido_se_guardo()
     {
         using var store = await TestStore.CreateAsync(api, name: "Elotes Luna");
         var token = await store.TokenOfAsync((await store.SellAsync()).OrderId);
@@ -128,11 +128,11 @@ public sealed class OrderPageTests(ApiHost api) : IClassFixture<ApiHost>
         using var response = await phone.Http.GetAsync($"/api/public/{store.Shop.Slug}/manifest?order={token}&code=abc", Token);
         Assert.Equal("application/manifest+json", response.Content.Headers.ContentType!.MediaType);
         var manifest = (await response.Content.ReadFromJsonAsync<JsonObject>(Token))!;
-        var home = $"{ApiHost.CustomerOrigin}/{store.Shop.Slug}/";
-        Assert.Equal("Elotes Luna", manifest["short_name"]!.GetValue<string>());
+        const string home = ApiHost.CustomerOrigin + "/";
+        Assert.Equal("Antojo Listo", manifest["short_name"]!.GetValue<string>());
         Assert.Equal(home, manifest["scope"]!.GetValue<string>());
         Assert.Equal(home, manifest["id"]!.GetValue<string>());
-        Assert.Equal($"{home}?pedido={token}&enlace=abc", manifest["start_url"]!.GetValue<string>());
+        Assert.Equal($"{home}?tienda={store.Shop.Slug}&pedido={token}&enlace=abc", manifest["start_url"]!.GetValue<string>());
         Assert.Equal("standalone", manifest["display"]!.GetValue<string>());
     }
 

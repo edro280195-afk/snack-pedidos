@@ -47,6 +47,29 @@ public sealed class PhotoTests(PhotoHost photos) : IClassFixture<PhotoHost>
         }
     }
 
+    [Theory]
+    [InlineData(1600, 900, true)]
+    [InlineData(1600, 1000, true)]
+    [InlineData(1200, 900, false)]
+    public async Task Una_foto_acostada_tambien_queda_a_lo_ancho_para_la_portada(int width, int height, bool wide)
+    {
+        var shop = await photos.Api.CreateShopAsync();
+        using var owner = await photos.Api.SignInAsync(shop);
+        var id = await UploadAsync(owner, Draw(width, height));
+        await ApiHost.ReadAsync<PhotoResponse>(CompleteAsync(owner, id));
+
+        foreach (var (across, tall) in new[] { (640, 360), (1280, 720) })
+        {
+            using var response = await Internet.GetAsync(Published(shop, id, $"wide-{across}"), Token);
+            Assert.Equal(wide, response.IsSuccessStatusCode);
+            if (wide)
+            {
+                using var image = SKBitmap.Decode(await response.Content.ReadAsByteArrayAsync(Token));
+                Assert.Equal((across, tall), (image.Width, image.Height));
+            }
+        }
+    }
+
     [Fact]
     public async Task Repetir_el_final_de_una_foto_regresa_lo_mismo()
     {
@@ -223,7 +246,7 @@ public sealed class PhotoTests(PhotoHost photos) : IClassFixture<PhotoHost>
         return response.StatusCode;
     }
 
-    private Uri Published(TestShop shop, Guid id, int size) =>
+    private Uri Published(TestShop shop, Guid id, object size) =>
         new($"{photos.Settings.PublicBaseUrl}/b/{shop.BusinessId}/{id}-{size}.webp");
 
     /// <summary>Un elote muy sencillo: fondo amarillo con una franja verde.</summary>

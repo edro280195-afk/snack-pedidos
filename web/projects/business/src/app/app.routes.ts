@@ -148,6 +148,13 @@ export const routes: Routes = [
           import('./admin/settings/settings-page').then((file) => file.SettingsPage),
       },
       {
+        path: 'ajustes/aparecer',
+        title: titled('Aparecer en Antojo Listo'),
+        canActivate: [ownerGuard],
+        loadComponent: () =>
+          import('./admin/storefront/storefront-page').then((file) => file.StorefrontPage),
+      },
+      {
         path: 'ajustes/plan',
         title: titled('Tu plan'),
         canActivate: [ownerGuard],

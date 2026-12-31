@@ -44,6 +44,8 @@ const supplier = (
   name,
   kind: 'visits',
   address: null,
+  latitude: null,
+  longitude: null,
   note: null,
   contactName: null,
   phone: null,
@@ -629,6 +631,8 @@ describe('Proveedores', () => {
       name: 'Plásticos Sol',
       kind: 'visits',
       address: null,
+      latitude: null,
+      longitude: null,
       note: null,
       contactName: null,
       phone: null,
@@ -647,7 +651,7 @@ describe('Proveedores', () => {
     expect(app.text).not.toContain('¿Quién te atiende?');
     expect(app.text).toContain('¿Qué días vas?');
     await app.click('City Club');
-    await app.write('¿Dónde queda?', 'Blvd. Hidalgo');
+    await app.write('Dirección', 'Blvd. Hidalgo');
     await app.click('Sáb');
     const note = app.page.querySelector('textarea');
     if (note) {
@@ -661,12 +665,47 @@ describe('Proveedores', () => {
       name: 'City Club',
       kind: 'store',
       address: 'Blvd. Hidalgo',
+      latitude: null,
+      longitude: null,
       note: 'Socio 123',
       contactName: null,
       phone: null,
       visitDays: [6],
       supplyIds: [],
       active: true,
+    });
+  });
+
+  it('al buscar la sucursal se llenan su nombre, su dirección y su pin', async () => {
+    const app = await open('/proveedores');
+    await app.click('Agregar proveedor');
+    app.page.querySelectorAll<HTMLInputElement>('input[name="kind"]')[1].click();
+    await app.settle();
+    await app.write('¿Dónde queda?', 'City Club Reynosa');
+    app.page
+      .querySelector('#place-search')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    await app.answer('GET', '/api/admin/places?text=City%20Club%20Reynosa', [
+      {
+        title: 'City Club',
+        detail: 'Fuente de Diana, Reynosa, Tamaulipas',
+        address: 'Fuente de Diana',
+        city: 'Reynosa',
+        state: 'Tamaulipas',
+        latitude: 26.0501,
+        longitude: -98.3002,
+        kind: 'spot',
+      },
+    ]);
+    await app.click('City Club Fuente de Diana, Reynosa, Tamaulipas');
+    await app.click('Aquí es');
+    await app.click('Guardar');
+
+    expect(await app.answer('POST', '/api/admin/suppliers')).toMatchObject({
+      name: 'City Club',
+      address: 'Fuente de Diana, Reynosa',
+      latitude: 26.0501,
+      longitude: -98.3002,
     });
   });
 
@@ -689,8 +728,12 @@ describe('Proveedores', () => {
     expect(sections[1]).toContain('Socio 123');
   });
 
-  it('sin dirección no hay mapa que abrir', () => {
+  it('sin dirección no hay mapa que abrir, y con el pin lleva a la puerta', () => {
     expect(mapLink(supplier('a', 'A', { kind: 'store' }))).toBeNull();
+    const known = { address: 'Blvd. Hidalgo', latitude: 26.0501, longitude: -98.3002 };
+    expect(new URL(mapLink(supplier('a', 'A', known)) ?? '').searchParams.get('destination')).toBe(
+      '26.0501,-98.3002',
+    );
   });
 
   it('dice los días en orden de la semana', () => {

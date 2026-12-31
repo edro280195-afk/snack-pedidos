@@ -86,7 +86,7 @@ export class OrderPage {
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   protected readonly canStayAwake = 'wakeLock' in navigator;
   protected readonly awake = signal(false);
-  protected readonly delaysNotices = inject(READ_PHONE)().delaysNotices;
+  protected readonly isAndroid = inject(READ_PHONE)().isAndroid;
   protected readonly money = formatMoney;
 
   constructor() {
@@ -116,7 +116,7 @@ export class OrderPage {
       }
 
       last = { token, status: order.status };
-      rememberOrder(untracked(this.business), token);
+      rememberOrder(untracked(this.link), store.name);
     });
 
     effect((onCleanup) => {

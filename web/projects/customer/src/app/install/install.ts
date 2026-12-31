@@ -8,17 +8,17 @@ interface InstallEvent extends Event {
   prompt(): Promise<{ readonly outcome: 'accepted' | 'dismissed' }>;
 }
 
-/** "Ahora no" se respeta por tienda y se queda en este celular. */
-const DECLINED = 'sin-guardar:';
+/** "Ahora no" se respeta en este celular. */
+const DECLINED = 'sin-guardar';
 
 /**
- * Cómo se guarda la tienda en este celular:
+ * Cómo se guarda Antojo Listo en este celular:
  * - `ask`: Chrome abre su propia ventana para confirmar.
  * - `steps`: iPhone solo deja hacerlo a mano; se enseñan los pasos.
  */
 export type InstallWay = 'ask' | 'steps';
 
-/** Ofrece guardar la tienda con las demás apps. Solo cuando de verdad se puede, y sin insistir. */
+/** Ofrece guardar Antojo Listo con las demás apps. Solo cuando de verdad se puede, y sin insistir. */
 @Injectable({ providedIn: 'root' })
 export class Install {
   private readonly homeIcon = inject(HomeIcon);
@@ -45,15 +45,9 @@ export class Install {
     });
   }
 
-  /** Chrome pide saber antes el nombre y el icono. En iPhone se prepara hasta enseñar los pasos, porque gasta un código. */
-  prepare(link: OrderLink, storeName: string): void {
-    if (!this.phone.isApple && !this.settled()) {
-      this.homeIcon.describe(link, storeName, null);
-    }
-  }
-
-  prepareSteps(link: OrderLink, storeName: string): Promise<void> {
-    return this.homeIcon.prepare(link, storeName);
+  /** Para que en iPhone el icono nuevo conozca el pedido desde el que se guardó. */
+  prepareSteps(link: OrderLink): Promise<void> {
+    return this.homeIcon.prepare(link);
   }
 
   async ask(): Promise<void> {
@@ -65,12 +59,11 @@ export class Install {
     }
   }
 
-  isDeclined(business: string): boolean {
-    return localStorage.getItem(DECLINED + business) !== null;
-  }
+  readonly declined = signal(localStorage.getItem(DECLINED) !== null);
 
-  decline(business: string): void {
-    localStorage.setItem(DECLINED + business, '1');
+  decline(): void {
+    localStorage.setItem(DECLINED, '1');
+    this.declined.set(true);
   }
 }
 

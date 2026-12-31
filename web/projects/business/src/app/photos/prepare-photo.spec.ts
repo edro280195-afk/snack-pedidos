@@ -1,5 +1,5 @@
 import { fakeCamera, photoFile } from '../testing/fake-camera';
-import { prepareLogo, preparePhoto } from './prepare-photo';
+import { prepareCover, prepareLogo, preparePhoto } from './prepare-photo';
 
 describe('Preparar una foto', () => {
   it('queda en WebP y ligera', async () => {
@@ -51,6 +51,22 @@ describe('Preparar una foto', () => {
     const heavy = photoFile();
     Object.defineProperty(heavy, 'size', { value: 15 * 1024 * 1024 + 1 });
     await expect(preparePhoto(heavy)).rejects.toThrow('más de 15 MB');
+  });
+});
+
+describe('Preparar una portada', () => {
+  it('también sale de una foto tomada con el celular parado', async () => {
+    const camera = fakeCamera();
+    camera.width = 3000;
+    camera.height = 4000;
+    expect((await prepareCover(photoFile())).type).toBe('image/webp');
+  });
+
+  it('rechaza una que se vería borrosa a lo ancho', async () => {
+    const camera = fakeCamera();
+    camera.width = 1600;
+    camera.height = 600;
+    await expect(prepareCover(photoFile())).rejects.toThrow('La foto es muy chica. Toma otra.');
   });
 });
 

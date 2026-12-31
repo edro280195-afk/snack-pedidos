@@ -7,7 +7,8 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Catalog } from 'shared';
+import { Catalog, OPEN_MAP } from 'shared';
+import { FakeMap } from '../../../../shared/src/lib/map/testing/fake-map';
 import example from '../../../../../../rules/shop.json';
 import { API_URL } from '../api-base-url';
 import { routes } from '../app.routes';
@@ -99,15 +100,17 @@ export class CustomerHost {
     private readonly harness: RouterTestingHarness,
     readonly live: FakeLive,
     readonly push: FakePush,
+    readonly map: FakeMap,
   ) {}
 
   static async open(
     url: string,
     setUp: (host: CustomerHost) => void = () => undefined,
-    phone: () => Phone = () => ({ way: 'ready', isApple: false, delaysNotices: false }),
+    phone: () => Phone = () => ({ way: 'ready', isApple: false, isAndroid: false }),
   ): Promise<CustomerHost> {
     const live = new FakeLive();
     const push = new FakePush();
+    const map = new FakeMap();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -117,6 +120,7 @@ export class CustomerHost {
         { provide: READ_PHONE, useValue: phone },
         { provide: LiveOrder, useValue: live },
         { provide: Push, useValue: push },
+        { provide: OPEN_MAP, useValue: map.open },
       ],
     });
     const host = new CustomerHost(
@@ -124,7 +128,9 @@ export class CustomerHost {
       await RouterTestingHarness.create(),
       live,
       push,
+      map,
     );
+    TestBed.inject(Router).setUpLocationChangeListener(); // Para que "atrás" funcione como en el celular.
     setUp(host);
     await host.harness.navigateByUrl(url);
     await host.settle();
@@ -159,8 +165,27 @@ export class CustomerHost {
     await this.settle();
   }
 
+  /** Escribe y busca sin esperar la pausa. */
+  async write(selector: string, text: string): Promise<void> {
+    const field = this.element.querySelector<HTMLInputElement>(selector);
+    if (field === null) {
+      throw new Error(`No hay un campo "${selector}" en: ${this.text}`);
+    }
+
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await this.settle();
+  }
+
   async visit(url: string): Promise<void> {
     await this.harness.navigateByUrl(url);
+    await this.settle();
+  }
+
+  /** Lo que sigue de tocar algo que regresa: el celular avisa un instante después. */
+  async goneBack(): Promise<void> {
+    await new Promise((done) => setTimeout(done));
     await this.settle();
   }
 
@@ -178,7 +203,7 @@ export class CustomerHost {
 
   async settle(): Promise<void> {
     let quiet = 0;
-    while (quiet < 3) {
+    while (quiet < 8) {
       const calls = this.http.match(() => true);
       calls.forEach((call) => {
         this.answer(call);

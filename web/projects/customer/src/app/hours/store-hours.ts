@@ -101,7 +101,7 @@ export interface StoreHoursData {
       <details>
         <summary class="key">
           <al-icon name="clock" [size]="26" />
-          <span>{{ view.now ?? 'Horario' }}</span>
+          <span>{{ heading() ?? view.now ?? 'Horario' }}</span>
           <al-icon class="open" name="next" [size]="20" />
         </summary>
         <dl>
@@ -118,6 +118,9 @@ export interface StoreHoursData {
 })
 export class StoreHours {
   readonly business = input.required<string>();
+
+  /** Para cuando ya se dice en otra parte si está abierta. */
+  readonly heading = input<string>();
 
   private readonly api = inject(OrderApi);
   private readonly hours = signal<StoreHoursData | null>(null);

@@ -4,7 +4,7 @@ namespace SnackPedidos.Infrastructure.Photos;
 
 /// <param name="Files">Las medidas publicables, ya sin ubicación ni datos de la cámara.</param>
 /// <param name="Color">Color que más se repite, "#c8a24b". Se ve mientras carga la foto.</param>
-public sealed record ProcessedPhoto(IReadOnlyDictionary<int, byte[]> Files, string Color, int Width, int Height);
+public sealed record ProcessedPhoto(IReadOnlyDictionary<string, byte[]> Files, string Color, int Width, int Height);
 
 /// <summary>
 /// Revisa que lo recibido sea de verdad una foto y la vuelve a generar. Nunca se publica el archivo original: lo que
@@ -66,30 +66,41 @@ public sealed class PhotoProcessor : IDisposable
             return (null, notAPhoto);
         }
 
-        var side = Math.Min(width, height);
-        using var square = new SKBitmap();
-        original.ExtractSubset(square, SKRectI.Create((width - side) / 2, (height - side) / 2, side, side));
-
-        // De mayor a menor, cada medida sale de la anterior: queda más nítida y cuesta menos.
-        var files = new Dictionary<int, byte[]>();
-        var current = square;
-        var steps = new List<SKBitmap>();
-        try
+        var files = new Dictionary<string, byte[]>();
+        var dominant = Publish(original, Math.Min(width, height), Math.Min(width, height), PhotoFiles.Sizes, size => (PhotoFiles.Square(size), size));
+        if (PhotoFiles.IsWide(width, height))
         {
-            foreach (var size in PhotoFiles.Sizes.OrderDescending())
-            {
-                current = current.Resize(current.Info.WithSize(size, size), Smooth);
-                steps.Add(current);
-                using var image = SKImage.FromBitmap(current);
-                using var encoded = image.Encode(SKEncodedImageFormat.Webp, Quality);
-                files.Add(size, encoded.ToArray());
-            }
-
-            return (new ProcessedPhoto(files, DominantColor(current), width, height), null);
+            var across = Math.Min(width, height * 16 / 9);
+            Publish(original, across, across * 9 / 16, PhotoFiles.WideSizes, size => (PhotoFiles.Wide(size), size * 9 / 16));
         }
-        finally
+
+        return (new ProcessedPhoto(files, dominant, width, height), null);
+
+        // Recorta al centro y guarda cada medida. De mayor a menor, cada una sale de la anterior: queda más nítida y cuesta menos.
+        string Publish(SKBitmap photo, int cropWidth, int cropHeight, IReadOnlyList<int> sizes, Func<int, (string Name, int Height)> describe)
         {
-            steps.ForEach(step => step.Dispose());
+            using var cropped = new SKBitmap();
+            photo.ExtractSubset(cropped, SKRectI.Create((width - cropWidth) / 2, (height - cropHeight) / 2, cropWidth, cropHeight));
+            var current = cropped;
+            var steps = new List<SKBitmap>();
+            try
+            {
+                foreach (var size in sizes.OrderDescending())
+                {
+                    var (name, tall) = describe(size);
+                    current = current.Resize(current.Info.WithSize(size, tall), Smooth);
+                    steps.Add(current);
+                    using var image = SKImage.FromBitmap(current);
+                    using var encoded = image.Encode(SKEncodedImageFormat.Webp, Quality);
+                    files.Add(name, encoded.ToArray());
+                }
+
+                return DominantColor(current);
+            }
+            finally
+            {
+                steps.ForEach(step => step.Dispose());
+            }
         }
     }
 

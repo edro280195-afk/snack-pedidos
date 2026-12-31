@@ -44,6 +44,15 @@ internal static class PlatformModel
             change.HasIndex(entity => new { entity.BusinessId, entity.StaffMemberId, entity.CreatedAt });
         });
 
+        modelBuilder.Entity<Storefront>(front =>
+        {
+            // Una por negocio.
+            front.HasIndex(entity => entity.BusinessId).IsUnique();
+            front.BelongsTo<Photo>(nameof(Storefront.CoverId));
+            front.Property(entity => entity.Latitude).HasPrecision(9, 6);
+            front.Property(entity => entity.Longitude).HasPrecision(9, 6);
+        });
+
         modelBuilder.Entity<UserSession>(session =>
         {
             session.HasOne<AppUser>().WithMany().HasForeignKey(entity => entity.UserId).OnDelete(DeleteBehavior.Restrict);

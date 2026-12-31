@@ -43,6 +43,8 @@ public sealed class SupplyReader(AppDbContext db, CurrentAccess access, TimeProv
                             supplier.Name,
                             supplier.Kind,
                             supplier.Address,
+                            supplier.Latitude,
+                            supplier.Longitude,
                             supplier.Note,
                             supplier.ContactName,
                             supplier.Phone,

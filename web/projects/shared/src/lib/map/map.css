@@ -1,0 +1,104 @@
+:host {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  background: var(--agua-suave);
+  box-shadow: inset 0 0 0 2px var(--linea);
+  isolation: isolate;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Lo poco que la librería necesita de su hoja de estilos, que pesa 70 kB. */
+.canvas ::ng-deep canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.canvas:not(.still) ::ng-deep .maplibregl-canvas-container {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.canvas:not(.still) ::ng-deep .maplibregl-canvas-container:active {
+  cursor: grabbing;
+}
+
+.note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* La punta queda justo en el centro. */
+.pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 54px;
+  filter: drop-shadow(0 4px 3px var(--sombra));
+  pointer-events: none;
+  transform: translate(-50%, -51px);
+}
+
+.pin path {
+  fill: var(--naranja);
+  stroke: var(--tinta);
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.pin circle {
+  fill: var(--blanco);
+  stroke: var(--tinta);
+  stroke-width: 3;
+}
+
+/* Quien pone algo encima del mapa dice cuánto lugar ocupa: el crédito siempre debe verse. */
+.zoom {
+  position: absolute;
+  top: calc(12px + var(--map-head, 0px));
+  right: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: var(--radius-m);
+}
+
+.credit {
+  position: absolute;
+  right: 0;
+  bottom: var(--map-foot, 0px);
+  display: flex;
+  gap: 5px;
+  padding: 2px 6px;
+  border-top-left-radius: var(--radius-s);
+  background: rgb(255 255 255 / 82%);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.credit a {
+  color: var(--tinta);
+  text-decoration: none;
+}

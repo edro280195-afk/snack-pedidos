@@ -55,6 +55,8 @@ public sealed record AdminSupplier(
     string Name,
     SupplierKind Kind,
     string? Address,
+    decimal? Latitude,
+    decimal? Longitude,
     string? Note,
     string? ContactName,
     string? Phone,
@@ -132,7 +134,9 @@ public sealed record SaveSupplierRequest(
     bool Active = true,
     SupplierKind Kind = SupplierKind.Visits,
     string? Address = null,
-    string? Note = null);
+    string? Note = null,
+    decimal? Latitude = null,
+    decimal? Longitude = null);
 
 public sealed record ShoppingRequest(decimal? Quantity = null, Guid? SupplierId = null);
 

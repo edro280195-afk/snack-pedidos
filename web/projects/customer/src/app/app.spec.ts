@@ -12,10 +12,6 @@ describe('Página sin pedido', () => {
     return harness.routeNativeElement?.textContent;
   };
 
-  it('en la entrada pide escanear el QR', async () => {
-    expect(await open('/')).toContain('Escanea el QR de tu pedido');
-  });
-
   it('con una dirección equivocada dice qué hacer', async () => {
     const text = await open('/algo/que/no/existe');
 

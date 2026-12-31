@@ -1,6 +1,7 @@
 using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Photos;
+using SnackPedidos.Infrastructure.Places;
 using SnackPedidos.Infrastructure.Platform;
 using SnackPedidos.Infrastructure.Push;
 
@@ -16,6 +17,7 @@ public sealed record ApiSettings(
     PhotoStorageSettings Photos,
     PushSettings Push,
     PlanTerms Plan,
+    Uri PlaceSearch,
     string? ClientIpHeader)
 {
     public static ApiSettings Read(IConfiguration configuration)
@@ -58,8 +60,21 @@ public sealed record ApiSettings(
         var plan = PlanSettings.Read(configuration, problems);
         var clientIpHeader = configuration["App:ClientIpHeader"] is { Length: > 0 } header ? header : null;
 
+        var placeSearch = PlaceSearchTransport.PublicService;
+        if (configuration["Places:SearchUrl"] is { Length: > 0 } searchUrl)
+        {
+            if (IsOrigin(searchUrl))
+            {
+                placeSearch = new Uri(searchUrl);
+            }
+            else
+            {
+                problems.Add("Places__SearchUrl no es válida: la dirección de tu propio buscador de direcciones. Ejemplo: https://lugares.ejemplo.com");
+            }
+        }
+
         return problems.Count == 0
-            ? new ApiSettings(connection!, origins, customerUrl!, keys!, photos!, new PushSettings(contactUrl!), plan, clientIpHeader)
+            ? new ApiSettings(connection!, origins, customerUrl!, keys!, photos!, new PushSettings(contactUrl!), plan, placeSearch, clientIpHeader)
             : throw new InvalidOperationException(
                 "La API no puede arrancar:" + Environment.NewLine + string.Join(Environment.NewLine, problems.Select(problem => $"- {problem}")));
     }

@@ -30,7 +30,7 @@ public sealed class OrderPageReader(AppDbContext db, CustomerAccess access, Phot
                     notices,
                     canAddMore,
                     business.CatalogRevision,
-                    canAddMore && knownMenu != business.CatalogRevision ? OnlyAvailable(await CatalogReader.ReadAsync(db, token)) : null);
+                    canAddMore && knownMenu != business.CatalogRevision ? CatalogReader.OnlyAvailable(await CatalogReader.ReadAsync(db, token)) : null);
             },
             cancellationToken);
 
@@ -76,12 +76,5 @@ public sealed class OrderPageReader(AppDbContext db, CustomerAccess access, Phot
                     line.Item.RejectReason,
                     [.. line.Options.Select(option => new OrderPageOption(option.Name, option.Kind))])),
             ]);
-    }
-
-    private static CatalogView OnlyAvailable(CatalogView menu)
-    {
-        var products = menu.Products.Where(product => product.Available).ToList();
-        var categories = products.Select(product => product.CategoryId).ToHashSet();
-        return menu with { Products = products, Categories = [.. menu.Categories.Where(category => categories.Contains(category.Id))] };
     }
 }

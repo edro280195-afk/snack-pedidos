@@ -11,7 +11,11 @@ internal static class SuppliesModel
 {
     public static void Configure(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Supplier>();
+        modelBuilder.Entity<Supplier>(supplier =>
+        {
+            supplier.Property(entity => entity.Latitude).HasPrecision(9, 6);
+            supplier.Property(entity => entity.Longitude).HasPrecision(9, 6);
+        });
 
         modelBuilder.Entity<Supply>(supply =>
         {

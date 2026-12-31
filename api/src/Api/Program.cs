@@ -9,14 +9,17 @@ using SnackPedidos.Api.Configuration;
 using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Devices;
 using SnackPedidos.Api.Health;
+using SnackPedidos.Api.Places;
 using SnackPedidos.Api.Platform;
 using SnackPedidos.Api.Reports;
 using SnackPedidos.Api.Schedules;
+using SnackPedidos.Api.Stores;
 using SnackPedidos.Api.Supplies;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Infrastructure.Photos;
+using SnackPedidos.Infrastructure.Places;
 using SnackPedidos.Infrastructure.Platform;
 using SnackPedidos.Infrastructure.Push;
 
@@ -87,6 +90,9 @@ builder.Services.AddHostedService(services => services.GetRequiredService<Custom
 builder.Services.AddScoped<CustomerAccess>();
 builder.Services.AddScoped<VisitorService>();
 builder.Services.AddScoped<OrderPageReader>();
+builder.Services.AddSingleton<StoreDirectory>();
+builder.Services.AddSingleton(_ => new PlaceSearchTransport(settings.PlaceSearch));
+builder.Services.AddSingleton<PlaceFinder>();
 builder.Services.AddScoped<AddMoreService>();
 
 builder.Services.AddScoped<IAuthorizationHandler, AccessRequirementHandler>();
@@ -147,6 +153,8 @@ app.MapPlatform();
 app.MapCatalog();
 app.MapSupplies();
 app.MapCustomers();
+app.MapStores();
+app.MapPlaces();
 
 // Sin esto, una dirección que no existe pediría iniciar sesión.
 app.MapFallback("{*path}", () => Results.NotFound()).AllowAnonymous();

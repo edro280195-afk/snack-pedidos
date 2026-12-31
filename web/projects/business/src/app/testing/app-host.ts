@@ -13,6 +13,8 @@ import { SafeStore } from '../session/safe-store';
 import { Session } from '../session/session';
 import { LiveChanges } from '../shop/live-changes';
 import { ShopVault } from '../shop/shop-vault';
+import { OPEN_MAP } from 'shared';
+import { FakeMap } from '../../../../shared/src/lib/map/testing/fake-map';
 import { MemorySafe } from './memory-safe';
 import { NodeDatabases } from './node-database';
 
@@ -39,6 +41,8 @@ export class AppHost {
     private readonly harness: RouterTestingHarness,
     /** Avisa a la app que algo cambió en otra pantalla, como lo haría la conexión en vivo. */
     readonly announce: () => void,
+    /** El último mapa que se abrió. */
+    readonly map: FakeMap,
   ) {}
 
   /** Con almacén seguro es la app instalada en una tableta; sin él, un navegador. */
@@ -48,12 +52,14 @@ export class AppHost {
       this.setAttribute('open', '');
     };
     let notify: () => void = () => undefined;
+    const map = new FakeMap();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([apiInterceptor])),
         provideHttpClientTesting(),
         provideRouter(routes, withComponentInputBinding()),
         { provide: API_URL, useValue: API },
+        { provide: OPEN_MAP, useValue: map.open },
         { provide: CUSTOMER_PAGE_URL, useValue: 'https://pedido.ejemplo.test' },
         ...(tablet === null
           ? []
@@ -78,9 +84,13 @@ export class AppHost {
     TestBed.inject(Session);
     const harness = await RouterTestingHarness.create();
     const opening = harness.navigateByUrl(path);
-    const host = new AppHost(harness, () => {
-      notify();
-    });
+    const host = new AppHost(
+      harness,
+      () => {
+        notify();
+      },
+      map,
+    );
     if (tablet?.offline === true) {
       host.fail('GET', '/api/auth/me');
     } else {

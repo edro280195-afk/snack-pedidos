@@ -21,7 +21,7 @@ public sealed class BuyingService(AppDbContext db, StockEditor editor, CurrentAc
                 var (contact, phone) = (Clean(request.ContactName), Clean(request.Phone));
                 var (address, note) = (Clean(request.Address), Clean(request.Note));
                 if ((SupplyRules.FindSupplierProblem(request.Name, contact, phone, request.VisitDays)
-                        ?? SupplyRules.FindPlaceProblem(address, note)) is { } problem)
+                        ?? SupplyRules.FindPlaceProblem(address, request.Latitude, request.Longitude, note)) is { } problem)
                 {
                     return Problems.Invalid(problem);
                 }
@@ -43,6 +43,8 @@ public sealed class BuyingService(AppDbContext db, StockEditor editor, CurrentAc
                 supplier.Name = request.Name.Trim();
                 supplier.Kind = request.Kind;
                 supplier.Address = address;
+                supplier.Latitude = request.Latitude;
+                supplier.Longitude = request.Longitude;
                 supplier.Note = note;
                 supplier.ContactName = contact;
                 supplier.Phone = phone;

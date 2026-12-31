@@ -1,19 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  linkedSignal,
-  signal,
-} from '@angular/core';
-import { Icon } from 'shared';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { APP_NAME, Icon } from 'shared';
 import { HomeSteps } from '../notices/home-steps';
 import { OrderLink } from '../order/order-api';
 import { Install } from './install';
 
-/** "Guarda Elotes Luna en tu celular": queda como una app y abre el pedido con un toque. Es opcional. */
+/** "Guarda Antojo Listo en tu celular": abre el pedido con un toque y enseña más tiendas. Es opcional. */
 @Component({
   selector: 'app-install-card',
   imports: [HomeSteps, Icon],
@@ -57,10 +48,10 @@ import { Install } from './install';
     @if (offered()) {
       <section aria-labelledby="install">
         <img src="icono-192.png" alt="" width="64" height="64" />
-        <h2 id="install">Guarda {{ storeName() }} en tu celular</h2>
-        <p>Queda como una app y abre tu pedido con un toque.</p>
+        <h2 id="install">Guarda {{ appName }} en tu celular</h2>
+        <p>Abre tus pedidos con un toque y encuentra más antojos.</p>
         <div class="actions">
-          <button type="button" class="button" (click)="decline()">Ahora no</button>
+          <button type="button" class="button" (click)="install.decline()">Ahora no</button>
           <button type="button" class="button button-strong" (click)="save()">
             <al-icon name="add-to-home" [size]="24" /> Guardar
           </button>
@@ -73,19 +64,15 @@ import { Install } from './install';
   `,
 })
 export class InstallCard {
-  readonly link = input.required<OrderLink>();
-  readonly storeName = input.required<string>();
+  /** El pedido que se está viendo. Nulo en la portada. */
+  readonly link = input.required<OrderLink | null>();
 
-  private readonly install = inject(Install);
-  private readonly declined = linkedSignal(() => this.install.isDeclined(this.link().business));
+  protected readonly install = inject(Install);
+  protected readonly appName = APP_NAME;
   protected readonly steps = signal(false);
-  protected readonly offered = computed(() => !this.declined() && this.install.way() !== null);
-
-  constructor() {
-    effect(() => {
-      this.install.prepare(this.link(), this.storeName());
-    });
-  }
+  protected readonly offered = computed(
+    () => !this.install.declined() && this.install.way() !== null,
+  );
 
   protected async save(): Promise<void> {
     if (this.install.way() === 'ask') {
@@ -94,11 +81,9 @@ export class InstallCard {
     }
 
     this.steps.set(true);
-    await this.install.prepareSteps(this.link(), this.storeName());
-  }
-
-  protected decline(): void {
-    this.install.decline(this.link().business);
-    this.declined.set(true);
+    const link = this.link();
+    if (link !== null) {
+      await this.install.prepareSteps(link);
+    }
   }
 }

@@ -279,7 +279,7 @@ describe('Página del pedido', () => {
     it('en Android avisa que puede tardar y ofrece dejar la pantalla encendida', async () => {
       const request = vi.fn(() => Promise.resolve({ release: () => Promise.resolve() }));
       vi.stubGlobal('navigator', Object.assign(navigator, { wakeLock: { request } }));
-      const host = await openOn({ way: 'ready', isApple: false, delaysNotices: true });
+      const host = await openOn({ way: 'ready', isApple: false, isAndroid: true });
       const advised = (): boolean | undefined =>
         host.button('Mantener pantalla encendida')?.classList.contains('advised');
       expect(host.text).not.toContain('el aviso puede tardar');
@@ -300,7 +300,7 @@ describe('Página del pedido', () => {
       const host = await CustomerHost.open(URL, undefined, () => ({
         way,
         isApple: false,
-        delaysNotices: true,
+        isAndroid: true,
       }));
       host.push.answer = 'denied';
       way = 'blocked';
@@ -310,8 +310,8 @@ describe('Página del pedido', () => {
       expect(host.button('Avísame')).toBeUndefined();
     });
 
-    it('en iPhone enseña los 3 pasos y prepara el icono de esa tienda', async () => {
-      const host = await openOn({ way: 'needs-home', isApple: true, delaysNotices: false });
+    it('en iPhone enseña los 3 pasos y prepara el icono con ese pedido', async () => {
+      const host = await openOn({ way: 'needs-home', isApple: true, isAndroid: false });
       host.answers.set('POST /elotes-luna/orders/enlace-12/install', {
         status: 200,
         body: { code: 'codigo' },
@@ -325,17 +325,12 @@ describe('Página del pedido', () => {
       expect(manifest?.href).toBe(
         'https://api.ejemplo.test/api/public/elotes-luna/manifest?order=enlace-12&code=codigo',
       );
-      expect(
-        document.head.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]')
-          ?.content,
-      ).toBe('Elotes Luna');
-
       await host.tap('Prefiero ver la página');
       expect(host.text).not.toContain('Agregar a inicio');
     });
 
     it('dentro de Instagram pide abrirlo en el navegador', async () => {
-      const onApple = await openOn({ way: 'inside-app', isApple: true, delaysNotices: false });
+      const onApple = await openOn({ way: 'inside-app', isApple: true, isAndroid: false });
       expect(onApple.text).toContain('ábrelo en Safari');
       expect(onApple.button('Copiar enlace')).toBeDefined();
     });

@@ -230,7 +230,21 @@ select.input {
   font-weight: 800;
 }
 
+/* De la lista a la tienda, su portada crece hasta su lugar. Solo donde el navegador sabe hacerlo. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms;
+  }
+
   *,
   *::before,
   *::after {

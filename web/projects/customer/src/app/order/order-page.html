@@ -51,7 +51,7 @@
               type="button"
               class="awake key"
               role="switch"
-              [class.advised]="page.notices && delaysNotices && !awake()"
+              [class.advised]="page.notices && isAndroid && !awake()"
               [attr.aria-checked]="awake()"
               (click)="awake.set(!awake())"
             >
@@ -112,8 +112,9 @@
       }
     }
 
-    <app-install-card [link]="link()" [storeName]="page.store.name" />
+    <app-install-card [link]="link()" />
     <app-store-hours [business]="business()" />
+    <a class="button" routerLink="/"><al-icon name="pin" [size]="24" /> Más antojos cerca</a>
   </main>
 
   <footer>

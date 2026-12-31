@@ -494,7 +494,7 @@ La meta es **de la cámara a la tarjeta en menos de 5 segundos** con 4G. La pers
 | 3. Revisar | En el equipo | Avisa si está borrosa, oscura o muy chica |
 | 4. Subir | Directo a Cloudflare R2 | Enlace firmado de un solo archivo, válido 5 minutos. No pasa por la API. |
 | 5. Validar | API | Comprueba que de verdad sea una imagen, su tamaño y dimensiones. Publica una copia nueva, sin ubicación ni datos de la cámara. |
-| 6. Generar | API | Tres medidas WebP (160, 320 y 640 px) y el color dominante para mostrar mientras carga |
+| 6. Generar | API | Tres medidas WebP (160, 320 y 640 px) y el color dominante para mostrar mientras carga. De una foto acostada, además dos a lo ancho (640 y 1280 px) para la portada de la tienda |
 | 7. Publicar | Cloudflare | Nombre único por foto, dentro de la carpeta del negocio, y caché de 1 año. Cambiar la foto crea otro nombre, así nunca se ve la vieja. |
 | 8. Guardar | Tabletas | Se descargan solas y quedan en el equipo. Abren al instante y sin internet (Fase 6). |
 
@@ -552,7 +552,7 @@ Hay dos formas de surtirse, y al agregar un proveedor se elige cuál es:
 | | "Viene a mi negocio" | "Yo voy a comprar" |
 |---|---|---|
 | Ejemplo | La cremería que trae el queso | City Club, Sam's Club, central de abastos, mercado |
-| Qué se guarda | Quién atiende, teléfono y qué días viene | Dónde queda, teléfono y qué días se va. Las tiendas más conocidas se ponen de un toque |
+| Qué se guarda | Quién atiende, teléfono y qué días viene | Dónde queda, con el mismo buscador y pin de la sección 9, teléfono y qué días se va. Las tiendas más conocidas se ponen de un toque |
 | En la lista de compras | "Hoy viene" y "Pedir por WhatsApp" | "Hoy te toca ir", "Ver en el mapa" y "Mandar a quien va" |
 
 - En las dos se guarda además qué se compra ahí, el último precio y una nota: número de socio, horario, compra mínima o forma de pago.
@@ -656,18 +656,64 @@ Dirección `/{negocio}/p/{token}`. Se abre con el QR, sin cuenta, y muestra el n
 
 Debajo siempre está "Prefiero ver la página". Nadie queda atorado en este paso.
 
-El icono lleva el nombre de la tienda y abre el pedido más reciente que esa persona siguió ahí. Cada tienda es un icono aparte.
+El icono es uno solo, **Antojo Listo**, para todas las tiendas. Si hay un pedido en curso lo abre directo; si no, abre las tiendas cerca.
 
 **Por qué puede tardar en Android:** con la pantalla apagada y sin cargar, a los 4 minutos el teléfono entra en ahorro. El aviso llega en 1 o 2 segundos, pero Chrome lo deja pendiente hasta que se prende la pantalla o el ahorro hace una pausa. Medido en un Pixel el 28 de diciembre de 2026. Les pasa a todas las páginas, instaladas o no, aunque el aviso vaya marcado como urgente; Firebase para páginas usa el mismo camino. Solo una app instalada de la tienda de Google lo evita.
 
-### Guardar la tienda en el celular
+### Una sola app: Antojo Listo
 
-Debajo del pedido se ofrece "Guarda Elotes Luna en tu celular": queda como una app, con su icono, y abre el pedido más reciente. Es para tenerla a la mano; **no hace que el aviso llegue más rápido** y no se promete.
+Decidido el 30 de diciembre de 2026. Antes cada tienda se guardaba con su nombre; ahora cualquier pedido ofrece "Guarda Antojo Listo en tu celular". Es para tener sus pedidos a la mano y descubrir otras tiendas; **no hace que el aviso llegue más rápido** y no se promete.
 
 - **Android:** sale solo cuando Chrome confirma que se puede, y "Guardar" abre la ventana del propio teléfono.
-- **iPhone:** enseña los pasos 1 y 2 de arriba.
-- "Ahora no" se respeta en esa tienda. No sale si ya está guardada ni dentro de Facebook o Instagram.
-- Quien no pidió avisos también abre su último pedido: se recuerda en ese celular, por tienda, y no se manda a ningún lado.
+- **iPhone:** enseña los pasos 1 y 2 de arriba. La página guardada no comparte nada con Safari, así que el icono lleva el pedido desde el que se guardó.
+- "Ahora no" se respeta en ese celular. No sale si ya está guardada ni dentro de Facebook o Instagram.
+- Los pedidos de cada quien se recuerdan **solo en su celular**. No se mandan a ningún lado y ninguna tienda sabe de los de otra.
+- Los iconos que ya se habían guardado con el nombre de una tienda siguen funcionando.
+
+### Antojos cerca
+
+La portada de `pedido.antojolisto.com`. Se ve sin cuenta.
+
+1. **Tus pedidos:** los que siguen en curso en ese celular, con su tienda, número y estado.
+2. **Primero, dónde está la persona.** La primera vez pregunta: "Usar mi ubicación" o "Escribir mi dirección". El celular recuerda cuál eligió y la siguiente vez entra directo. Se cambia desde arriba, donde dice "Cerca de Reynosa". El permiso de ubicación se pide solo al tocar ese botón; si no lo da, ahí mismo escribe su calle, colonia o ciudad y elige el resultado. Con la ubicación del celular, si se mueve con la app abierta la lista lo sigue; la dirección que escribió no se mueve.
+3. **Solo las tiendas de su alrededor, primero la más cercana:** las que están a 25 kilómetros o menos, que cubre su ciudad. Funciona como las apps de comida a domicilio: la ubicación manda y nunca se elige de una lista de ciudades. La plataforma sirve en todo México, pero cada quien ve solo lo que sí puede ir a comprar. Donde todavía no hay ninguna dice "Todavía no llegamos a tu zona", ofrece buscar en otra dirección y **no dice en qué otras ciudades hay**.
+4. **Abiertas ahora,** con portada, logo, "Desde $35", hasta qué hora abren y a qué distancia quedan, de la más cercana a la más lejana. Debajo, **Cerradas ahorita,** más chicas y con la hora en que abren. Salen de 20 en 20 con "Ver más tiendas".
+5. **Antojos con dibujo:** Elotes, Papas, Nachos, Maruchan, Postres, Fruta, Raspados y Bebidas. Solo salen los que alguien vende en esa zona. Se reconocen por las palabras del menú, sin que el dueño haga nada. Un toque filtra y otro quita el filtro.
+6. **Buscador:** por tienda o antojo. No importan acentos ni plurales. En cada resultado dice qué tiene de lo que se buscó.
+7. **Mapa a pantalla completa,** con las tarjetas abajo. Al pasar las tarjetas el mapa va a esa tienda, y al tocar un pin sale su tarjeta. Un pin naranja tiene a alguien atendiendo y uno gris no; los encimados se juntan en un número. Abre con la persona en medio y las primeras de la lista a la vista. Solo tiene las de su alrededor, aunque se mueva a otra ciudad. En computadora, la lista va a un lado.
+
+Al regresar de una tienda todo sigue como estaba: la búsqueda, el antojo y el lugar de la lista.
+
+**La tienda,** en `/{negocio}`: portada a todo lo ancho, si está abierta, a qué distancia queda y "Cómo llegar", que abre la app de mapas del celular. "Llamar" marca y "Compartir" manda su enlace. Luego su menú, con foto y precio, por categorías que se alcanzan de un toque, y al final dónde está, con mapa y horario. Tocar un producto lo enseña en grande con sus opciones y cuánto cuesta con cada una. **Todavía no se pide desde aquí:** dice "Pídelo en el mostrador".
+
+- **La portada la pone el dueño:** su puesto, su local o su mejor antojo. Si no ha subido una, se arma sola con las fotos de sus productos, y si tampoco tiene, con sus dibujos. Nunca queda un hueco.
+
+- **"Abierto" significa que hay alguien:** está en horario **y** la caja está abierta. En horario pero sin abrir caja dice "Todavía no abre". Si no puso horario, basta con la caja.
+- Lo agotado no sale.
+- El directorio se renueva cada minuto.
+
+**Aparecer es decisión de cada tienda.** En Administración → Ajustes → "Aparecer en Antojo Listo" el dueño pone dirección, estado, ciudad, el punto en el mapa y, si quiere, un teléfono. Antes de encenderlo se le dice que cualquier persona lo verá. Lo apaga cuando quiera y deja de salir al momento.
+
+- **Se busca y se deja el pin.** El dueño escribe su dirección o un lugar conocido, elige el resultado y se abre el mapa: lo mueve hasta que la punta del pin quede en su puerta y toca "Aquí es". Hace falta porque los mapas libres casi no conocen los números de las casas. Al elegir se llenan solos dirección, ciudad y estado, y se pueden corregir.
+- También sirven "Estoy aquí ahora", estando en el negocio, y pegar las coordenadas o el enlace largo de Google Maps. Mover el pin no borra lo que ya escribió.
+- Si el buscador o el mapa no contestan, se puede seguir con lo demás, y la dirección escrita y "Cómo llegar" siguen sirviendo.
+- En práctica o con el plan en pausa no aparece, aunque esté encendido, y ahí mismo se le explica.
+- El directorio solo lee lo que la tienda decidió hacer público: nombre, logo, dirección, teléfono, horario y menú. Nunca pedidos, clientes, ventas ni costos.
+
+**La ubicación del cliente no se guarda.** El celular manda el punto redondeado a un kilómetro, lo justo para saber cuál tienda queda más cerca; la distancia exacta se calcula en el celular. La dirección que escribe se busca sin decir quién es, va en el cuerpo de la petición y no en el enlace, y solo la recuerda su celular.
+
+### El mapa y el buscador
+
+| Pieza | Con qué | Por qué |
+|---|---|---|
+| Mapa | OpenFreeMap, con datos de OpenStreetMap, dibujado con MapLibre | No pide llave ni cuenta las visitas, y permite uso comercial |
+| Buscador de direcciones | Photon, también con datos de OpenStreetMap. Lo pregunta nuestra API | Es gratuito, y el proveedor no sabe qué negocio busca |
+
+- **Google Maps se descartó.** Sus términos solo dejan guardar una ubicación 30 días y no permiten usar su buscador con un mapa que no sea suyo. Además cobra por mapa abierto después de los primeros 10 mil al mes.
+- **Ninguno de los dos garantiza el servicio.** Por eso nada depende de ellos para vender, y si la app crece se cambian por uno propio: el buscador con `Places__SearchUrl` y el mapa publicando los mismos datos en R2.
+- El buscador público pide un uso razonable. La API hace hasta cuatro preguntas a la vez, recuerda cada respuesta un día y acepta 60 por minuto de cada negocio. El cliente lo usa solo para escribir su dirección, con 60 por minuto de cada conexión; lo demás lo busca en nuestro directorio.
+- El mapa pesa unos 420 kB y se baja solo cuando alguien va a ver uno. El crédito a OpenStreetMap siempre está a la vista, porque su licencia lo pide.
+- Hoy solo se aceptan puntos en México. Otro país necesita además su moneda y sus teléfonos.
 
 ### Con la página abierta
 
@@ -693,6 +739,7 @@ Reglas:
 ### Que nunca se mezclen clientes entre tiendas
 
 - Quien solo mira su pedido no deja rastro. Al tocar "Avísame" se crea un **visitante anónimo de esa tienda**: un identificador aleatorio en una cookie segura limitada a la ruta del negocio.
+- Aunque la app sea una sola, cada tienda sigue teniendo su propio visitante, su propio registro de avisos y sus propias llaves.
 - "Ya no avisarme" borra ese visitante y todo lo que la tienda guardaba de su teléfono.
 - El pedido y la suscripción se ligan a ese visitante. En su siguiente visita a la misma tienda, el aviso ya funciona.
 - Otra tienda genera otro visitante, otro registro del navegador y otras llaves. No hay forma de saber que es la misma persona.
@@ -797,6 +844,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `platform_action` | `kind` (`created`, `paid`, `suspended`, `resumed`, `owner_reset`), `actor`, `detail`, `amount`, `covered_until`, `created_at`. No se cambia ni se borra. |
 | `staff_member` | `user_id` opcional, `name`, `photo_key`, `color`, `role`, `pin_hash`, `can_run_sales_day`, `active` |
 | `staff_change` | `staff_member_id`, `changed_by_id`, `kind` (`added`, `role`, `sales_day_on`, `sales_day_off`, `access_on`, `access_off`), `old_role`, `new_role`, `created_at`. No se cambia ni se borra. |
+| `storefront` | `listed`, `address`, `state`, `city`, `latitude`, `longitude`, `phone`, `cover_id`, `updated_at`. Una por negocio. Es lo único que se le enseña a cualquiera, junto con nombre, logo, horario y menú |
 | `user_session` | `user_id`, `staff_member_id`, `device_id`, `method` (contraseña o PIN), `token_hash`, `expires_at`, `revoked_at` |
 | `pin_attempt` | `staff_member_id`, `device_id`, `failed_attempts`, `locked_until` |
 | `password_reset` | `user_id`, `token_hash`, `expires_at`, `used_at`. Sin `business_id`. |
@@ -836,7 +884,7 @@ Todas las tablas tienen `id uuid`. Las del negocio llevan además `business_id u
 | `recipe_line` | `product_id` u `option_item_id` (exactamente uno), `supply_id`, `quantity` |
 | `stock_movement` | `supply_id`, `kind` (`purchase`, `use`, `undo_use`, `waste`, `count`), `quantity`, `order_item_id`, `purchase_id`, `staff_member_id`, `created_at` |
 | `stock_alert` | `supply_id`, `level` (`low`, `out`), `estimated`, `reserved` (lo que necesitan los pedidos abiertos), `state` (`open`, `confirmed`, `counted`, `snoozed`), `resolved_by`, `resolved_at`, `cleared_at` (ya no aplica) |
-| `supplier` | `name`, `kind` (`visits`, `store`), `address`, `note`, `contact_name`, `phone`, `visit_days`, `active` |
+| `supplier` | `name`, `kind` (`visits`, `store`), `address`, `latitude`, `longitude`, `note`, `contact_name`, `phone`, `visit_days`, `active` |
 | `supplier_supply` | `supplier_id`, `supply_id`, `last_price` |
 | `shopping_item` | `supply_id`, `supplier_id`, `quantity`, `done_at` |
 | `purchase` | `supplier_id`, `total`, `cash_movement_id` (solo si se pagó con la caja), `staff_member_id`, `created_at` |
@@ -986,6 +1034,9 @@ Reglas de aplicación:
 | `GET /api/admin/closings?month=2026-12` | Cortes de un mes, el día abierto y los meses vecinos que sí tienen cortes |
 | `GET /api/admin/closings/{id}` | Un corte completo: quién, cuánto, cuándo y desde qué tableta |
 | `GET`, `PUT /api/admin/settings` | Ajustes, incluido el logo. Se sube como las demás fotos |
+| `GET`, `PUT /api/admin/storefront` | "Aparecer en Antojo Listo". Solo el dueño |
+| `GET /api/admin/places?text=` | Busca una dirección o un lugar en México. Van primero los cercanos al negocio. 503 si el buscador no contesta |
+| `GET /api/admin/places/at?latitude=&longitude=` | Qué hay en ese punto. 204 si no se sabe |
 | `GET /api/admin/today` | Lo que muestra la sección "Hoy" |
 | `GET /api/admin/reports/summary?from=&to=` | El reporte completo de esos días, hasta tres meses |
 | `GET /api/admin/reports/{tipo}?from=&to=` | Descarga en CSV: `days`, `orders`, `products`, `movements`, `cancellations`, `supplies` o `staff` |
@@ -996,9 +1047,13 @@ Reglas de aplicación:
 | `POST`, `DELETE /api/public/{negocio}/orders/{token}/push` | Activa los avisos, o los quita y borra lo de ese teléfono |
 | `POST /api/public/{negocio}/orders/{token}/install` | Código de un solo uso para unir Safari con el icono |
 | `GET /api/public/{negocio}/hours` | Qué falta por abrir y los siete días que siguen. Vacío si no hay horario |
-| `GET /api/public/{negocio}/manifest` | Datos para guardar la tienda en el celular, en iPhone y Android |
+| `GET /api/public/{negocio}/manifest` | Solo para iPhone: el icono de Antojo Listo con el pedido y el código que lo une con Safari. Los demás usan `manifest.webmanifest`, que es fijo |
 | `POST /api/public/{negocio}/visitor` | El icono canjea su código |
 | `GET /api/public/{negocio}/latest` | El último pedido que siguió ese teléfono en esa tienda |
+| `GET /api/public/stores?latitude=&longitude=&text=&craving=&skip=` | Tiendas a 25 kilómetros o menos que decidieron aparecer: primero las que atienden y de la más cercana a la más lejana. De 20 en 20, con cuántas hay, la ciudad de la más cercana y qué antojos venden. Sin punto contesta 400 |
+| `GET /api/public/stores/map?latitude=&longitude=&text=&craving=` | Los pines de esas mismas tiendas, hasta mil |
+| `POST /api/public/places` | Busca la dirección que escribe un cliente |
+| `GET /api/public/{negocio}/store` | Página de la tienda: dirección, horario, si hay alguien y menú disponible. 404 si no aparece |
 | `POST /api/platform/login`, `/logout`, `/password`; `GET /api/platform/me` | Sesión de plataforma, aparte de la de los negocios. Dura 8 horas |
 | `GET`, `POST /api/platform/businesses`; `GET /api/platform/businesses/{id}` | Lista, alta y detalle con su historial |
 | `POST /api/platform/businesses/{id}/payments`, `/suspend`, `/resume`, `/owner-reset` | Registra un pago, pone o quita la pausa y da un enlace al dueño |
@@ -1085,6 +1140,9 @@ Al volver la conexión, los pendientes se envían en orden y el aviso cambia a "
 - Las llaves de avisos de cada negocio se guardan cifradas.
 - Los nombres de clientes se borran a los 90 días, y los visitantes y suscripciones sin uso también. Una tarea diaria lo hace.
 - **No se piden teléfonos ni correos a los clientes.**
+- **Lo público es solo lo que el dueño encendió.** La función `listed_stores` dice qué tiendas aparecen, dónde quedan, si hay alguien y cómo se llaman sus categorías y productos disponibles, para poder buscarlas. Nada más; su menú y horario se leen después, una por una, con el aislamiento de siempre. Una tienda apagada, en práctica o en pausa contesta igual que una que no existe.
+- La ubicación del cliente llega redondeada a un kilómetro, no se guarda y no se escribe en los registros. La dirección que busca tampoco.
+- Al ver un mapa, OpenFreeMap sabe qué parte se mira, pero no quién es ni qué pidió. El aviso de privacidad lo dice.
 - La página del cliente enlaza un aviso de privacidad breve. Un abogado debe revisarlo antes de cobrarle al segundo negocio.
 - Ningún secreto en el repositorio. Los registros no incluyen credenciales, PIN ni cadenas de conexión.
 - El panel de plataforma registra cada acción sobre un negocio y no muestra datos de sus clientes.
@@ -1242,6 +1300,8 @@ La pregunta siempre es la misma: **¿hay lugar para enseñarlo sin tapar lo que 
 | Deshacer antes que preguntar | Solo se confirma lo que no tiene regreso: cerrar el día, desvincular un equipo, empezar prueba |
 | Respuesta inmediata | Menos de 100 ms al toque, con cambio visible |
 | Nada escondido | Sin gestos secretos ni toques prolongados |
+| El antojo manda | En la app del cliente, la foto o el dibujo va grande, de orilla a orilla, y el precio en un cartelito amarillo inclinado, como en los puestos. El cartelito solo se lee |
+| Lo que tarda no brinca | Mientras carga se ven huecos del tamaño de lo que viene. Una tienda que ya se vio en la lista abre al instante y su menú llega después |
 | Pantalla vacía con salida | Siempre dice qué hacer: "Aún no hay pedidos. Toca un producto." |
 | Ayuda en su lugar | La primera vez, una indicación corta junto al botón. Se cierra y no vuelve. En los formularios de Menú y Proveedores, un "?" junto a cada dato explica qué va ahí: abre con un toque en celular y tableta, y también con el cursor o el teclado en computadora. |
 
@@ -1364,6 +1424,15 @@ Secciones 15 y 16.
 
 **Listo cuando:** el reporte coincide con un cálculo a mano sobre 30 pedidos, y un negocio vencido termina su día abierto sin interrupciones.
 
+### Fase 13. Una sola app y antojos cerca
+
+Secciones: 9 (una sola app, antojos cerca), 14 y 22. Se construye antes de la salida.
+
+- La página del cliente se guarda siempre como Antojo Listo, desde cualquier pedido.
+- Portada con sus pedidos en curso y las tiendas de su alrededor, en lista o en mapa, por antojo y con buscador; página de cada tienda con portada, menú, opciones, mapa, horario y cómo llegar.
+- El dueño sube su foto de portada, enciende "Aparecer en Antojo Listo", busca su dirección y deja el pin en su puerta. Las tiendas a donde va a surtirse se ponen igual.
+- **Lista cuando:** alguien guarda la app desde un pedido, dice dónde está, ve solo tiendas de su zona, encuentra una abierta por su nombre, por un antojo y en el mapa, y llega a ella; una tienda apagada, en práctica o en pausa no sale por ningún camino; y una prueba confirma que el directorio no lee pedidos, clientes ni costos.
+
 ### Fase 12. Salida con el primer negocio
 **Primero, simulación en local.** Robots que usan la app en Chrome como la usaría gente sin experiencia: varias personas por tienda y al menos 5 tiendas vendiendo a la vez durante 6 horas, con cortes de internet y reinicios del servidor. Un contador aparte revisa que el dinero cuadre y que nada se mezcle entre tiendas. Después de publicar se hace otra ronda en la página real.
 
@@ -1388,6 +1457,7 @@ Secciones 15 y 16.
 | Vercel Pro | App del negocio y página del cliente | US$20 al mes |
 | Neon | PostgreSQL | Por uso, pocos dólares al mes al inicio |
 | Cloudflare R2 | Fotos | Gratis hasta 10 GB al mes y sin cobro por descarga |
+| OpenFreeMap y Photon | Mapa y buscador de direcciones | Gratis y sin cuenta |
 | Dominio | Las cuatro direcciones | Pago anual |
 
 - **El plan gratuito de Vercel prohíbe el uso comercial.** Sirve para desarrollar; antes del primer negocio que pague hay que pasar a Pro.
@@ -1414,6 +1484,7 @@ R2__PublicBaseUrl                 dominio de las fotos
 Plan__MonthlyPriceMxn             299
 Plan__TrialDays                   15
 Plan__GraceDays                   5
+Places__SearchUrl                 opcional; buscador de direcciones propio en lugar del público
 ```
 
 En desarrollo todo va en los secretos de usuario de .NET. En producción, en Render. Se incluye un `.env.example` solo con los nombres.
@@ -1465,7 +1536,7 @@ Ninguno detiene las Fases 0 a 3. Cada uno ya tiene un valor inicial.
 | ¿Quien cobra ve la diferencia del corte? | Sí, configurable |
 | ¿Se muestran nombres en la tele? | Nombre y número, configurable |
 | ¿Quién compra las tabletas y el Google TV? | El negocio |
-| ¿Se construye "pide y recoge" y el directorio? | No todavía. La propuesta está en la sección 22 |
+| ¿Se construye "pide y recoge"? | No todavía. Explorar tiendas ya es la Fase 13; lo que sigue está en la sección 22 |
 
 ---
 
@@ -1478,20 +1549,20 @@ Reglas desde hoy:
 - **El dinero va directo del cliente al negocio.** Nunca pasa por nuestra cuenta.
 - **Jamás se pide ni se guarda la contraseña del banco de nadie.**
 
-### Propuesta: un lugar para encontrar antojos
+### Un lugar para encontrar antojos
 
-Idea de Eduardo del 30 de diciembre de 2026, **por confirmar**: que la gente entre, vea qué tienda está abierta, ordene y pase a recoger, con entrega a domicilio solo si la tienda la ofrece.
+Idea de Eduardo del 30 de diciembre de 2026: que la gente entre, vea qué tienda está abierta, ordene y pase a recoger, con entrega a domicilio solo si la tienda la ofrece. **Lo primero, explorar, es la Fase 13.** Lo demás sigue por definir.
 
 **Qué seríamos:** un directorio con "pide y recoge". La tienda vende, cobra y entrega; nosotros ponemos la herramienta. No tendríamos repartidores, ni comisión por venta, ni el dinero en nuestras manos.
 
 | Etapa | Qué hace el cliente | Qué necesita la tienda |
 |---|---|---|
-| 1. Pide y recoge | Abre el enlace de su tienda, ve el menú, ordena y paga al recoger. "Cómo llegar" abre su app de mapas. | Dirección en el mapa y encender "Recibir pedidos por el enlace" |
-| 2. Antojos cerca | Entra a `antojolisto.com` y ve las tiendas abiertas de su zona | Encender "Aparecer en Antojo Listo" |
+| 1. Antojos cerca (**Fase 13**) | Busca entre las tiendas de su zona, ve cuáles están abiertas, su menú y cómo llegar. Pide en el mostrador. | Encender "Aparecer en Antojo Listo" y poner su dirección |
+| 2. Pide y recoge | Ordena desde la app y paga al recoger | Encender "Recibir pedidos por la app" |
 | 3. A domicilio | Pide que se lo lleven | Encenderlo, y poner su zona, costo y pedido mínimo. Reparte con su propia gente. |
 | 4. Pago en línea | Paga antes de llegar | Conectar su cuenta |
 
-El directorio va en segundo lugar a propósito: con dos o tres tiendas se ve vacío. La etapa 1 le sirve a cada tienda desde el primer día, aunque sea la única de su ciudad.
+Al principio habrá pocas tiendas en cada ciudad. Por eso la portada empieza con los pedidos de cada quien, y donde todavía no hay ninguna tienda lo dice claro, sin mandar a nadie a otra ciudad.
 
 **Reglas:**
 
@@ -1506,7 +1577,7 @@ El directorio va en segundo lugar a propósito: con dos o tres tiendas se ve vac
 - **Antes de confirmar, el cliente ve** quién vende, quién entrega, el costo total y a quién reclamarle: nombre, dirección y teléfono de la tienda. La Ley Federal de Protección al Consumidor pide esa información antes de comprar (artículo 76 Bis).
 - **Se piden los datos mínimos.** Para recoger, solo el nombre. Para domicilio, dirección y teléfono, que ve únicamente esa tienda, mientras el pedido está abierto. **Al entregar se borran**; en los reportes queda el pedido sin ellos.
 - **La tienda es la responsable de los datos y nosotros los tratamos por su encargo.** Se firma en los términos al contratar, y el aviso de privacidad corto sale antes de pedir la dirección.
-- Nunca se guarda la ubicación en vivo del cliente. Para ver tiendas cerca, se usa en su celular y no se manda.
+- Nunca se guarda la ubicación en vivo del cliente. Para ver tiendas cerca, a la API solo le llega el punto redondeado a un kilómetro; la distancia se mide en su celular.
 
 **Falta antes de construirla:** que un abogado revise términos, aviso de privacidad y entrega; que un contador confirme si por anunciar ventas sin cobrarlas nos toca retener impuestos; y decidir si el directorio va incluido en la mensualidad.
 
@@ -1540,4 +1611,5 @@ Revisadas el 26 de diciembre de 2026. Los precios y requisitos cambian; se confi
 - Cloudflare R2: [precios](https://developers.cloudflare.com/r2/pricing)
 - Conteo sin ver lo esperado y retiros: [Qamarero](https://qamarero.com/arqueo-caja-restaurantes/) y [Mercado Pago](https://www.mercadopago.com.mx/blog/cierre-de-caja-restaurante-sin-errores)
 - Leyes de la sección 22, consultadas el 30 de diciembre de 2026: [Federal del Trabajo](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf), [Protección al Consumidor](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf) y [Datos Personales](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf)
+- Mapas, consultados el 30 de diciembre de 2026: [términos](https://cloud.google.com/maps-platform/terms/maps-service-terms) y [precios](https://developers.google.com/maps/billing-and-pricing/pricing) de Google, [OpenFreeMap](https://openfreemap.org), [Photon](https://photon.komoot.io) y [crédito a OpenStreetMap](https://www.openstreetmap.org/copyright)
 - Precio de referencia: [Mercado Pago para restaurantes](https://www.mercadopago.com.mx/herramientas-para-vender/sistemas-de-gestion/restaurante)

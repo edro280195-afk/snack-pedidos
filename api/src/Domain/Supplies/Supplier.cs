@@ -12,6 +12,10 @@ public sealed class Supplier : BusinessEntity
     /// <summary>Sucursal o dirección, para abrirla en el mapa.</summary>
     public string? Address { get; set; }
 
+    /// <summary>Dónde queda exactamente. Los dos o ninguno.</summary>
+    public decimal? Latitude { get; set; }
+    public decimal? Longitude { get; set; }
+
     /// <summary>Lo que convenga recordar: número de socio, horario o compra mínima.</summary>
     public string? Note { get; set; }
 

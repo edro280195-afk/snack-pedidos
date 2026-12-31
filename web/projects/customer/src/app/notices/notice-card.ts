@@ -64,7 +64,7 @@ import { Push } from './push';
       <p class="calm" role="status">
         <al-icon name="bell" [size]="28" /> Te avisaremos cuando esté listo.
       </p>
-      @if (delaysNotices) {
+      @if (isAndroid) {
         <p class="slow">
           Si guardas el celular, el aviso puede tardar. Con esta página abierta lo ves al momento.
         </p>
@@ -128,7 +128,7 @@ export class NoticeCard {
   private readonly phone = signal(this.readPhone());
 
   protected readonly browser = this.phone().isApple ? 'Safari' : 'Chrome';
-  protected readonly delaysNotices = this.phone().delaysNotices;
+  protected readonly isAndroid = this.phone().isAndroid;
   protected readonly way = computed(() => this.phone().way);
 
   /** Si quitó el permiso desde el navegador, la API todavía no lo sabe. */
@@ -148,7 +148,7 @@ export class NoticeCard {
 
   protected showSteps(): void {
     this.steps.set(true);
-    void this.homeIcon.prepare(this.link(), this.store().name);
+    void this.homeIcon.prepare(this.link());
   }
 
   protected async copy(): Promise<void> {

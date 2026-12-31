@@ -5,7 +5,7 @@ namespace SnackPedidos.Domain.Access;
 /// <summary>Enlace corto del negocio.</summary>
 public static partial class SlugRules
 {
-    private static readonly HashSet<string> Reserved = ["admin", "api", "app", "ayuda", "img", "negocio", "p", "www"];
+    private static readonly HashSet<string> Reserved = ["admin", "api", "app", "ayuda", "img", "negocio", "p", "privacidad", "www"];
 
     public static string? FindProblem(string slug)
     {

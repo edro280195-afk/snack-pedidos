@@ -1,0 +1,22 @@
+{
+  "name": "Antojo Listo",
+  "short_name": "Antojo Listo",
+  "description": "Encuentra antojos cerca y sigue tu pedido.",
+  "id": "/",
+  "start_url": "/?desde=icono",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4fafa",
+  "theme_color": "#85ced1",
+  "lang": "es-MX",
+  "icons": [
+    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icono-recortable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

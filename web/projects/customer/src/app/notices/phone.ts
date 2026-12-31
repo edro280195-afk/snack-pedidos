@@ -15,10 +15,10 @@ export interface Phone {
   readonly isApple: boolean;
 
   /**
-   * Con la pantalla apagada y sin cargar, Android guarda los avisos de las páginas para ahorrar batería y los muestra
+   * Con la pantalla apagada y sin cargar, guarda los avisos de las páginas para ahorrar batería y los muestra
    * al volver a prenderla. Le pasa a toda página, instalada o no, aunque el aviso vaya marcado como urgente.
    */
-  readonly delaysNotices: boolean;
+  readonly isAndroid: boolean;
 }
 
 /** Lo que se necesita saber del navegador. Aparte, para poder probar cada teléfono. */
@@ -44,7 +44,7 @@ export function readPhone(facts: BrowserFacts): Phone {
   return {
     isApple,
     way: wayOf(facts, isApple),
-    delaysNotices: facts.userAgent.includes('Android'),
+    isAndroid: facts.userAgent.includes('Android'),
   };
 }
 

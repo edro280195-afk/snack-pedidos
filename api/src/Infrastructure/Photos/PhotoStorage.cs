@@ -15,7 +15,7 @@ public sealed class PhotoStorage(PhotoStorageSettings settings) : IDisposable
     public string PublicFolder(Guid businessId) => $"{settings.PublicBaseUrl}/{PhotoFiles.Folder(businessId)}";
 
     public string PublicUrl(Guid businessId, Guid photoId, int size) =>
-        $"{settings.PublicBaseUrl}/{PhotoFiles.Published(businessId, photoId, size)}";
+        $"{settings.PublicBaseUrl}/{PhotoFiles.Published(businessId, photoId, PhotoFiles.Square(size))}";
 
     /// <summary>Permiso para subir un solo archivo, con ese tipo y ese tamaño exactos.</summary>
     public Task<string> SignUploadAsync(Guid businessId, Guid photoId, string contentType, long size)
@@ -56,7 +56,7 @@ public sealed class PhotoStorage(PhotoStorageSettings settings) : IDisposable
     }
 
     public Task PublishAsync(
-        Guid businessId, Guid photoId, IReadOnlyDictionary<int, byte[]> files, CancellationToken cancellationToken) =>
+        Guid businessId, Guid photoId, IReadOnlyDictionary<string, byte[]> files, CancellationToken cancellationToken) =>
         Task.WhenAll(files.Select(async file =>
         {
             using var content = new MemoryStream(file.Value);

@@ -57,8 +57,24 @@ import { APP_NAME, Brand, Icon } from 'shared';
         <h2>Qué se guarda</h2>
         <p>
           Tu pedido y el nombre que diste en el mostrador. Si pides que te avisemos, también un
-          número al azar que reconoce a este teléfono en esa tienda. No pedimos tu correo, tu número
-          ni tu ubicación.
+          número al azar que reconoce a este teléfono en esa tienda. No pedimos tu correo ni tu
+          número.
+        </p>
+      </section>
+      <section>
+        <h2>Tu ubicación</h2>
+        <p>
+          Solo si tocas "Usar mi ubicación". Se usa en tu celular para medir qué tienda te queda más
+          cerca. A nosotros nos llega redondeada a un kilómetro, sin el punto exacto, y no se
+          guarda.
+        </p>
+        <p>
+          Si prefieres, escribe tu dirección. La buscamos en Photon, un buscador de mapas libres,
+          sin decirle quién eres. Solo la recuerda tu celular.
+        </p>
+        <p>
+          Las calles del mapa las manda OpenFreeMap. Al ver un mapa, sabe qué parte estás mirando,
+          pero no quién eres ni qué pediste.
         </p>
       </section>
       <section>

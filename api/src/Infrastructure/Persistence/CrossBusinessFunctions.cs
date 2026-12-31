@@ -145,6 +145,43 @@ public static class CrossBusinessFunctions
         AllowOnlyRuntime(migration, "platform_businesses(text, timestamptz)");
     }
 
+    /// <summary>
+    /// Las tiendas que su dueño encendió para que cualquiera las encuentre. Dice cuáles son y dónde quedan, nada más: su
+    /// menú y su horario se leen después, una por una y ya aisladas. En práctica o en pausa no salen.
+    /// </summary>
+    public static void CreateForDirectory(MigrationBuilder migration)
+    {
+        migration.Sql(
+            """
+            CREATE FUNCTION listed_stores()
+            RETURNS TABLE (
+                business_id uuid, slug text, name text, state text, city text, latitude numeric, longitude numeric,
+                attending boolean, categories text[], products text[])
+            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+            AS $$
+                SELECT f.business_id, b.slug, b.name, f.state, f.city, f.latitude, f.longitude,
+                    EXISTS (SELECT FROM public.sales_day d WHERE d.business_id = f.business_id AND d.closed_at IS NULL),
+                    ARRAY(
+                        SELECT c.name FROM public.category c
+                        WHERE c.business_id = f.business_id AND c.active
+                        ORDER BY c.sort_order, c.name),
+                    ARRAY(
+                        SELECT p.name FROM public.product p
+                        JOIN public.category c ON c.business_id = p.business_id AND c.id = p.category_id AND c.active
+                        WHERE p.business_id = f.business_id AND p.active AND p.available
+                        ORDER BY p.sort_order, p.name)
+                FROM public.storefront f
+                JOIN public.business b ON b.id = f.business_id
+                WHERE f.listed AND b.plan_status NOT IN ('practice', 'suspended')
+                ORDER BY f.business_id
+            $$;
+            """);
+        AllowOnlyRuntime(migration, "listed_stores()");
+    }
+
+    public static void DropForDirectory(MigrationBuilder migration) =>
+        migration.Sql("DROP FUNCTION listed_stores();");
+
     public static void DropForPlatform(MigrationBuilder migration) =>
         migration.Sql("DROP FUNCTION platform_businesses(text, timestamptz);");
 

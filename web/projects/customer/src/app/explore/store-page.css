@@ -1,0 +1,248 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--fondo-piso);
+}
+
+.hero {
+  position: relative;
+}
+
+.hero app-store-cover {
+  height: calc(clamp(210px, 60vw, 340px) + env(safe-area-inset-top));
+}
+
+/* Redondos y con relieve, para que se vean sobre cualquier foto. */
+.round {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 16px;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.share {
+  right: 16px;
+  left: auto;
+}
+
+.round span,
+.loading span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* La hoja de la tienda se encima en su portada. */
+main {
+  --side: 20px;
+
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 34px;
+  align-content: start;
+  width: 100%;
+  margin-top: -30px;
+  padding: 0 var(--side) calc(32px + env(safe-area-inset-bottom));
+  border-radius: 32px 32px 0 0;
+  background: var(--fondo-piso);
+}
+
+header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 16px;
+  align-items: start;
+}
+
+app-store-logo {
+  margin-top: -34px;
+  box-shadow: 0 0 0 5px var(--blanco);
+}
+
+/* El letrero de abierto, colgado de la orilla. */
+.status {
+  justify-self: end;
+  text-wrap: balance;
+  margin-top: -16px;
+  padding: 6px 12px 7px;
+  border-radius: 9px;
+  background: var(--blanco);
+  box-shadow: 0 2px 6px var(--sombra);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  transform: rotate(-2deg);
+}
+
+.status.open {
+  background: var(--limon);
+}
+
+h1 {
+  grid-column: 1 / -1;
+  margin-top: 16px;
+  font-size: clamp(36px, 10.5vw, 56px);
+  line-height: 1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0 14px;
+  margin-top: 10px;
+  color: var(--gris);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.facts span:first-child:not(:only-child) {
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.actions .button {
+  flex: 1 1 auto;
+  padding: 0 18px;
+  white-space: nowrap;
+}
+
+.copied {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: 30px;
+}
+
+.how {
+  margin: 4px 0 18px;
+}
+
+app-menu-list {
+  --menu-side: var(--side);
+  --menu-paper: var(--piso);
+}
+
+.menu .button {
+  margin-top: 14px;
+}
+
+.loading {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 18px 14px;
+  margin-top: 18px;
+}
+
+.loading i {
+  aspect-ratio: 0.8;
+  border-radius: 22px;
+  background: var(--agua-suave);
+  animation: wait 900ms ease-in-out infinite alternate;
+}
+
+@keyframes wait {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Se queda a la vista: cambia con cada opción que se toca. */
+.cost {
+  display: flex;
+  flex: 1;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 18px;
+}
+
+.cost span:last-child {
+  text-align: right;
+  text-wrap: balance;
+}
+
+.cost strong {
+  font: 400 34px/1.1 var(--font-display);
+}
+
+@media (min-width: 600px) {
+  .actions .button {
+    max-width: 320px;
+  }
+}
+
+/* Con espacio de sobra, dónde está y su horario se quedan a un lado del menú. */
+@media (min-width: 960px) {
+  .hero,
+  main {
+    width: min(100%, 1180px);
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .hero {
+    padding: 20px 20px 0;
+  }
+
+  .hero app-store-cover {
+    height: 340px;
+    border-radius: 32px;
+  }
+
+  .round {
+    top: 38px;
+    left: 40px;
+  }
+
+  .share {
+    right: 40px;
+    left: auto;
+  }
+
+  main {
+    --side: 40px;
+
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 34px 44px;
+    background: none;
+  }
+
+  app-store-where {
+    position: sticky;
+    top: 24px;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    padding-top: 60px;
+  }
+
+  app-menu-list {
+    --menu-side: 0px;
+  }
+}

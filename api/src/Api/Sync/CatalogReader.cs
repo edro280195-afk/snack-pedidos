@@ -7,6 +7,14 @@ namespace SnackPedidos.Api.Sync;
 /// <summary>El menú en uso, con sus opciones. Debe leerse dentro de una transacción.</summary>
 public static class CatalogReader
 {
+    /// <summary>Lo que se le puede enseñar a un cliente: sin lo agotado ni las categorías que quedan vacías.</summary>
+    public static CatalogView OnlyAvailable(CatalogView menu)
+    {
+        var products = menu.Products.Where(product => product.Available).ToList();
+        var categories = products.Select(product => product.CategoryId).ToHashSet();
+        return menu with { Products = products, Categories = [.. menu.Categories.Where(category => categories.Contains(category.Id))] };
+    }
+
     public static async Task<CatalogView> ReadAsync(AppDbContext db, CancellationToken cancellationToken)
     {
         var categories = await db.Set<Category>()

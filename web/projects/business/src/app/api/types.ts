@@ -121,6 +121,33 @@ export interface SettingsView {
   readonly photosUrl: string;
 }
 
+/** Si la gente encuentra el negocio en Antojo Listo, o por qué no. */
+export type StoreVisibility = 'visible' | 'off' | 'practice' | 'paused';
+
+/** Lo que el dueño le enseña a cualquiera. */
+export interface Storefront {
+  readonly listed: boolean;
+  readonly address: string;
+  readonly state: string;
+  readonly city: string;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly phone: string | null;
+  /** Su foto de portada, si puso una. */
+  readonly coverId: string | null;
+}
+
+export interface StorefrontView {
+  /** Nulo si todavía no lo ha llenado. */
+  readonly store: Storefront | null;
+  readonly visibility: StoreVisibility;
+  /** Su página en Antojo Listo. */
+  readonly path: string;
+  readonly states: readonly string[];
+  /** Carpeta de sus fotos. */
+  readonly photosUrl: string;
+}
+
 /** Todo lo que recibe la tele. Está a la vista de cualquiera: ni productos ni dinero. */
 export interface TvState {
   readonly serverTime: string;
@@ -394,6 +421,9 @@ export interface ProductServings {
 export interface AdminSupplier extends ShelfSupplier {
   readonly kind: SupplierKind;
   readonly address: string | null;
+  /** Dónde queda en el mapa. Los dos o ninguno. */
+  readonly latitude: number | null;
+  readonly longitude: number | null;
   readonly note: string | null;
   readonly contactName: string | null;
   readonly phone: string | null;
@@ -406,6 +436,8 @@ export interface SaveSupplier {
   readonly name: string;
   readonly kind: SupplierKind;
   readonly address: string | null;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
   readonly note: string | null;
   readonly contactName: string | null;
   readonly phone: string | null;

@@ -17,6 +17,8 @@ public static class CustomerEndpoints
     public const string BasePath = "/api/public";
     public const string CorsPolicy = "cliente";
 
+    private const string AppName = "Antojo Listo";
+
     /// <summary>Colores de la marca: fondo claro y agua en la barra del teléfono.</summary>
     private const string Background = "#F4FAFA";
     private const string Theme = "#85CED1";
@@ -32,7 +34,7 @@ public static class CustomerEndpoints
         store.MapDelete("/orders/{token}/push", UnsubscribeAsync).RequireRateLimiting(RateLimits.CustomerWrite);
         store.MapPost("/orders/{token}/install", InstallAsync).RequireRateLimiting(RateLimits.CustomerWrite);
         store.MapGet("/hours", HoursAsync).RequireRateLimiting(RateLimits.CustomerRead);
-        store.MapGet("/manifest", ManifestAsync).RequireRateLimiting(RateLimits.CustomerRead);
+        store.MapGet("/manifest", Manifest).RequireRateLimiting(RateLimits.CustomerRead);
         store.MapPost("/visitor", UseInstallCodeAsync).RequireRateLimiting(RateLimits.CustomerWrite);
         store.MapGet("/latest", LatestAsync).RequireRateLimiting(RateLimits.CustomerRead);
         routes.MapHub<OrderHub>(OrderHub.Path).AllowAnonymous().RequireCors(CorsPolicy).RequireRateLimiting(RateLimits.CustomerRead);
@@ -83,15 +85,13 @@ public static class CustomerEndpoints
         await hours.ReadForCustomersAsync(cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent();
 
     /// <summary>
-    /// Cada tienda se guarda en la pantalla de inicio como algo aparte, con su nombre. El icono abre el pedido más
-    /// reciente y, en iPhone, lleva el código que lo une con Safari.
+    /// Para iPhone, donde lo guardado en inicio no comparte nada con Safari: el icono es el de Antojo Listo, igual desde
+    /// cualquier tienda, y lleva el pedido desde el que se guardó y el código que los une. Los demás usan el fijo.
     /// </summary>
-    private static async Task<IResult> ManifestAsync(
-        string? order, string? code, CustomerAccess access, AppDbContext db, CustomerPages pages, CancellationToken cancellationToken)
+    private static IResult Manifest(string? order, string? code, CustomerAccess access, CustomerPages pages)
     {
-        var name = await db.InTransactionAsync(token => db.Set<Business>().Select(business => business.Name).SingleAsync(token), cancellationToken);
-        var home = $"{pages.BaseUrl}/{access.Slug}/";
-        var query = new QueryString();
+        var home = $"{pages.BaseUrl}/";
+        var query = QueryString.Create("tienda", access.Slug);
         if (PublicToken.IsValid(order))
         {
             query = query.Add("pedido", order);
@@ -103,8 +103,8 @@ public static class CustomerEndpoints
         }
 
         var manifest = new StoreManifest(
-            name,
-            name,
+            AppName,
+            AppName,
             home,
             home + query.ToUriComponent(),
             home,

@@ -171,14 +171,22 @@ public sealed class PurchaseTests(ApiHost api) : IClassFixture<ApiHost>
         var cheese = await pantry.AddAsync("Queso", 1_000, 500, SupplyUnit.Gram);
         var visitor = await AddSupplierAsync(pantry, "Don Beto", cheese);
         var club = (await ApiHost.ReadAsync<CreatedResponse>(pantry.PostAsync("suppliers", new SaveSupplierRequest(
-            "City Club", [6], [cheese], Kind: SupplierKind.Store, Address: " Blvd. Hidalgo 100 ", Note: "Socio 123\nCierra a las 9")))).Id;
+            "City Club", [6], [cheese], Kind: SupplierKind.Store, Address: " Blvd. Hidalgo 100 ", Note: "Socio 123\nCierra a las 9",
+            Latitude: 26.0501234m, Longitude: -98.3002m)))).Id;
 
         var saved = (await pantry.ReadAsync()).Suppliers;
         Assert.Equal((SupplierKind.Visits, null, null), Place(visitor));
         Assert.Equal((SupplierKind.Store, "Blvd. Hidalgo 100", "Socio 123\nCierra a las 9"), Place(club));
+        var pinned = saved.Single(entry => entry.Id == club);
+        Assert.Equal((26.050123m, -98.3002m), (pinned.Latitude, pinned.Longitude));
+        foreach (var (latitude, longitude) in new (decimal?, decimal?)[] { (26.05m, null), (null, -98.3m), (40.4m, -3.7m) })
+        {
+            await ApiHost.ExpectAsync(HttpStatusCode.BadRequest, pantry.PutAsync(
+                $"suppliers/{club}", new SaveSupplierRequest("City Club", [], [], Kind: SupplierKind.Store, Latitude: latitude, Longitude: longitude)));
+        }
 
         await ApiHost.ExpectAsync(HttpStatusCode.BadRequest, pantry.PutAsync(
-            $"suppliers/{club}", new SaveSupplierRequest("City Club", [], [], Kind: SupplierKind.Store, Address: new string('a', 121))));
+            $"suppliers/{club}", new SaveSupplierRequest("City Club", [], [], Kind: SupplierKind.Store, Address: new string('a', 161))));
         await ApiHost.ExpectAsync(HttpStatusCode.BadRequest, pantry.PutAsync(
             $"suppliers/{club}", new SaveSupplierRequest("City Club", [], [], Kind: SupplierKind.Store, Note: new string('a', 201))));
 

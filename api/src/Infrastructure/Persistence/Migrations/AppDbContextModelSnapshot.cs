@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230165715_SupplierPayments";
+    public override string LastMigrationId => "20261230204804_StorefrontCovers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1116,6 +1116,71 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_staff_member_role", "role IN ('owner', 'manager', 'cashier', 'kitchen')");
                     });
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Platform.Storefront", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Address")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("address");
+
+                b.Property<Guid>("BusinessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("business_id");
+
+                b.Property<string>("City")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("city");
+
+                b.Property<Guid?>("CoverId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("cover_id");
+
+                b.Property<decimal>("Latitude")
+                    .HasPrecision(9, 6)
+                    .HasColumnType("numeric(9,6)")
+                    .HasColumnName("latitude");
+
+                b.Property<bool>("Listed")
+                    .HasColumnType("boolean")
+                    .HasColumnName("listed");
+
+                b.Property<decimal>("Longitude")
+                    .HasPrecision(9, 6)
+                    .HasColumnType("numeric(9,6)")
+                    .HasColumnName("longitude");
+
+                b.Property<string>("Phone")
+                    .HasColumnType("text")
+                    .HasColumnName("phone");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("state");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_storefront");
+
+                b.HasIndex("BusinessId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_storefront_business_id");
+
+                b.HasIndex("BusinessId", "CoverId")
+                    .HasDatabaseName("ix_storefront_business_id_cover_id");
+
+                b.ToTable("storefront");
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Platform.UserSession", b =>
@@ -2551,6 +2616,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("kind");
 
+                b.Property<decimal?>("Latitude")
+                    .HasPrecision(9, 6)
+                    .HasColumnType("numeric(9,6)")
+                    .HasColumnName("latitude");
+
+                b.Property<decimal?>("Longitude")
+                    .HasPrecision(9, 6)
+                    .HasColumnType("numeric(9,6)")
+                    .HasColumnName("longitude");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasColumnType("text")
@@ -3100,6 +3175,23 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_staff_member_app_user_user_id");
+            });
+
+        modelBuilder.Entity("SnackPedidos.Domain.Platform.Storefront", b =>
+            {
+                b.HasOne("SnackPedidos.Domain.Platform.Business", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_storefront_business_business_id");
+
+                b.HasOne("SnackPedidos.Domain.Catalog.Photo", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "CoverId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_storefront_photo_business_id_cover_id");
             });
 
         modelBuilder.Entity("SnackPedidos.Domain.Platform.UserSession", b =>

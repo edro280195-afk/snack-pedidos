@@ -39,6 +39,17 @@ import { LogoField } from './logo-field';
       margin-top: 14px;
       font-size: 26px;
     }
+
+    .appear {
+      min-height: 72px;
+      text-decoration: none;
+    }
+
+    .appear small {
+      display: block;
+      font-size: 16px;
+      font-weight: 500;
+    }
   `,
   template: `
     <app-page-header heading="Ajustes">
@@ -98,6 +109,14 @@ import { LogoField } from './logo-field';
           Caja ve si el corte cuadra
         </label>
         <h2>Tus clientes</h2>
+        <a class="row key appear" routerLink="/administrar/ajustes/aparecer">
+          <al-icon name="pin" [size]="26" />
+          <span class="main">
+            <strong>Aparecer en Antojo Listo</strong>
+            <small>Para que más gente encuentre tu negocio</small>
+          </span>
+          <al-icon name="next" [size]="22" />
+        </a>
         <label class="check key">
           <input
             type="checkbox"

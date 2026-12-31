@@ -15,5 +15,14 @@ public static class PhotoFiles
 
     public static string Upload(Guid businessId, Guid photoId) => $"{Folder(businessId)}/{photoId}";
 
-    public static string Published(Guid businessId, Guid photoId, int size) => $"{Folder(businessId)}/{photoId}-{size}.webp";
+    /// <summary>De una foto acostada se publica además entera, a lo ancho: sirve de portada.</summary>
+    public static readonly IReadOnlyList<int> WideSizes = [640, 1280];
+
+    public static bool IsWide(int width, int height) => width * 2 >= height * 3;
+
+    public static string Square(int size) => $"{size}";
+
+    public static string Wide(int width) => $"wide-{width}";
+
+    public static string Published(Guid businessId, Guid photoId, string size) => $"{Folder(businessId)}/{photoId}-{size}.webp";
 }

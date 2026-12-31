@@ -17,6 +17,8 @@ public static class RateLimits
     public const string PairingApprove = "pairing-approve";
     public const string CustomerRead = "customer-read";
     public const string CustomerWrite = "customer-write";
+    public const string Places = "places";
+    public const string CustomerPlaces = "customer-places";
 
     public static void AddRateLimits(this IServiceCollection services, string? clientIpHeader) =>
         services.AddRateLimiter(options =>
@@ -30,6 +32,10 @@ public static class RateLimits
             // Toda la fila puede estar en el Wi-Fi de la tienda, que hacia afuera es una sola dirección.
             options.AddPolicy(CustomerRead, context => PerMinute(ClientAddress(context, clientIpHeader), 600));
             options.AddPolicy(CustomerWrite, context => PerMinute(ClientAddress(context, clientIpHeader), 60));
+
+            // El buscador de direcciones es prestado: ningún negocio puede acabárselo.
+            options.AddPolicy(Places, context => PerMinute(Access(context).Business?.Id.ToString() ?? "sin-negocio", 60));
+            options.AddPolicy(CustomerPlaces, context => PerMinute(ClientAddress(context, clientIpHeader), 60));
 
             // Un código equivocado podría vincular la tele de otra tienda: cinco intentos por negocio cada diez minutos.
             options.AddPolicy(PairingApprove, context => RateLimitPartition.GetFixedWindowLimiter(

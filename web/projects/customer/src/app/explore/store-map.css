@@ -1,0 +1,115 @@
+:host {
+  --strip: 146px;
+
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: block;
+  background: var(--agua-suave);
+}
+
+al-map {
+  --map-head: calc(68px + env(safe-area-inset-top));
+  --map-foot: calc(var(--strip) + env(safe-area-inset-bottom));
+
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.head {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.head .button {
+  min-height: 54px;
+  padding: 0 20px;
+  border-radius: 999px;
+}
+
+p {
+  padding: 8px 16px;
+  border-radius: var(--radius-m);
+  background: var(--blanco);
+  font-weight: 700;
+}
+
+/* Las tarjetas se pasan con el dedo; también se llega a cada una tocando su pin. */
+ul {
+  position: absolute;
+  right: 0;
+  bottom: env(safe-area-inset-bottom);
+  left: 0;
+  display: flex;
+  gap: 12px;
+  height: var(--strip);
+  margin: 0;
+  padding: 4px 24px 18px;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  list-style: none;
+  scroll-padding: 0 24px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+li {
+  flex: none;
+  width: min(100%, 360px);
+  scroll-snap-align: center;
+}
+
+li:only-child {
+  margin: 0 auto;
+}
+
+/* Con espacio de sobra van en una columna, junto al mapa. */
+@media (min-width: 900px) {
+  :host {
+    display: grid;
+    grid-template-columns: 420px minmax(0, 1fr);
+  }
+
+  al-map {
+    --map-head: 0px;
+    --map-foot: 0px;
+
+    position: relative;
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .head {
+    left: 440px;
+  }
+
+  ul {
+    position: static;
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: column;
+    height: 100dvh;
+    padding: 24px 20px;
+    overflow: hidden auto;
+    background: var(--fondo-piso);
+    scroll-snap-type: none;
+    scrollbar-width: auto;
+  }
+
+  li {
+    width: 100%;
+  }
+
+  .chosen {
+    border-radius: 22px;
+    outline: 4px solid var(--azul);
+    outline-offset: 2px;
+  }
+}

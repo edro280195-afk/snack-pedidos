@@ -12,8 +12,10 @@ using SnackPedidos.Api.Administration;
 using SnackPedidos.Api.Commands;
 using SnackPedidos.Api.Customers;
 using SnackPedidos.Api.Devices;
+using SnackPedidos.Api.Places;
 using SnackPedidos.Api.Platform;
 using SnackPedidos.Api.Schedules;
+using SnackPedidos.Api.Stores;
 using SnackPedidos.Api.Supplies;
 using SnackPedidos.Api.Sync;
 using SnackPedidos.Domain.Catalog;
@@ -81,6 +83,10 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         "GET /api/public/{business}/manifest",
         "POST /api/public/{business}/visitor",
         "GET /api/public/{business}/latest",
+        "GET /api/public/stores",
+        "GET /api/public/stores/map",
+        "POST /api/public/places",
+        "GET /api/public/{business}/store",
         "* /hubs/public/negotiate",
         "* /hubs/public",
         "POST /api/platform/login",
@@ -141,6 +147,12 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         ["POST /api/public/{business}/visitor"] = b =>
             Rejected($"/api/public/{b.AttackerSlug}/visitor", new UseInstallCode(new string('A', 43))),
         ["GET /api/public/{business}/latest"] = b => Rejected($"/api/public/{b.AttackerSlug}/latest"),
+
+        // B ya puso su dirección, pero no ha encendido "Aparecer en Antojo Listo".
+        ["GET /api/public/stores"] = _ => Harmless("/api/public/stores", query: "latitude=19.2&longitude=-103.7"),
+        ["GET /api/public/stores/map"] = _ => Harmless("/api/public/stores/map", query: "latitude=19.2&longitude=-103.7"),
+        ["POST /api/public/places"] = _ => Harmless("/api/public/places", new CustomerSearch("Hidalgo 120 Colima", 19.2, -103.7)),
+        ["GET /api/public/{business}/store"] = b => Rejected($"/api/public/{b.Shop.Slug}/store"),
         ["* /hubs/public/negotiate"] = _ => Harmless("/hubs/public/negotiate", query: "negotiateVersion=1") with { Method = "POST" },
         ["* /hubs/public"] = _ => Rejected("/hubs/public"),
 
@@ -260,6 +272,11 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
 
         ["GET /api/admin/settings/"] = _ => Harmless("/api/admin/settings"),
         ["PUT /api/admin/settings/"] = b => Rejected("/api/admin/settings", new BusinessSettings("Tienda A", true, false, false, true, LogoId: b.PhotoId)),
+        ["GET /api/admin/places/"] = _ => Harmless("/api/admin/places", query: "text=Hidalgo"),
+        ["GET /api/admin/places/at"] = _ => Harmless("/api/admin/places/at", query: "latitude=19.2&longitude=-103.7"),
+        ["GET /api/admin/storefront/"] = _ => Harmless("/api/admin/storefront"),
+        ["PUT /api/admin/storefront/"] = _ => Harmless(
+            "/api/admin/storefront", new StorefrontData(true, "Hidalgo 120, Centro", "Colima", "Colima", 19.2m, -103.7m, null)),
     };
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -458,6 +475,8 @@ public sealed class IsolationTourTests(DatabaseFixture database, ApiHost api) : 
         var (orderId, _) = await store.SellAsync(paid: 50);
         var photo = new Photo { Status = PhotoStatus.Ready, DominantColor = Mark, CreatedAt = DateTimeOffset.UtcNow };
         await store.EditAsync(db => Task.FromResult(db.Add(photo)));
+        await store.EditAsync(db => Task.FromResult(db.Add(
+            new Storefront { Address = $"{Mark} 10", State = "Colima", City = $"{Mark} centro", Latitude = 19.2m, Longitude = -103.7m })));
         var (supplyId, supplierId, alertId) = await AddSuppliesAsync(store);
         var pendingId = Guid.CreateVersion7();
         await store.Counter.ApplyAsync(store.CashierId, "cash.move", new

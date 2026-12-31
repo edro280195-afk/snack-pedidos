@@ -1,39 +1,14 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  linkedSignal,
-  output,
-  signal,
-} from '@angular/core';
-import {
-  Catalog,
-  defaultChoice,
-  formatMoney,
-  groupsOf,
-  OptionPicker,
-  priceOf,
-  Product,
-  ProductPhoto,
-  readChoice,
-  Sheet,
-} from 'shared';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { Catalog, formatMoney, Product } from 'shared';
+import { ProductSheet } from '../menu/product-sheet';
 import { OrderApi, OrderLink, problemText } from '../order/order-api';
 
 /** Confirma antes de pedir: aquí ya se trata de dinero. */
 @Component({
   selector: 'app-add-sheet',
-  imports: [OptionPicker, ProductPhoto, Sheet],
+  imports: [ProductSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    al-product-photo {
-      width: 140px;
-      margin-bottom: 16px;
-      border-radius: var(--radius-m);
-    }
-
     .note {
       margin-top: 20px;
     }
@@ -45,28 +20,28 @@ import { OrderApi, OrderLink, problemText } from '../order/order-api';
     }
   `,
   template: `
-    <al-sheet [heading]="product().name" (closed)="closed.emit()">
-      <al-product-photo
-        sizes="140px"
-        [photosUrl]="photosUrl()"
-        [photoId]="product().photoId"
-        [color]="product().photoColor"
-        [drawing]="drawing()"
-        [name]="product().name"
-      />
-      @if (groups().length > 0) {
-        <al-option-picker [groups]="groups()" [(chosen)]="chosen" />
-      }
+    <app-product-sheet
+      #sheet
+      [product]="product()"
+      [catalog]="catalog()"
+      [photosUrl]="photosUrl()"
+      (closed)="closed.emit()"
+    >
       <p class="note">Cocina lo revisa primero. Lo pagas al recoger.</p>
       @if (problem(); as text) {
         <p role="alert">{{ text }}</p>
       }
       <div class="sheet-foot">
-        <button type="button" class="button button-primary" [disabled]="busy()" (click)="send()">
-          Pedir {{ money(price()) }}
+        <button
+          type="button"
+          class="button button-primary"
+          [disabled]="busy()"
+          (click)="send(sheet.chosen())"
+        >
+          Pedir {{ money(sheet.price()) }}
         </button>
       </div>
-    </al-sheet>
+    </app-product-sheet>
   `,
 })
 export class AddSheet {
@@ -74,7 +49,6 @@ export class AddSheet {
   readonly product = input.required<Product>();
   readonly catalog = input.required<Catalog>();
   readonly photosUrl = input.required<string>();
-  readonly drawing = input.required<string>();
   readonly sent = output();
   readonly closed = output();
 
@@ -82,23 +56,18 @@ export class AddSheet {
 
   /** El mismo mientras la hoja siga abierta: si se corta la señal y toca otra vez, no lo pide doble. */
   private readonly requestId = crypto.randomUUID();
-  protected readonly groups = computed(() => groupsOf(this.product(), this.catalog()));
-  protected readonly chosen = linkedSignal(() => defaultChoice(this.groups()));
-  protected readonly price = computed(() =>
-    priceOf(this.product(), readChoice(this.groups(), this.chosen())),
-  );
   protected readonly busy = signal(false);
   protected readonly problem = signal<string | null>(null);
   protected readonly money = formatMoney;
 
-  protected async send(): Promise<void> {
+  protected async send(optionIds: readonly string[]): Promise<void> {
     this.busy.set(true);
     this.problem.set(null);
     try {
       await this.api.askForMore(this.link(), {
         requestId: this.requestId,
         productId: this.product().id,
-        optionIds: this.chosen(),
+        optionIds,
       });
       this.sent.emit();
     } catch (error) {

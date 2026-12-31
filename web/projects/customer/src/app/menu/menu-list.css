@@ -1,0 +1,108 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+nav {
+  margin-bottom: 14px;
+}
+
+section + section {
+  margin-top: 18px;
+}
+
+/* Al bajar se queda arriba: siempre se sabe en qué parte del menú se anda. */
+h3 {
+  position: sticky;
+  top: -12px;
+  z-index: 2;
+  margin: 0 calc(-1 * var(--menu-side, 0px));
+  padding: 12px var(--menu-side, 0px);
+  outline: none;
+  background: linear-gradient(
+    transparent,
+    var(--menu-paper, transparent) 12px calc(100% - 12px),
+    transparent
+  );
+  font-size: 26px;
+}
+
+ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 22px;
+  text-align: left;
+}
+
+/* Se ve primero, pero un lector de pantalla dice antes el nombre. */
+.photo {
+  position: relative;
+  order: -1;
+  display: block;
+  width: 100%;
+}
+
+li al-product-photo {
+  border-radius: 22px 22px 0 0;
+}
+
+app-price-tag {
+  position: absolute;
+  right: 10px;
+  bottom: -9px;
+}
+
+.name {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 14px 14px 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.name al-icon {
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--agua-suave);
+}
+
+:host > .button {
+  width: 100%;
+  margin-top: 18px;
+}
+
+/* En un celular angosto manda el nombre: que ninguna palabra se parta. */
+@container (max-width: 310px) {
+  .name {
+    padding: 13px 10px 14px;
+  }
+
+  .name al-icon {
+    display: none;
+  }
+}
+
+/* En tableta y computadora caben más por renglón. */
+@container (min-width: 620px) {
+  ul {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 22px 18px;
+  }
+}

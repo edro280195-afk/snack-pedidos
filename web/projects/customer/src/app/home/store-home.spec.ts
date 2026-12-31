@@ -4,7 +4,7 @@ import { CustomerHost } from '../testing/customer-host';
 /** El navegador ya le quitó la diagonal que va antes de los datos. */
 const ICON = '/elotes-luna?pedido=enlace-12&enlace=codigo';
 
-describe('Icono en la pantalla de inicio', () => {
+describe('Icono viejo de una tienda', () => {
   beforeEach(() => {
     localStorage.clear();
   });
@@ -49,16 +49,30 @@ describe('Icono en la pantalla de inicio', () => {
     await CustomerHost.open('/elotes-luna/p/enlace-31');
     TestBed.resetTestingModule();
     const host = await CustomerHost.open('/papas-sol', (it) => {
+      it.answers.set('GET /papas-sol/store', { status: 404, body: null });
       it.answers.set('GET /papas-sol/latest', { status: 404, body: null });
     });
     expect(host.url).toBe('/papas-sol');
     expect(host.text).toContain('Escanea el QR de tu pedido');
   });
 
-  it('sin ningún pedido pide escanear el QR', async () => {
+  it('una tienda que no aparece y sin pedido pide escanear el QR', async () => {
     const host = await CustomerHost.open('/elotes-luna', (it) => {
+      it.answers.set('GET /elotes-luna/store', { status: 404, body: null });
       it.answers.set('GET /elotes-luna/latest', { status: 404, body: null });
     });
+    expect(host.text).toContain('Escanea el QR de tu pedido');
+  });
+
+  it('sin internet deja reintentar', async () => {
+    const host = await CustomerHost.open('/elotes-luna', (it) => {
+      it.network = 'down';
+    });
+    expect(host.text).toContain('No pudimos abrir la tienda');
+    host.network = 'ok';
+    host.answers.set('GET /elotes-luna/store', { status: 404, body: null });
+    host.answers.set('GET /elotes-luna/latest', { status: 404, body: null });
+    await host.tap('Reintentar');
     expect(host.text).toContain('Escanea el QR de tu pedido');
   });
 });

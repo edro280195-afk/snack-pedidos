@@ -18,6 +18,7 @@ using SnackPedidos.Domain.Platform;
 using SnackPedidos.Infrastructure.Access;
 using SnackPedidos.Infrastructure.Persistence;
 using SnackPedidos.Infrastructure.Photos;
+using SnackPedidos.Infrastructure.Places;
 using SnackPedidos.Infrastructure.Platform;
 using SnackPedidos.Infrastructure.Push;
 
@@ -60,6 +61,7 @@ public sealed class ApiHost : IAsyncDisposable
             host.ConfigureTestServices(services => services
                 .Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock))
                 .Replace(ServiceDescriptor.Singleton(new PushTransport(Push)))
+                .Replace(ServiceDescriptor.Singleton(new PlaceSearchTransport(Places, new Uri("https://lugares.prueba.test"))))
                 .Replace(ServiceDescriptor.Singleton(hasher))));
 
         // Igual que los comandos de administración: conexión de migraciones y las mismas llaves.
@@ -85,6 +87,9 @@ public sealed class ApiHost : IAsyncDisposable
 
     /// <summary>Quien reparte los avisos: los recibe, los revisa como un navegador y no los manda a internet.</summary>
     public PushInbox Push { get; } = new();
+
+    /// <summary>El buscador de direcciones de las pruebas: nunca se sale a internet.</summary>
+    public PlaceBook Places { get; } = new();
 
     public IServiceProvider Services => _factory.Services;
 
